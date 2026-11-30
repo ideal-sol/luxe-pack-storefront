@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useSession } from "@/components/auth/session-provider";
 import type { PointProductCollection } from "@/lib/platform";
-import { firstBuyRemainingMilliseconds, presentFirstBuyOffer } from "@/lib/presentation/first-buy-offer";
+import { firstBuyRemainingMilliseconds, hasFirstBuyDeadline, presentFirstBuyOffer } from "@/lib/presentation/first-buy-offer";
 import { usePointClient } from "./point-client-provider";
 import { STRIPE_OFFER_REFRESH } from "@/lib/platform/stripe-checkout-leave";
 
@@ -15,7 +15,7 @@ export function useFirstBuyCountdown(collection: PointProductCollection | null, 
   const [elapsed, setElapsed] = useState<{ readonly asOf: string; readonly milliseconds: number } | null>(null);
   const asOf = collection?.first_user_offer?.as_of;
   const duration = collection ? firstBuyRemainingMilliseconds(collection) : 0;
-  const active = collection?.first_user_offer?.state === "active";
+  const active = hasFirstBuyDeadline(collection);
   useEffect(() => {
     if (!active || !asOf) return;
     const started = performance.now();

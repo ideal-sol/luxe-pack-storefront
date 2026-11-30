@@ -3,6 +3,7 @@
 import { ApiProblemError, type PublicComponents } from "@oripa/storefront-client";
 import { useEffect, useRef, useState } from "react";
 import { createPaymentIdempotencyKey } from "@/lib/platform";
+import type { UiPayment } from "@/lib/platform/payment-ui-gateway";
 import { STRIPE_OFFER_REFRESH } from "@/lib/platform/stripe-checkout-leave";
 import { paymentHistoryDetailRoute, pointPurchaseDetailRoute } from "@/lib/routes/navigation";
 import { usePaymentClient } from "./payment-client-provider";
@@ -27,44 +28,57 @@ function releaseTime(value: string) {
   return `${Number(hours)}時${Number(minutes)}分`;
 }
 
-export function BlockingPaymentNotice({ payments, subject, truncated = false, activeId }: {
+export function BlockingPaymentNotice({ payments, subject, truncated = false, activeId, onAttemptFinished }: {
   payments: readonly BlockingPayment[] | undefined; subject: string; truncated?: boolean | undefined; activeId?: string | null;
+  onAttemptFinished?: (id: string) => void;
 }) {
-  const [message, setMessage] = useState("");
+  const [feedback, setFeedback] = useState<{ id: string; text: string; terminal: boolean } | null>(null);
   const visible = payments?.filter(payment => payment.id !== activeId) ?? [];
+  const message = feedback && (feedback.terminal || visible.some(row => row.id === feedback.id)) ? feedback.text : "";
   if (!visible.length && !message && !truncated) return null;
   return <section className="point-rate-notice" aria-label="途中の決済">
     {message && <p role="status">{message}</p>}
-    {visible.map(payment => <PaymentNoticeRow key={payment.id} payment={payment} subject={subject} announce={setMessage} />)}
+    {visible.map(payment => <PaymentNoticeRow key={payment.id} payment={payment} subject={subject} onAttemptFinished={onAttemptFinished}
+      announce={(text, terminal = false) => setFeedback({ id: payment.id, text, terminal })} />)}
     {truncated && <p>ほかにも途中の決済があります。各商品の画面でご確認ください</p>}
   </section>;
 }
 
-function PaymentNoticeRow({ payment, subject, announce }: {
-  payment: BlockingPayment; subject: string; announce: (message: string) => void;
+function PaymentNoticeRow({ payment, subject, announce, onAttemptFinished }: {
+  payment: BlockingPayment; subject: string; announce: (message: string, terminal?: boolean) => void;
+  onAttemptFinished: ((id: string) => void) | undefined;
 }) {
   const { uiGateway } = usePaymentClient();
   const [confirmation, setConfirmation] = useState(false);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ mode: "retry" | "check"; snapshot: BlockingPayment } | null>(null);
-  const mode = result?.snapshot === payment ? result.mode : null;
   const active = useRef(false);
   const operation = useRef<AbortController | null>(null);
   const key = useRef<string | null>(null);
   const id = payment.id;
   const canCancel = payment.cancellable && payment.cancel_restores_offer && !payment.cancellation_pending;
+  const mode = result?.snapshot === payment || (result?.mode === "retry" && canCancel) ? result.mode : null;
   const canResume = payment.resumable && payment.method !== "paidy" && !payment.cancellation_pending;
   useEffect(() => {
     active.current = true;
     return () => { active.current = false; operation.current?.abort(); };
   }, []);
-  function finishSame() {
+  function settle(data: UiPayment) {
+    if (data.id !== id) throw new Error();
+    if (!["canceled", "expired", "succeeded", "failed"].includes(data.status)) return false;
     const saved = readPaymentAttempt(subject);
-    if (saved?.paymentId === id) finishPaymentAttempt(subject, saved.idempotencyKey);
+    if (saved?.paymentId === id) {
+      finishPaymentAttempt(subject, saved.idempotencyKey);
+      onAttemptFinished?.(id);
+    }
+    setResult({ mode: "check", snapshot: payment });
+    announce(data.status === "failed" ? "決済が失敗しました。" : data.status === "succeeded" ? "お支払いが完了していました" : "取り消しました", true);
+    if (data.status === "succeeded") window.location.replace(paymentThanksRoute(id));
+    refresh();
+    return true;
   }
-  async function act(kind: "cancel" | "resume") {
-    if (operation.current || !uiGateway || payment.cancellation_pending) return;
-    if (kind === "cancel" ? !canCancel : !canResume) return;
+  async function act(kind: "cancel" | "resume" | "check") {
+    if (operation.current || !uiGateway || (kind === "cancel" && !canCancel) || (kind === "resume" && !canResume)) return;
     const controller = new AbortController();
     operation.current = controller;
     setBusy(true);
@@ -78,28 +92,23 @@ function PaymentNoticeRow({ payment, subject, announce }: {
           idempotency_key: key.current, timeout_ms: 5000, signal: controller.signal,
         }), controller.signal, 5000);
         if (!active.current) return;
-        if (data.id !== id) throw new Error();
-        if (data.status === "canceled" || data.status === "expired" || data.status === "succeeded") {
-          finishSame();
-          setResult({ mode: "check", snapshot: payment });
-          announce(data.status === "succeeded" ? "お支払いが完了していました" : "取り消しました");
-          if (data.status === "succeeded") window.location.replace(paymentThanksRoute(id));
-        } else {
-          if (data.status === "failed") finishSame();
-          setResult({ mode: "check", snapshot: payment });
-          announce(unconfirmed + "。反映まで数分かかることがあります");
-        }
+        if (settle(data)) return;
+        setResult({ mode: "check", snapshot: payment });
+        announce(unconfirmed + "。反映まで数分かかることがあります");
         refresh();
       } else {
-        const { data } = await uiGateway.getPayment(id);
+        const read = uiGateway.getPayment(id);
+        const { data } = kind === "check" ? await boundedProviderOperation(read, controller.signal, 5000) : await read;
         if (!active.current) return;
-        if (data.id !== id || !data.point_product_id || data.method !== payment.method) throw new Error();
-        if (["succeeded", "failed", "expired", "canceled"].includes(data.status)) {
-          finishSame();
-          if (data.status === "succeeded") window.location.replace(paymentThanksRoute(id));
+        if (data.id !== id || data.method !== payment.method) throw new Error();
+        if (settle(data)) return;
+        if (kind === "check") {
+          if (data.cancellation_pending) announce(pending);
+          else if (mode === "retry" || mode === "check") announce(unconfirmed);
           refresh();
           return;
         }
+        if (!data.point_product_id) throw new Error();
         if (data.cancellation_pending) { setResult({ mode: "check", snapshot: payment }); announce(pending); refresh(); return; }
         if (payment.method !== "credit_card") {
           if (!["virtual_account", "konbini"].includes(data.method) || !data.provider_sync || data.status !== "processing") throw new Error();
@@ -121,7 +130,7 @@ function PaymentNoticeRow({ payment, subject, announce }: {
       }
     } catch (error) {
       if (!active.current) return;
-      if (kind === "resume") announce("決済状態を確認できませんでした。");
+      if (kind !== "cancel") announce("決済状態を確認できませんでした。");
       else if (error instanceof ApiProblemError && error.status === 409 && error.code === "PAYMENT_NOT_CANCELLABLE") {
         announce("この決済は取り消せません"); setResult({ mode: "check", snapshot: payment }); refresh();
       } else if (error instanceof ApiProblemError && error.status === 409 && error.code === "BANK_TRANSFER_PARTIALLY_FUNDED") {
@@ -135,7 +144,7 @@ function PaymentNoticeRow({ payment, subject, announce }: {
       if (active.current) setBusy(false);
     }
   }
-  const check = <button type="button" disabled={busy} onClick={refresh}>状態を確認する</button>;
+  const check = <button type="button" disabled={busy} onClick={() => void act("check")}>状態を確認する</button>;
   const cancel = <button type="button" disabled={busy} onClick={() => setConfirmation(true)}>取り消して選び直す</button>;
   const resume = canResume && <button type="button" disabled={busy} onClick={() => void act("resume")}>お支払いを続ける</button>;
   let controls;

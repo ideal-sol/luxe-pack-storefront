@@ -55,7 +55,7 @@ it("omits only the active payment and retains other notices", () => {
   expect(screen.getAllByText(/お支払い手続きの途中/)).toHaveLength(1);
   expect(screen.getByText(/別の商品／/)).toBeVisible();
 });
-it.each(["canceled","expired","succeeded"])("finishes its own attempt only after %s", async status => {
+it.each(["canceled","expired","succeeded","failed"])("finishes its own attempt only after %s", async status => {
   seed(row.id);
   gateway.cancelPayment.mockResolvedValue({ data: { id: row.id, status } });
   mount();
@@ -64,6 +64,10 @@ it.each(["canceled","expired","succeeded"])("finishes its own attempt only after
   expect(readPaymentAttempt(subject)).toBeNull();
   expect(refresh).toHaveBeenCalledTimes(1);
   if (status === "succeeded") expect(replace).toHaveBeenCalledWith(expect.stringContaining("/thanks?pid="));
+  else if (status === "failed") {
+    expect(screen.getByText("決済が失敗しました。")).toBeVisible();
+    expect(screen.queryByText(/取り消しました|取消の結果を確認できませんでした/)).toBeNull();
+  }
   else expect(screen.getByText("取り消しました")).toBeVisible();
 });
 it("retains an unrelated attempt after cancellation", async () => {
@@ -78,7 +82,9 @@ it("retains the lock for a non-terminal cancellation and for a 409", async () =>
   gateway.cancelPayment.mockResolvedValueOnce({ data: { id: row.id, status: "processing", cancellation_pending: true } });
   const view = mount(); await cancel();
   expect(screen.getByText(/取消の結果を確認できませんでした。反映まで/)).toBeVisible();
-  fireEvent.click(button("状態を確認する"));
+  gateway.getPayment.mockResolvedValueOnce({ data: { id: row.id, method: row.method, point_product_id: "original-product", status: "processing", cancellation_pending: true } });
+  await act(async () => fireEvent.click(button("状態を確認する")));
+  expect(gateway.getPayment).toHaveBeenCalledWith(row.id);
   expect(screen.queryByRole("button", { name: "お支払いを続ける" })).toBeNull();
   view.rerender(<BlockingPaymentNotice subject={subject} payments={[{ ...row }]} />);
   gateway.cancelPayment.mockRejectedValueOnce(new ApiProblemError({ type: "about:blank", title: "conflict", status: 409, code: "PAYMENT_NOT_CANCELLABLE", request_id: "fixture", retryable: false }));

@@ -2,9 +2,15 @@ import type { PointProduct, PointProductCollection } from "@/lib/platform";
 import { pointPurchaseDetailRoute } from "@/lib/routes/navigation";
 import type { FirstBuyDeal, FirstBuyOffer } from "./first-buy-layout";
 
+export function hasFirstBuyDeadline(collection: PointProductCollection | null) {
+  const offer = collection?.first_user_offer;
+  return offer?.state === "active" || (offer?.state === "unavailable" && !!offer.expires_at &&
+    (!!offer.blocking_payments?.length || !!collection?.data.some(product => product.blocking_payments?.length)));
+}
+
 export function firstBuyRemainingMilliseconds(collection: PointProductCollection): number {
   const offer = collection.first_user_offer;
-  return offer?.state === "active" && offer.expires_at
+  return hasFirstBuyDeadline(collection) && offer?.expires_at
     ? Math.max(0, Date.parse(offer.expires_at) - Date.parse(offer.as_of))
     : 0;
 }

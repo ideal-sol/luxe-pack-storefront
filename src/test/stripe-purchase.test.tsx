@@ -1,4 +1,4 @@
-import { StrictMode, type ReactNode } from "react";
+import { StrictMode, useState, type ReactNode } from "react";
 import { ApiProblemError, USER_XSRF_COOKIE, XSRF_TOKEN_HEADER } from "@oripa/storefront-client";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beginPaymentAttempt, finishPaymentAttempt, readPaymentAttempt } from "@/components/payment/payment-attempt";
@@ -72,6 +72,25 @@ beforeEach(() => {
   sdk.load.mockResolvedValue(null);
 });
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
+
+it("suppresses only the notice for the Stripe payment whose card input is open", async () => {
+  seed();
+  const row = PUBLIC_POINT_PRODUCT_FIXTURES.authenticated_pending.first_user_offer.blocking_payments[0];
+  function Detail() {
+    const [activeId, onScreen] = useState<string | null>(null);
+    return <>
+      <BlockingPaymentNotice subject={subject} activeId={activeId} payments={[
+        { ...row, id: pid, point_product_name: "入力中の商品" }, { ...row, id: "another", point_product_name: "ほかの商品" },
+      ]} />
+      <StripePurchase subject={subject} productId={productId} onScreen={onScreen}>{() => null}</StripePurchase>
+    </>;
+  }
+  await act(async () => { render(<Detail />); });
+  expect(await input()).toBeVisible();
+  expect(screen.queryByText(/入力中の商品／/)).toBeNull();
+  expect(screen.getByText(/ほかの商品／/)).toBeVisible();
+  expect(api.startPayment).not.toHaveBeenCalled();
+});
 
 it("starts only on the button, disables wallets, and stores opaque correlation", async () => {
   mount();
