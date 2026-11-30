@@ -32,8 +32,9 @@ function paymentExpired(payment: UiPayment) {
   return payment.provider_sync === true && !!payment.expires_at && Date.parse(payment.expires_at) <= Date.now();
 }
 
-export function StripePurchase({ subject, productId, children }: {
+export function StripePurchase({ subject, productId, children, onScreen }: {
   subject: string | null; productId: string; children: (entry: StripeEntry) => ReactNode;
+  onScreen?: (id: string | null) => void;
 }) {
   const { uiGateway } = usePaymentClient();
   const [active, setActive] = useState<PaymentAttempt | null>();
@@ -69,18 +70,25 @@ export function StripePurchase({ subject, productId, children }: {
   if (active && subject) {
     if (!uiGateway) return <p role="status">{PAYMENT_UI_PENDING}</p>;
     return <StripeAttempt key={active.idempotencyKey} initial={active} otherProduct={active.productId !== productId}
-      subject={subject} gateway={uiGateway} done={done} />;
+      subject={subject} gateway={uiGateway} done={done} onScreen={onScreen} />;
   }
   return <>{error && <p role="alert">{error}</p>}{children({ start, recover })}</>;
 }
 
-function StripeAttempt({ initial, otherProduct, subject, gateway, done }: {
+function StripeAttempt({ initial, otherProduct, subject, gateway, done, onScreen }: {
   initial: PaymentAttempt; otherProduct: boolean; subject: string; gateway: PaymentUiGateway; done: (error?: string) => void;
+  onScreen: ((id: string | null) => void) | undefined;
 }) {
   const [view, setView] = useState<View>({ kind: "loading" });
   const [busy, setBusy] = useState(false);
   const [cancellationUnconfirmed, setCancellationUnconfirmed] = useState(false);
   const attempt = useRef(initial);
+  useEffect(() => {
+    if (!otherProduct && view.kind === "input") {
+      onScreen?.(attempt.current.paymentId);
+      return () => onScreen?.(null);
+    }
+  }, [onScreen, otherProduct, view.kind]);
   const sequence = useRef(0);
   const mounted = useRef(false);
   const confirmation = useRef<"idle" | "pending" | "restored">("idle");

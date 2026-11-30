@@ -2,17 +2,19 @@ import { paidyV23BuyerData } from "./fixtures/paidy-v23";
 import { StrictMode, forwardRef, useEffect, useImperativeHandle } from "react";
 import { act, fireEvent, render, screen, waitFor, type RenderResult } from "@testing-library/react";
 import { PUBLIC_AUTH_FIXTURE, PUBLIC_POINT_PRODUCT_FIXTURES, PUBLIC_PAYMENT_CARD_UI_BOOTSTRAP_FIXTURES, PUBLIC_POINT_BALANCE_FIXTURES } from "@oripa/storefront-testkit";
+import type { PublicComponents } from "@oripa/storefront-client";
 import { SessionProvider } from "@/components/auth/session-provider";
 import { PointClientProvider } from "@/components/points/point-client-provider";
 import { PaymentClientProvider } from "@/components/payment/payment-client-provider";
 import { PaymentMethodLoader } from "@/components/payment/payment-method-loader";
 import { PointPurchaseDetail } from "@/components/points/point-purchase-detail";
-import { PointPurchasePage } from "@/components/points/point-purchase-page";
+import PointsPage from "@/app/points/page";
+import * as platform from "@/lib/platform";
 import type { AuthClientAdapter, PaymentClientAdapter, PointClientAdapter } from "@/lib/platform";
 import type { PaymentMethodOption, PaymentUiGateway, UiPayment } from "@/lib/platform/payment-ui-gateway";
 import type { InlineSession, PaymentProviderSdk } from "@/components/payment/provider-payment-sdk";
 import { PaymentThanks } from "@/components/payment/payment-thanks";
-import { readPaymentAttempt } from "@/components/payment/payment-attempt";
+import { beginPaymentAttempt, readPaymentAttempt } from "@/components/payment/payment-attempt";
 import type { UnivapayEvent } from "@/components/payment/univapay-events";
 
 // Retain dormant provider regressions independently of purchase visibility.
@@ -67,6 +69,7 @@ function fixturePayment(method: string, action?: unknown): UiPayment {
 function setup(methods: PaymentMethodOption[] = options) {
   const legacy = { startPayment: vi.fn(), listCards: vi.fn(), getPaymentCardUiBootstrap: vi.fn().mockResolvedValue({ data: PUBLIC_PAYMENT_CARD_UI_BOOTSTRAP_FIXTURES.sandbox, metadata }), getPayment: vi.fn() } as unknown as PaymentClientAdapter;
   const gateway: PaymentUiGateway = {
+    cancelPayment: vi.fn(),
     syncStripePayment: vi.fn(), resumeStripeCheckout: vi.fn(), cancelStripeCheckout: vi.fn(),
     listPaymentMethods: vi.fn().mockResolvedValue({ data: { data: methods } }),
     startPayment: vi.fn().mockImplementation(input => Promise.resolve({ data: fixturePayment(input.payment_method) })),
@@ -86,8 +89,13 @@ function setup(methods: PaymentMethodOption[] = options) {
   };
   const auth = { getCurrentSession: vi.fn().mockResolvedValue({ data: PUBLIC_AUTH_FIXTURE.authenticated_session, metadata }), getSmsVerificationStatus: vi.fn().mockResolvedValue({ data: { verified: true }, metadata }) } as unknown as AuthClientAdapter;
   const points = { getWallet: vi.fn().mockResolvedValue({ data: PUBLIC_POINT_BALANCE_FIXTURES.positive, metadata }), listPointProducts: vi.fn().mockResolvedValue({ data: { ...PUBLIC_POINT_PRODUCT_FIXTURES.authenticated_eligible, data: [product] }, metadata }) } as unknown as PointClientAdapter;
-  const tree = (result: boolean | "products") => <StrictMode><SessionProvider client={auth}><PointClientProvider client={points}><PaymentClientProvider client={legacy} providerSdk={sdk} uiGateway={gateway}>{result === "products" ? <PointPurchasePage /> : result ? <PaymentThanks pid="payment-fixture" /> : <PointPurchaseDetail productId={product.id} />}</PaymentClientProvider></PointClientProvider></SessionProvider></StrictMode>;
+  const tree = (result: boolean | "products") => <StrictMode><SessionProvider client={auth}><PointClientProvider client={points}>
+    {result === "products" ? <PointsPage /> : <PaymentClientProvider client={legacy} providerSdk={sdk} uiGateway={gateway}>
+      {result ? <PaymentThanks pid="payment-fixture" /> : <PointPurchaseDetail productId={product.id} />}
+    </PaymentClientProvider>}
+  </PointClientProvider></SessionProvider></StrictMode>;
   const mount = async (result: boolean | "products" = false) => {
+    if (result === "products") vi.spyOn(platform, "createBrowserPaymentClient").mockReturnValue({ ...legacy, uiGateway: gateway });
     let view!: RenderResult;
     // Resolve the immediate Session/Point/Method fixtures inside React's async
     // act boundary before asserting UI; do not race them against a wall clock.
@@ -579,4 +587,130 @@ it("ignores a stale method response after both product and session change", asyn
   expect(await screen.findByText("あと払い（ペイディ）")).toBeInTheDocument();
   await act(async () => resolve({ data: { data: [options[1]] } }));
   expect(screen.queryByText(options[1].label)).not.toBeInTheDocument();
+});
+
+it.each(["products", "detail"] as const)("shows owned blockers from the %s source when every first purchase is disabled", async placement => {
+  const harness = setup();
+  const fixture = PUBLIC_POINT_PRODUCT_FIXTURES.authenticated_pending;
+  const sample = fixture.first_user_offer.blocking_payments[0];
+  const pointProduct = {
+    ...product, eligible: false, ineligible_reason: "first_purchase_pending" as const,
+    cta: { ...product.cta, state: "disabled" as const, reason: "first_purchase_pending" as const },
+    blocking_payments: [{ ...sample, blocks_point_product_ids: [product.id], point_product_name: "商品別の決済" }],
+  };
+  const data = { data: [pointProduct], first_user_offer: {
+    ...fixture.first_user_offer, blocking_payments_truncated: true,
+    blocking_payments: [{ ...sample, blocks_point_product_ids: ["another"], point_product_name: "一覧用の決済" }],
+  } };
+  vi.mocked(harness.points.listPointProducts).mockResolvedValue({ data, metadata });
+  await harness.mount(placement === "products" ? "products" : false);
+  expect(screen.getByText(placement === "products" ? /一覧用の決済／/ : /商品別の決済／/)).toBeVisible();
+  expect(screen.queryByText(placement === "products" ? /商品別の決済／/ : /一覧用の決済／/)).toBeNull();
+  expect(!!screen.queryByText(/ほかにも途中の決済/)).toBe(placement === "products");
+  expect(harness.gateway.startPayment).not.toHaveBeenCalled();
+});
+
+const pendingCatalog = PUBLIC_POINT_PRODUCT_FIXTURES.authenticated_pending;
+const sampleBlocker = pendingCatalog.first_user_offer.blocking_payments[0];
+function blockedCatalog(row: PublicComponents["schemas"]["BlockingPayment"] = sampleBlocker) {
+  return {
+    data: [{ ...pendingCatalog.data[1], id: product.id, blocking_payments: [row] }],
+    first_user_offer: { ...pendingCatalog.first_user_offer, blocking_payments: [row] },
+  };
+}
+async function confirmNoticeCancellation() {
+  fireEvent.click(screen.getByRole("button", { name: "取り消して選び直す" }));
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "取り消す" })));
+}
+
+it("resumes on the points route and reconciles an unknown cancellation by owned GET", async () => {
+  const s = setup();
+  const data = { ...fixturePayment("credit_card"), id: sampleBlocker.id, provider_sync: true, next_action: null };
+  vi.mocked(s.points.listPointProducts).mockResolvedValue({ data: blockedCatalog(), metadata });
+  vi.mocked(s.gateway.getPayment).mockResolvedValue({ data });
+  await s.mount("products");
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "お支払いを続ける" })));
+  expect(navigation.assign).toHaveBeenCalledWith(`/points/purchase/${product.id}`);
+  const saved = readPaymentAttempt(subject);
+  expect(saved?.paymentId).toBe(data.id);
+  vi.mocked(s.gateway.cancelPayment).mockRejectedValueOnce(new Error("timeout"));
+  await confirmNoticeCancellation();
+  expect(screen.getByText("取消の結果を確認できませんでした")).toBeVisible();
+  expect(readPaymentAttempt(subject)).toEqual(saved);
+  expect(s.gateway.cancelPayment).toHaveBeenCalledWith(data.id, expect.objectContaining({ idempotency_key: saved?.stripe?.cancelKey }));
+  vi.mocked(s.gateway.getPayment).mockResolvedValue({ data: { ...data, status: "failed" } });
+  vi.mocked(s.points.listPointProducts).mockResolvedValue({ data: PUBLIC_POINT_PRODUCT_FIXTURES.authenticated_eligible, metadata });
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "状態を確認する" })));
+  expect(s.gateway.getPayment).toHaveBeenLastCalledWith(data.id);
+  expect(screen.getByText("決済が失敗しました。")).toBeVisible();
+  expect(screen.queryByText(/取り消しました|取消の結果を確認できませんでした/)).toBeNull();
+  expect(screen.queryByRole("button", { name: "取り消して選び直す" })).toBeNull();
+  expect(readPaymentAttempt(subject)).toBeNull();
+  expect(s.gateway.startPayment).not.toHaveBeenCalled();
+});
+
+it("accepts a new card purchase on the same detail after confirmed Paidy cancellation", async () => {
+  const card = { ...options[0], flow: "stripe_payment_element", inline_form: null };
+  const s = setup([options[2], card]);
+  const paidy = fixturePayment("paidy");
+  const row = { ...sampleBlocker, id: paidy.id, method: "paidy" as const, resumable: false, method_label: options[2].label };
+  vi.mocked(s.points.listPointProducts).mockResolvedValue({ data: blockedCatalog(row), metadata });
+  beginPaymentAttempt(subject, { productId: product.id, paymentId: paidy.id, idempotencyKey: "prior-paidy" });
+  await s.mount();
+  expect(screen.getByRole("radio", { name: card.label })).toBeDisabled();
+  vi.mocked(s.gateway.cancelPayment).mockResolvedValue({ data: { ...paidy, status: "canceled" } });
+  vi.mocked(s.points.listPointProducts).mockResolvedValue({ data: PUBLIC_POINT_PRODUCT_FIXTURES.authenticated_eligible, metadata });
+  await confirmNoticeCancellation();
+  expect(readPaymentAttempt(subject)).toBeNull();
+  const choice = screen.getByRole("radio", { name: card.label });
+  expect(choice).toBeEnabled();
+  fireEvent.click(choice);
+  vi.mocked(s.gateway.startPayment).mockResolvedValue({ data: { ...fixturePayment("credit_card"), id: "new-card", provider_sync: true, cancellation_pending: true, next_action: null } });
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "カード情報の入力へ進む" })));
+  expect(s.gateway.startPayment).toHaveBeenCalledExactlyOnceWith({ point_product_id: product.id, payment_method: "credit_card" }, expect.anything());
+  expect(readPaymentAttempt(subject)?.paymentId).toBe("new-card");
+});
+
+it("keeps the per-product blocker on B actionable while recovering a Stripe payment for A", async () => {
+  const s = setup();
+  const saved = { productId: "product-a", paymentId: "payment-a", idempotencyKey: "original", stripe: { method: "credit_card" as const, cancelKey: "original-cancel" } };
+  beginPaymentAttempt(subject, saved);
+  const row = { ...sampleBlocker, blocks_point_product_ids: [product.id], point_product_name: "商品Bの決済" };
+  vi.mocked(s.points.listPointProducts).mockResolvedValue({ data: { ...blockedCatalog(row), first_user_offer: { ...pendingCatalog.first_user_offer, blocking_payments: [] } }, metadata });
+  vi.mocked(s.gateway.getPayment).mockResolvedValue({ data: { ...fixturePayment("credit_card"), id: saved.paymentId, point_product_id: saved.productId, provider_sync: true } });
+  await s.mount();
+  expect(screen.getByText(/商品Bの決済／/)).toBeVisible();
+  expect(screen.getByRole("link", { name: "元の商品の決済に戻る" })).toHaveAttribute("href", "/points/purchase/product-a");
+  expect(screen.queryByRole("button", { name: /購入する|カード情報の入力へ進む|支払いをやめる/ })).toBeNull();
+  vi.mocked(s.gateway.cancelPayment).mockResolvedValue({ data: { ...fixturePayment("credit_card"), id: row.id, status: "failed" } });
+  await confirmNoticeCancellation();
+  expect(screen.getByText("決済が失敗しました。")).toBeVisible();
+  expect(readPaymentAttempt(subject)).toEqual(saved);
+  expect(s.gateway.cancelPayment).toHaveBeenCalledWith(row.id, expect.anything());
+  expect(s.gateway.startPayment).not.toHaveBeenCalled();
+});
+
+it.each(["products", "detail"] as const)("refreshes blocked offers at server expiry on %s without settling the payment", async placement => {
+  vi.useFakeTimers();
+  try {
+    const s = setup();
+    const saved = { productId: product.id, paymentId: sampleBlocker.id, idempotencyKey: "waiting" };
+    beginPaymentAttempt(subject, saved);
+    const data = blockedCatalog();
+    vi.mocked(s.points.listPointProducts).mockResolvedValue({ data: { ...data, first_user_offer: { ...data.first_user_offer,
+      as_of: "2026-08-15T23:59:58Z", expires_at: "2026-08-16T00:00:00Z" } }, metadata });
+    await s.mount(placement === "products" ? "products" : false);
+    expect(screen.getByRole("button", { name: "取り消して選び直す" })).toBeVisible();
+    vi.mocked(s.gateway.cancelPayment).mockRejectedValueOnce(new Error("offline"));
+    await confirmNoticeCancellation();
+    expect(screen.getByText("取消の結果を確認できませんでした")).toBeVisible();
+    const count = vi.mocked(s.points.listPointProducts).mock.calls.length;
+    vi.mocked(s.points.listPointProducts).mockResolvedValue({ data: PUBLIC_POINT_PRODUCT_FIXTURES.authenticated_after_first_purchase, metadata });
+    await act(async () => vi.advanceTimersByTimeAsync(1999));
+    expect(s.points.listPointProducts).toHaveBeenCalledTimes(count);
+    await act(async () => vi.advanceTimersByTimeAsync(1));
+    expect(s.points.listPointProducts).toHaveBeenCalledTimes(count + 1);
+    expect(screen.queryByRole("region", { name: "途中の決済" })).toBeNull();
+    expect(readPaymentAttempt(subject)).toEqual(saved);
+  } finally { vi.useRealTimers(); }
 });
