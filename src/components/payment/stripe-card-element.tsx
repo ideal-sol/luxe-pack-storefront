@@ -41,7 +41,8 @@ function Form({ action, amount, onConfirming, onComplete, onUncertain, onPrepara
     setBusy(true);
     setDeclined(false);
     try {
-      const response = await checkout.confirm({ redirect: "if_required", returnUrl: action.returnUrl });
+      // Checkout uses the return_url already set on the owned Session, including after 3DS.
+      const response = await checkout.confirm({ redirect: "if_required" });
       if (response.type === "success") { await onComplete(); return; }
       if (response.error.code !== "paymentFailed") { onUncertain(); return; }
       setDeclined(true);

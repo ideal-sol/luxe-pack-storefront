@@ -6,7 +6,11 @@ import { StripeCardElement } from "@/components/payment/stripe-card-element";
 it("requires the displayed SDK total, matching JPY, element readiness, completion and canConfirm", async () => {
   const total = { minorUnitsAmount: 500, amount: "￥500" };
   const session = { total: { total }, currency: "jpy", minorUnitsAmountDivisor: 1, canConfirm: false };
-  const confirm = vi.fn(async () => ({ type: "success", session }));
+  // The server sets return_url on every Session. Endive rejects a second URL before sending payment.
+  const confirm = vi.fn(async (options: { returnUrl?: string }) => {
+    if ("returnUrl" in options) throw new Error("Session already has a return URL");
+    return { type: "success", session };
+  });
   const element = { mount: vi.fn(), destroy: vi.fn(), on: vi.fn(), off: vi.fn(), update: vi.fn() };
   const createPaymentElement = vi.fn(() => element);
   const sdk = { on: vi.fn(), loadActions: async () => ({ type: "success", actions: { confirm, getSession: () => session } }), createPaymentElement };
@@ -39,9 +43,12 @@ it("requires the displayed SDK total, matching JPY, element readiness, completio
     event("loaderror", {}); expect(preparing).toHaveBeenCalledWith("element_load");
     expect(button).toBeDisabled();
     event("ready"); event("change", { complete: false }); expect(button).toBeDisabled();
+    fireEvent.click(button); expect(confirm).not.toHaveBeenCalled();
     event("change", { complete: true });
     fireEvent.click(button); fireEvent.click(button);
     await waitFor(() => expect(complete).toHaveBeenCalledTimes(1));
-    expect(confirm).toHaveBeenCalledExactlyOnceWith({ redirect: "if_required", returnUrl: action.returnUrl });
+    expect(confirm).toHaveBeenCalledExactlyOnceWith({ redirect: "if_required" });
+    expect(init).toHaveBeenCalledTimes(1);
+    expect(element.destroy).not.toHaveBeenCalled();
   } finally { cleanup(); vi.unstubAllGlobals(); }
 });
