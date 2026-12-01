@@ -47,10 +47,30 @@ function enqueueCsrf(harness: ReturnType<typeof createPaymentClientTestHarness>)
   );
 }
 
-describe("alpha.56 canonical Payment browser client", () => {
-  it("pins alpha.56 and retains Payment across the 101-operation Public OpenAPI", () => {
+describe("alpha.57 canonical Payment browser client", () => {
+  it("sends bodyless JSON for Stripe sync and resume through the installed managed Client", async () => {
+    const harness = createPaymentClientTestHarness(csrf);
+    enqueueCsrf(harness);
+    for (const path of ["stripe-sync", "stripe-checkout-sessions"]) {
+      harness.mock.enqueueJson({ method: "POST", url: `${origin}/payments/${payment.id}/${path}` }, { body: payment });
+    }
+    await harness.client.uiGateway!.syncStripePayment(payment.id, { timeout_ms: 5000 });
+    await harness.client.uiGateway!.resumeStripeCheckout(payment.id, { idempotency_key: "synthetic-resume-key" });
+    const requests = harness.mock.requests.slice(1);
+    expect(requests).toHaveLength(2);
+    for (const request of requests) {
+      expect(request.headers["content-type"]).toBe("application/json");
+      expect(request.headers["x-xsrf-token"]).toBe(csrf);
+      expect(request.body == null || request.body === "").toBe(true);
+      assertBrowserRequestBoundary(request, { client_version: "2.0.0-alpha.57", site_version: "0.1.0" });
+    }
+    expect(requests.map(request => request.headers["idempotency-key"])).toEqual([undefined, "synthetic-resume-key"]);
+    harness.mock.assertExhausted();
+  });
+
+  it("pins alpha.57 and retains Payment across the 101-operation Public OpenAPI", () => {
     for (const name of ["storefront-client", "storefront-testkit"]) {
-      expect(JSON.parse(readFileSync(`node_modules/@oripa/${name}/package.json`, "utf8")).version).toBe("2.0.0-alpha.56");
+      expect(JSON.parse(readFileSync(`node_modules/@oripa/${name}/package.json`, "utf8")).version).toBe("2.0.0-alpha.57");
     }
     expect(PUBLIC_CONTRACT_FIXTURE.bundle_sha256).toBe("a880f2fb866b230c39d4781048b87dc81f511360cbdc0104e2bd135d8878d2c5");
     expect(PUBLIC_CONTRACT_FIXTURE.operation_count).toBe(101);
@@ -84,7 +104,7 @@ describe("alpha.56 canonical Payment browser client", () => {
     harness.mock.enqueueJson({ method: "GET", url: `${origin}/payment-methods?point_product_id=opaque%2Fproduct` }, { body: collection });
     await expect(gateway.listPaymentMethods("opaque/product")).resolves.toMatchObject({ data: collection });
     expect(harness.mock.requests).toHaveLength(1);
-    assertBrowserRequestBoundary(harness.mock.requests[0]!, { client_version: "2.0.0-alpha.56", site_version: "0.1.0" });
+    assertBrowserRequestBoundary(harness.mock.requests[0]!, { client_version: "2.0.0-alpha.57", site_version: "0.1.0" });
     harness.mock.assertExhausted();
   });
 
@@ -150,7 +170,7 @@ describe("alpha.56 canonical Payment browser client", () => {
       data: { limits: { next_capacity_at: expect.any(String), registration_remaining: 0 } },
     });
     expect(harness.mock.requests.map((request) => request.method)).toEqual(["GET", "GET", "GET"]);
-    assertBrowserRequestBoundary(harness.mock.requests[0]!, { client_version: "2.0.0-alpha.56", site_version: "0.1.0" });
+    assertBrowserRequestBoundary(harness.mock.requests[0]!, { client_version: "2.0.0-alpha.57", site_version: "0.1.0" });
     harness.mock.assertExhausted();
   });
 
@@ -191,7 +211,7 @@ describe("alpha.56 canonical Payment browser client", () => {
     expect(harness.mock.requests[4]?.body).toBe("{}");
     expect(harness.mock.requests.slice(1).map((request) => request.headers["x-xsrf-token"]))
       .toEqual([csrf, undefined, csrf, csrf]);
-    assertBrowserRequestBoundary(harness.mock.requests[1]!, { client_version: "2.0.0-alpha.56", site_version: "0.1.0" });
+    assertBrowserRequestBoundary(harness.mock.requests[1]!, { client_version: "2.0.0-alpha.57", site_version: "0.1.0" });
     harness.mock.assertExhausted();
   });
 
@@ -231,7 +251,7 @@ describe("alpha.56 canonical Payment browser client", () => {
     expect(harness.mock.requests[1]?.headers["content-type"]).toBe("application/json");
     expect(harness.mock.requests[1]?.headers["x-xsrf-token"]).toBe(csrf);
     expect(harness.mock.requests[1]?.headers["idempotency-key"]).toBeUndefined();
-    assertBrowserRequestBoundary(harness.mock.requests[1]!, { client_version: "2.0.0-alpha.56", site_version: "0.1.0" });
+    assertBrowserRequestBoundary(harness.mock.requests[1]!, { client_version: "2.0.0-alpha.57", site_version: "0.1.0" });
     harness.mock.assertExhausted();
   });
 

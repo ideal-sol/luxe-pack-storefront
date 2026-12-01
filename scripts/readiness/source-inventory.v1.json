@@ -320,6 +320,7 @@
   "src/test/signup-sms-gate.test.tsx",
   "src/test/sms-verification-ui.test.tsx",
   "src/test/states.test.tsx",
+  "src/test/stripe-checkout-sdk.test.tsx",
   "src/test/stripe-purchase.test.tsx",
   "src/test/univapay-stuck.test.tsx",
   "src/test/vendored-artifacts.test.mjs",

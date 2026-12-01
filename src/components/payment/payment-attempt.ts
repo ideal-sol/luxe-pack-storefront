@@ -4,7 +4,7 @@ export interface PaymentAttempt {
   productId: string;
   idempotencyKey: string;
   paymentId: string | null;
-  stripe?: { method: "credit_card"; cancelKey: string };
+  stripe?: { method: "credit_card"; cancelKey: string; operation?: "confirm" | "cancel" };
 }
 const prefix = "luxe-pack:payment-attempt:v1:";
 const opaque = (value: unknown): value is string => typeof value === "string" && value.length > 0 && value.length <= 128 && !/[\s/\\\0]/.test(value);
@@ -22,7 +22,8 @@ export function readPaymentAttempt(subject: string): PaymentAttempt | null {
   const keys = Object.keys(a).sort().join(",");
   if (keys !== "idempotencyKey,paymentId,productId" && keys !== "idempotencyKey,paymentId,productId,stripe" ||
       stripe !== undefined && (!stripe || typeof stripe !== "object" || Array.isArray(stripe) ||
-        Object.keys(stripe).sort().join(",") !== "cancelKey,method" || !("method" in stripe) || stripe.method !== "credit_card" ||
+        Object.keys(stripe).some(key => !["cancelKey", "method", "operation"].includes(key)) ||
+        ("operation" in stripe && (a.paymentId === null || stripe.operation !== "confirm" && stripe.operation !== "cancel")) || !("method" in stripe) || stripe.method !== "credit_card" ||
         !("cancelKey" in stripe) || !opaque(stripe.cancelKey)) || !opaque(a.productId) || !opaque(a.idempotencyKey) ||
       a.paymentId !== null && !opaque(a.paymentId)) throw new Error("Payment correlation unavailable");
   return a as unknown as PaymentAttempt;
@@ -43,6 +44,25 @@ export function markStripePaymentAttempt(subject: string, key: string, cancelKey
   if (!attempt.stripe) window.sessionStorage.setItem(storageKey(subject), JSON.stringify({ ...attempt, stripe: { method: "credit_card", cancelKey } }));
   return readPaymentAttempt(subject)!;
 }
+// Persist before the provider call. A late callback can only change its own correlated attempt.
+export function setStripeAttemptOperation(subject: string, expected: PaymentAttempt, operation: "confirm" | "cancel" | null) {
+  const saved = readPaymentAttempt(subject);
+  if (!expected.stripe || !expected.paymentId || !saved?.stripe || saved.paymentId !== expected.paymentId ||
+      saved.productId !== expected.productId || saved.idempotencyKey !== expected.idempotencyKey ||
+      saved.stripe.cancelKey !== expected.stripe.cancelKey || saved.stripe.operation !== expected.stripe.operation) {
+    throw new Error("Payment correlation unavailable");
+  }
+  const stripe = { ...saved.stripe };
+  if (operation) stripe.operation = operation;
+  else delete stripe.operation;
+  const next = { ...saved, stripe };
+  const value = JSON.stringify(next);
+  const key = storageKey(subject);
+  window.sessionStorage.setItem(key, value);
+  if (window.sessionStorage.getItem(key) !== value) throw new Error("Payment correlation unavailable");
+  return next;
+}
+
 export function finishPaymentAttempt(subject: string, key: string) {
   if (readPaymentAttempt(subject)?.idempotencyKey === key) window.sessionStorage.removeItem(storageKey(subject));
 }
