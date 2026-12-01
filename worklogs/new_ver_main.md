@@ -2332,3 +2332,5 @@ Issue #264 · R3 / Strict Change / Activation deferred。
 | 15 | コイン付与・GTM | 問題なし。Platformの単一付与テストと決済ID単位のpurchase_complete回帰。利用者ブラウザは付与処理を持たない | 実履歴・残高・GTM突合 |
 
 Stripe TESTのAdaptive Pricing・現地通貨設定と、SDKの提示額がPlatformのJPY金額に一致することは反映担当・Humanの環境確認対象。金額・通貨不一致時は確定を停止する。実機受入は正式Mergeとmain CIの後にOLD Test反映担当へ引き継ぐ。Migration Ledger 120。今回のMigration適用、環境変更、Runtime Activationはいずれも0件。
+
+初回[Storefront CI](https://github.com/ideal-sol/luxe-pack-storefront/actions/runs/46610779184)でGTMの既存Sourceハッシュ照合が失敗。payment-problem.tsの差分がStripeの安全な診断型とエラー定義だけであることを再確認し、期待SHA-256を1件更新した。GTMの検証ロジック・対象一覧・送信内容は従来どおり。GTMの対象テスト42件が通過。 ローカル44件のうちコンパイルを伴う2件は時間切れ。最終HEADの通常CIで判定する。
