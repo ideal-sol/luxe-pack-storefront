@@ -282,7 +282,7 @@ it("permits retry after card rejection and suppresses leave during confirmation 
   const pay = button("1,000円を支払う");
   fireEvent.click(pay); expect(pay).toBeDisabled(); fireEvent.click(pay); hide();
   expect(send).not.toHaveBeenCalled(); expect(sdk.confirm).toHaveBeenCalledTimes(2);
-  expect(sdk.confirm).toHaveBeenLastCalledWith({ redirect: "if_required", returnUrl });
+  expect(sdk.confirm).toHaveBeenLastCalledWith({ redirect: "if_required" });
   api.syncStripePayment.mockRejectedValue(new Error());
   await act(async () => complete({ type: "success" }));
   expect(replace).toHaveBeenCalledWith("/points/purchase/thanks?pid="+pid);
@@ -540,10 +540,11 @@ it("recovers preparation on the owned payment and rearms leave without canceling
   expect(send).toHaveBeenCalledExactlyOnceWith(expect.any(String), expect.objectContaining({ keepalive: true }));
 });
 
-it("holds an ambiguous confirmation until owned status and provider sync resolve it", async () => {
+it.each(["exception", "buyer error"])("holds an ambiguous confirmation (%s) until owned status and provider sync resolve it", async outcome => {
   seed(); mount(); await input();
   vi.useFakeTimers();
-  sdk.confirm.mockRejectedValueOnce(new Error("offline"));
+  if (outcome === "exception") sdk.confirm.mockRejectedValueOnce(new Error("offline"));
+  else sdk.confirm.mockResolvedValueOnce({ type: "error", error: { code: null, message: "Unclassified" } });
   api.syncStripePayment.mockRejectedValueOnce(new Error("offline"));
   await act(async () => fireEvent.click(button("1,000円を支払う")));
   expect(screen.getByText("決済結果を確認できませんでした。")).toBeVisible();

@@ -2346,3 +2346,20 @@ Risk R3 / Strict Change / Application Runtime Activation deferred。前回レビ
 正式Artifact alpha.57、Public alpha.52（101操作）、Migration Ledger120を維持。端末をまたぐ排他制御は今回の対象外。実Stripe TESTのiframe・発行会社3DS・実機離脱は後続の受入項目。
 
 対象4スイート170件と明示的取消拒否・再マウントの追加1件を確認。型検査、Lint、決済・認証・LINE境界、機密情報、正式Artifact検証が通過。
+
+## STRIPE-CHECKOUT-CONFIRMATION-FIX-20261201
+
+Risk R3 / Strict Change / Application Runtime Activation deferred.
+
+Platform sets the owned Session's return_url at creation. Storefront validates the action against the same-origin thanks URL and payment ID. Both paths stay in place. Stripe.js Endive rejects supplying returnUrl again to confirm() for this Elements Session, even when the URLs match. The exception precedes submission, so the earlier uncertain-result screen and a successful sync transport could coexist with an unpaid Session and no PaymentIntent.
+
+Only the Storefront confirm argument changes. Checkout uses the server-configured URL for redirects, including 3DS. Explicit card declines can be corrected. Incomplete Element input cannot submit. Unclassified post-invocation errors and transport failures still require an owned status check and preserve the attempt. There is no new financial decision or dependency.
+
+- Read-only TEST observations of two affected Sessions confirmed card-only, Elements, 500 JPY, a matching return URL, no PaymentIntent, and zero grants. At readback one had expired and one was open. The server-side return URL was set in both.
+- An isolated Chromium run executed the confirm implementation from Stripe's distributed Endive bundle with a synthetic Elements context and networking blocked. The duplicate argument threw before transport. Omitting it reached the next SDK validation. This probe used no account, card or real Session. [Endive runtime](https://js.stripe.com/v3/fingerprinted/js/custom-checkout-4a0e2e0708b827eaafae2922a628810c.js) · [confirm reference](https://docs.stripe.com/js/custom_checkout/confirm)
+- The installed-loader/React Provider boundary regression failed on the reviewed source. It models Endive's refusal of duplicate URLs, checks exactly one confirm with if_required, and verifies that the mounted Element survives confirmation state updates. The previous SDK double accepted any arguments. Purchase regressions cover a null-code buyer error separately from a rejected promise. No raw provider errors are stored.
+- The existing test and production sources for Platform settlement, webhook, refund, charge, eligibility, and GTM are unchanged. Formal Client/Testkit alpha.57 and Migration Ledger120 are retained. Adaptive Pricing needs no change for this issue. Live iframe/issuer and complete/paid, succeeded Intent, Charge, and single grant are separate integration acceptance items.
+
+Targeted regression suite: 84 passed.
+
+Issue #266
