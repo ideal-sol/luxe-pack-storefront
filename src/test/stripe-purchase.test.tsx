@@ -1,7 +1,7 @@
 import { StrictMode, useEffect, useState, type ReactNode } from "react";
 import { ApiProblemError, USER_XSRF_COOKIE, XSRF_TOKEN_HEADER } from "@oripa/storefront-client";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beginPaymentAttempt, finishPaymentAttempt, readPaymentAttempt } from "@/components/payment/payment-attempt";
+import { beginPaymentAttempt, finishPaymentAttempt, readPaymentAttempt, setStripeAttemptOperation } from "@/components/payment/payment-attempt";
 import { validateStripeAction } from "@/components/payment/provider-payment-actions";
 import { BlockingPaymentNotice } from "@/components/payment/blocking-payment-notice";
 import { PUBLIC_POINT_PRODUCT_FIXTURES } from "@oripa/storefront-testkit";
@@ -23,7 +23,7 @@ vi.mock("@stripe/react-stripe-js/checkout", () => ({
   useCheckoutElements: () => ({ type: "success", checkout: { confirm: sdk.confirm, canConfirm: true, currency: "jpy", minorUnitsAmountDivisor: 1, total: { total: { minorUnitsAmount: 1000, amount: "￥1,000" } } } }),
 }));
 vi.mock("next/dynamic", () => ({ default: () => (props: Parameters<typeof StripeCardElement>[0]) => <StripeCardElement {...props} /> }));
-const api = vi.hoisted(() => ({ startPayment: vi.fn(), getPayment: vi.fn(), resumeStripeCheckout: vi.fn(), cancelStripeCheckout: vi.fn(), syncStripePayment: vi.fn() }));
+const api = vi.hoisted(() => ({ startPayment: vi.fn(), getPayment: vi.fn(), resumeStripeCheckout: vi.fn(), cancelStripeCheckout: vi.fn(), cancelPayment: vi.fn(), syncStripePayment: vi.fn() }));
 vi.mock("@/components/payment/payment-client-provider", () => ({ usePaymentClient: () => ({ uiGateway: api }) }));
 
 const pid = "stripe-payment-test";
@@ -100,6 +100,58 @@ it("suppresses only the notice for the Stripe payment whose card input is open",
   expect(screen.queryByText(/入力中の商品／/)).toBeNull();
   expect(screen.getByText(/ほかの商品／/)).toBeVisible();
   expect(api.startPayment).not.toHaveBeenCalled();
+});
+
+it("R1 holds confirmation after a successful sync transport returns stale requires_action and next_action", async () => {
+  seed(); mount(); await input();
+  sdk.confirm.mockRejectedValueOnce(new Error("network"));
+  await act(async () => fireEvent.click(button("1,000円を支払う")));
+  expect(api.syncStripePayment).toHaveBeenCalledTimes(1);
+  expect(screen.queryByText("カード入力欄")).toBeNull();
+  expect(screen.queryByRole("button", { name: "支払いをやめる" })).toBeNull();
+  hide(); expect(send).not.toHaveBeenCalled();
+});
+
+it("R2 keeps the matching notice hidden during unknown confirmation and its owned lookup", async () => {
+  seed();
+  const row = PUBLIC_POINT_PRODUCT_FIXTURES.authenticated_pending.first_user_offer.blocking_payments[0];
+  function Detail() {
+    const [activeId, onScreen] = useState<string | null>(null);
+    return <>
+      <BlockingPaymentNotice subject={subject} activeId={activeId} payments={[
+        { ...row, id: pid, point_product_name: "入力中の商品" }, { ...row, id: "another", point_product_name: "ほかの商品" },
+      ]} />
+      <StripePurchase subject={subject} productId={productId} onScreen={onScreen}>{() => null}</StripePurchase>
+    </>;
+  }
+  render(<Detail />); await input();
+  expect(screen.queryByText(/入力中の商品／/)).toBeNull();
+  const resume = screen.getAllByRole("button", { name: "お支払いを続ける" }).length;
+  const cancel = screen.getAllByRole("button", { name: "取り消して選び直す" }).length;
+  let settle!: (result: ReturnType<typeof response>) => void;
+  api.getPayment.mockReturnValueOnce(new Promise(resolve => { settle = resolve; }));
+  sdk.confirm.mockRejectedValueOnce(new Error("network"));
+  await act(async () => fireEvent.click(button("1,000円を支払う")));
+  expect(screen.queryByText(/入力中の商品／/)).toBeNull();
+  await act(async () => settle(response()));
+  expect(screen.queryByText(/入力中の商品／/)).toBeNull();
+  expect(screen.getByText(/ほかの商品／/)).toBeVisible();
+  expect(screen.getAllByRole("button", { name: "お支払いを続ける" })).toHaveLength(resume);
+  expect(screen.getAllByRole("button", { name: "取り消して選び直す" })).toHaveLength(cancel);
+});
+
+it.each(["pending", "unknown"])("R3 restores only status checks on remount after %s confirm", async state => {
+  seed(); const first = mount(); await input();
+  if (state === "pending") sdk.confirm.mockReturnValueOnce(new Promise(() => {}));
+  else { sdk.confirm.mockRejectedValueOnce(new Error("network")); api.syncStripePayment.mockRejectedValueOnce(new Error("offline")); }
+  await act(async () => fireEvent.click(button("1,000円を支払う")));
+  expect(sdk.confirm).toHaveBeenCalledTimes(1);
+  first.unmount(); await act(async () => { mount(); });
+  expect(api.getPayment).toHaveBeenLastCalledWith(pid);
+  expect(screen.queryByText("カード入力欄")).toBeNull();
+  expect(screen.queryByRole("button", { name: "支払いをやめる" })).toBeNull();
+  expect(api.startPayment).not.toHaveBeenCalled();
+  hide(); expect(send).not.toHaveBeenCalled();
 });
 
 it("starts only on the button, disables wallets, and stores opaque correlation", async () => {
@@ -245,7 +297,7 @@ it("navigates after five seconds even if sync does not settle", async () => {
   expect(replace).toHaveBeenCalledTimes(1);
 });
 
-it("keeps the attempt on cancel timeout, blocks leave duplication and uses owned GET before offering return", async () => {
+it("keeps the attempt on cancel timeout, blocks leave duplication and retries cancellation with the original key", async () => {
   seed(); mount(); await input();
   api.cancelStripeCheckout.mockReturnValue(new Promise(() => {}));
   api.getPayment.mockRejectedValueOnce(new Error());
@@ -257,10 +309,29 @@ it("keeps the attempt on cancel timeout, blocks leave duplication and uses owned
   expect(screen.queryByText("支払いに戻る")).toBeNull();
   expect(send).not.toHaveBeenCalled();
   await act(async () => fireEvent.click(button("状態を確認する")));
-  expect(button("支払いに戻る")).toBeEnabled();
+  expect(screen.queryByRole("button", { name: "支払いに戻る" })).toBeNull();
+  expect(screen.queryByText("カード入力欄")).toBeNull();
   api.cancelStripeCheckout.mockResolvedValueOnce(response({ status: "succeeded", next_action: null }));
   await act(async () => fireEvent.click(button("もう一度取り消す")));
   expect(replace).toHaveBeenCalledWith("/points/purchase/thanks?pid="+pid);
+});
+
+it("keeps an explicitly rejected cancellation distinct from a timeout and restores status only after reload", async () => {
+  seed(); const first = mount(); await input();
+  api.cancelStripeCheckout.mockRejectedValueOnce(new ApiProblemError({
+    type: "about:blank", title: "conflict", status: 409, code: "PAYMENT_NOT_CANCELLABLE", request_id: "fixture", retryable: false,
+  }));
+  await act(async () => fireEvent.click(button("支払いをやめる")));
+  expect(screen.getByText("この決済は取り消せません")).toBeVisible();
+  expect(screen.queryByText(/反映まで数分/)).toBeNull();
+  expect(readPaymentAttempt(subject)?.stripe).toEqual({ method: "credit_card", cancelKey, operation: "cancel" });
+  first.unmount(); await act(async () => { mount(); });
+  expect(screen.queryByText("カード入力欄")).toBeNull();
+  expect(api.resumeStripeCheckout).not.toHaveBeenCalled();
+  expect(api.cancelStripeCheckout).toHaveBeenCalledTimes(1);
+  api.getPayment.mockResolvedValueOnce(response({ status: "succeeded", next_action: null }));
+  await act(async () => fireEvent.click(button("状態を確認する")));
+  expect(replace).toHaveBeenCalledWith("/points/purchase/thanks?pid=" + pid);
 });
 
 it("SF-R1 reconciles A after leaving for B and allows B to start only after A ends", async () => {
@@ -471,17 +542,83 @@ it("recovers preparation on the owned payment and rearms leave without canceling
 
 it("holds an ambiguous confirmation until owned status and provider sync resolve it", async () => {
   seed(); mount(); await input();
+  vi.useFakeTimers();
   sdk.confirm.mockRejectedValueOnce(new Error("offline"));
   api.syncStripePayment.mockRejectedValueOnce(new Error("offline"));
-  fireEvent.click(button("1,000円を支払う"));
-  await screen.findByText("決済結果を確認できませんでした。");
+  await act(async () => fireEvent.click(button("1,000円を支払う")));
+  expect(screen.getByText("決済結果を確認できませんでした。")).toBeVisible();
   expect(screen.getByRole("status")).toHaveAttribute("data-payment-stage", "platform_sync");
   hide(); expect(send).not.toHaveBeenCalled();
   expect(screen.queryByText("支払いをやめる")).toBeNull();
   expect(readPaymentAttempt(subject)?.paymentId).toBe(pid);
+  await act(async () => vi.advanceTimersByTimeAsync(5000));
   api.syncStripePayment.mockResolvedValueOnce(response({ status: "succeeded", next_action: null }));
-  fireEvent.click(button("状態を確認する"));
-  await waitFor(() => expect(replace).toHaveBeenCalledWith("/points/purchase/thanks?pid="+pid));
+  await act(async () => fireEvent.click(button("状態を確認する")));
+  expect(replace).toHaveBeenCalledWith("/points/purchase/thanks?pid="+pid);
   expect(sdk.confirm).toHaveBeenCalledTimes(1);
   expect(api.startPayment).not.toHaveBeenCalled();
+});
+
+it.each(["failed", "expired", "canceled", "processing"] as const)("R1 releases only on authoritative status %s", async status => {
+  seed();
+  const original = readPaymentAttempt(subject)!;
+  const ui = mount(); await input();
+  vi.useFakeTimers();
+  sdk.confirm.mockRejectedValueOnce(new Error("network"));
+  await act(async () => fireEvent.click(button("1,000円を支払う")));
+  const saved = readPaymentAttempt(subject);
+  expect(saved).toEqual({ ...original, stripe: { ...original.stripe, operation: "confirm" } });
+  fireEvent.click(button("状態を確認する")); hide(); restore();
+  expect(api.syncStripePayment).toHaveBeenCalledTimes(1);
+  expect(api.cancelStripeCheckout).not.toHaveBeenCalled();
+  await act(async () => vi.advanceTimersByTimeAsync(5000));
+  expect(api.getPayment).toHaveBeenCalledTimes(2);
+  api.getPayment.mockResolvedValueOnce(response({ status, next_action: null, provider_sync: false }));
+  await act(async () => fireEvent.click(button("状態を確認する")));
+  if (status === "processing") {
+    expect(replace).toHaveBeenCalledWith("/points/purchase/thanks?pid=" + pid);
+    expect(readPaymentAttempt(subject)).toEqual(saved);
+  } else expect(readPaymentAttempt(subject)).toBeNull();
+  expect(sdk.confirm).toHaveBeenCalledTimes(1);
+  expect(send).not.toHaveBeenCalled();
+  ui.unmount();
+});
+
+it("R3 requires the exact member, payment, product and keys before persisting confirmation", () => {
+  seed(); const saved = readPaymentAttempt(subject)!;
+  expect(saved.stripe).toEqual({ method: "credit_card", cancelKey });
+  for (const [member, attempt] of [
+    ["other-member", saved], [subject, { ...saved, paymentId: "other" }], [subject, { ...saved, productId: "other" }],
+    [subject, { ...saved, idempotencyKey: "other" }], [subject, { ...saved, stripe: { ...saved.stripe!, cancelKey: "other" } }],
+  ] as const) expect(() => setStripeAttemptOperation(member, attempt, "confirm")).toThrow();
+  expect(readPaymentAttempt(subject)).toEqual(saved);
+});
+
+it("R3 stops before the SDK when the confirmation marker cannot be verified", async () => {
+  seed(); const saved = readPaymentAttempt(subject);
+  mount(); await input();
+  vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => undefined);
+  await act(async () => fireEvent.click(button("1,000円を支払う")));
+  expect(sdk.confirm).not.toHaveBeenCalled();
+  expect(readPaymentAttempt(subject)).toEqual(saved);
+  expect(screen.getByText("決済を準備できませんでした")).toBeVisible();
+});
+
+it("R2 permits status only from a standalone notice for the locally confirming payment", async () => {
+  seed(); const saved = readPaymentAttempt(subject)!;
+  const sample = PUBLIC_POINT_PRODUCT_FIXTURES.authenticated_pending.first_user_offer.blocking_payments[0];
+  render(<BlockingPaymentNotice subject={subject} payments={[{ ...sample, id: pid }]} />);
+  fireEvent.click(button("取り消して選び直す"));
+  setStripeAttemptOperation(subject, saved, "confirm");
+  // Even a previously rendered confirmation dialog cannot dispatch its old action.
+  await act(async () => fireEvent.click(button("取り消す")));
+  expect(api.getPayment).not.toHaveBeenCalled();
+  expect(api.cancelPayment).not.toHaveBeenCalled();
+  await act(async () => restore());
+  expect(screen.queryByRole("button", { name: "お支払いを続ける" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "取り消して選び直す" })).toBeNull();
+  expect(button("状態を確認する")).toBeEnabled();
+  api.getPayment.mockResolvedValueOnce(response({ status: "expired", next_action: null }));
+  await act(async () => fireEvent.click(button("状態を確認する")));
+  expect(readPaymentAttempt(subject)).toBeNull();
 });

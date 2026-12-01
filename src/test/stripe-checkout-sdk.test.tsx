@@ -17,7 +17,7 @@ it("requires the displayed SDK total, matching JPY, element readiness, completio
     returnUrl: "https://shop.example.test/points/purchase/thanks?pid=sample", expiresAt: Date.now() + 2100000 };
   const complete = vi.fn(), preparing = vi.fn();
   try {
-    render(<StripeCardElement action={action} amount={500} onConfirming={vi.fn()} onComplete={complete} onUncertain={vi.fn()} onPreparationError={preparing} />);
+    render(<StripeCardElement action={action} amount={500} onConfirming={() => true} onComplete={complete} onUncertain={vi.fn()} onPreparationError={preparing} />);
     expect(screen.getByRole("status")).toHaveTextContent("準備");
     const button = await screen.findByRole("button", { name: "500円を支払う" });
     expect(init).toHaveBeenCalledWith({ clientSecret: action.clientSecret });

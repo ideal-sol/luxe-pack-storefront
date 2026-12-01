@@ -2334,3 +2334,15 @@ Issue #264 · R3 / Strict Change / Activation deferred。
 Stripe TESTのAdaptive Pricing・現地通貨設定と、SDKの提示額がPlatformのJPY金額に一致することは反映担当・Humanの環境確認対象。金額・通貨不一致時は確定を停止する。実機受入は正式Mergeとmain CIの後にOLD Test反映担当へ引き継ぐ。Migration Ledger 120。今回のMigration適用、環境変更、Runtime Activationはいずれも0件。
 
 初回[Storefront CI](https://github.com/ideal-sol/luxe-pack-storefront/actions/runs/46610779184)でGTMの既存Sourceハッシュ照合が失敗。payment-problem.tsの差分がStripeの安全な診断型とエラー定義だけであることを再確認し、期待SHA-256を1件更新した。GTMの検証ロジック・対象一覧・送信内容は従来どおり。GTMの対象テスト42件が通過。 ローカル44件のうちコンパイルを伴う2件は時間切れ。最終HEADの通常CIで判定する。
+
+### PR #265 再レビュー R1〜R3
+
+Risk R3 / Strict Change / Application Runtime Activation deferred。前回レビュー対象 c65c570c339ea1229c7b1fe3cc2b01a34d50c7c6 では、同期成功時の古い requires_action、⑦案内経由、確定応答前後の完全再マウントの4ケースが失敗した。
+
+- R1　Platform a59ffd2f の V2StripeReconciliationService は、照会例外や5秒制限でも保存済みPaymentを返す。確定結果不明時は所有決済GETと制限付き同期で確認し、古い requires_action と next_action では確定・取消・離脱取消を再開しない。processing は結果画面へ、成立・失敗・取消・失効は確認済み結果へ進む。SDKの明示的 paymentFailed では通常の再入力が可能。
+- R2　商品詳細の確定中・結果不明・照会中は対象決済だけを⑦案内から除外する。独立表示の案内も保存済み対象IDを照合し、確認中は状態確認のみ。古い取消ダイアログおよび非同期再開の実行時にも照合する。
+- R3　既存の会員別payment-attemptに任意の操作種別 confirm / cancel を保存する。SDK呼び出し前に決済・商品・両冪等キーと書込み結果を照合。記録不能では確定を停止する。旧形式が読めること、StrictMode・完全再マウント・bfcache、取消タイムアウト後の同じキーによる再確認・再送を検証した。保存補助の再レビューに伴い、既存の固定ハッシュ1件を更新した。
+
+正式Artifact alpha.57、Public alpha.52（101操作）、Migration Ledger120を維持。端末をまたぐ排他制御は今回の対象外。実Stripe TESTのiframe・発行会社3DS・実機離脱は後続の受入項目。
+
+対象4スイート170件と明示的取消拒否・再マウントの追加1件を確認。型検査、Lint、決済・認証・LINE境界、機密情報、正式Artifact検証が通過。

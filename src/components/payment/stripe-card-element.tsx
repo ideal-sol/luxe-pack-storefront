@@ -8,7 +8,7 @@ import type { validateStripeAction } from "./provider-payment-actions";
 type Props = {
   action: ReturnType<typeof validateStripeAction>;
   amount: number;
-  onConfirming: (value: boolean) => void;
+  onConfirming: (value: boolean) => boolean;
   onComplete: () => Promise<void>;
   onUncertain: () => void;
   onPreparationError: (stage: "sdk_initialization" | "element_load" | "session_expired") => void;
@@ -36,8 +36,8 @@ function Form({ action, amount, onConfirming, onComplete, onUncertain, onPrepara
     if (!eligible || running.current || checkout.total.total.minorUnitsAmount !== yen ||
         checkout.currency.toLowerCase() !== "jpy" || checkout.minorUnitsAmountDivisor !== 1 || !checkout.canConfirm) return;
     if (Date.now() >= action.expiresAt) { onPreparationError("session_expired"); return; }
+    if (!onConfirming(true)) return;
     running.current = true;
-    onConfirming(true);
     setBusy(true);
     setDeclined(false);
     try {

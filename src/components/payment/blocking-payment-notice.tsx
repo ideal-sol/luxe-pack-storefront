@@ -1,7 +1,7 @@
 "use client";
 
 import { ApiProblemError, type PublicComponents } from "@oripa/storefront-client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPaymentIdempotencyKey } from "@/lib/platform";
 import type { UiPayment } from "@/lib/platform/payment-ui-gateway";
 import { STRIPE_OFFER_REFRESH } from "@/lib/platform/stripe-checkout-leave";
@@ -44,6 +44,15 @@ export function BlockingPaymentNotice({ payments, subject, truncated = false, ac
   </section>;
 }
 
+function subscribeToReceiptChanges(callback: () => void) {
+  window.addEventListener("pageshow", callback);
+  window.addEventListener(STRIPE_OFFER_REFRESH, callback);
+  return () => {
+    window.removeEventListener("pageshow", callback);
+    window.removeEventListener(STRIPE_OFFER_REFRESH, callback);
+  };
+}
+
 function PaymentNoticeRow({ payment, subject, announce, onAttemptFinished }: {
   payment: BlockingPayment; subject: string; announce: (message: string, terminal?: boolean) => void;
   onAttemptFinished: ((id: string) => void) | undefined;
@@ -56,6 +65,14 @@ function PaymentNoticeRow({ payment, subject, announce, onAttemptFinished }: {
   const operation = useRef<AbortController | null>(null);
   const key = useRef<string | null>(null);
   const id = payment.id;
+  function statusOnly() {
+    if (payment.method !== "credit_card") return false;
+    try {
+      const saved = readPaymentAttempt(subject);
+      return saved?.paymentId === id && !!saved.stripe?.operation;
+    } catch { return true; }
+  }
+  const restricted = useSyncExternalStore(subscribeToReceiptChanges, statusOnly, () => false);
   const canCancel = payment.cancellable && payment.cancel_restores_offer && !payment.cancellation_pending;
   const mode = result?.snapshot === payment || (result?.mode === "retry" && canCancel) ? result.mode : null;
   const canResume = payment.resumable && payment.method !== "paidy" && !payment.cancellation_pending;
@@ -67,7 +84,7 @@ function PaymentNoticeRow({ payment, subject, announce, onAttemptFinished }: {
     if (data.id !== id) throw new Error();
     if (!["canceled", "expired", "succeeded", "failed"].includes(data.status)) return false;
     const saved = readPaymentAttempt(subject);
-    if (saved?.paymentId === id) {
+    if (saved?.paymentId === id && (!saved.stripe?.operation || saved.productId === data.point_product_id)) {
       finishPaymentAttempt(subject, saved.idempotencyKey);
       onAttemptFinished?.(id);
     }
@@ -78,7 +95,7 @@ function PaymentNoticeRow({ payment, subject, announce, onAttemptFinished }: {
     return true;
   }
   async function act(kind: "cancel" | "resume" | "check") {
-    if (operation.current || !uiGateway || (kind === "cancel" && !canCancel) || (kind === "resume" && !canResume)) return;
+    if (!active.current || operation.current || !uiGateway || (kind !== "check" && statusOnly()) || (kind === "cancel" && !canCancel) || (kind === "resume" && !canResume)) return;
     const controller = new AbortController();
     operation.current = controller;
     setBusy(true);
@@ -108,6 +125,7 @@ function PaymentNoticeRow({ payment, subject, announce, onAttemptFinished }: {
           refresh();
           return;
         }
+        if (statusOnly()) return;
         if (!data.point_product_id) throw new Error();
         if (data.cancellation_pending) { setResult({ mode: "check", snapshot: payment }); announce(pending); refresh(); return; }
         if (payment.method !== "credit_card") {
@@ -148,7 +166,8 @@ function PaymentNoticeRow({ payment, subject, announce, onAttemptFinished }: {
   const cancel = <button type="button" disabled={busy} onClick={() => setConfirmation(true)}>取り消して選び直す</button>;
   const resume = canResume && <button type="button" disabled={busy} onClick={() => void act("resume")}>お支払いを続ける</button>;
   let controls;
-  if (payment.cancellation_pending) controls = <><p>{pending}</p>{check}</>;
+  if (restricted) controls = check;
+  else if (payment.cancellation_pending) controls = <><p>{pending}</p>{check}</>;
   else if (mode === "retry") controls = <>{check}<button type="button" disabled={busy} onClick={() => void act("cancel")}>もう一度取り消す</button></>;
   else if (mode === "check") controls = check;
   else if (!payment.cancel_restores_offer) controls = payment.resumable ? resume : <p>支払い番号・振込先は購入履歴からご確認いただけます。</p>;
@@ -158,7 +177,7 @@ function PaymentNoticeRow({ payment, subject, announce, onAttemptFinished }: {
   return <div>
     <p>お支払い手続きの途中の決済があります（{payment.point_product_name}／{payment.method_label}／{startedAt(payment.started_at)} に開始）</p>
     <p>{payment.cancel_restores_offer || payment.cancellation_pending ? "この決済が終わるまで、初回限定の商品は購入できません。" : "この決済のお支払いが完了すると、初回限定の購入として扱われます"}</p>
-    {confirmation && canCancel ? <div className="payment-save-confirmation" role="presentation" onKeyDown={event => {
+    {confirmation && canCancel && !restricted ? <div className="payment-save-confirmation" role="presentation" onKeyDown={event => {
       if (event.key === "Escape") setConfirmation(false);
     }}><section role="dialog" aria-modal="true" aria-label="取消の確認" className="payment-save-confirmation__dialog">
       <p>この決済を取り消します。取り消すと、この決済ではお支払いいただけなくなります。よろしいですか？</p>
