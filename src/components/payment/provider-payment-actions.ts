@@ -1,3 +1,4 @@
+import { StripeCheckoutError } from "@/lib/platform/payment-problem";
 import {
   PAYMENT_UI_UNAVAILABLE,
   type FormPostAction,
@@ -45,11 +46,21 @@ export function isStripePayment(payment: UiPayment) {
 export function validateStripeAction(payment: UiPayment) {
   const action = payment.next_action;
   if (!object(action) || !only(action, ["type", "publishable_key", "client_secret", "return_url", "expires_at"]) ||
-      action.type !== "stripe_checkout" || !text(action.publishable_key) || !/^pk_(test|live)_[A-Za-z0-9]+$/.test(action.publishable_key) ||
-      !text(action.client_secret) || !/^cs_(test|live)_[A-Za-z0-9]+_secret_[A-Za-z0-9]+$/.test(action.client_secret) ||
-      !text(action.expires_at) || !Number.isFinite(Date.parse(action.expires_at)) || !text(action.return_url) ||
-      action.return_url !== new URL(paymentThanksRoute(payment.id), window.location.origin).href ||
-      payment.amount.currency !== "JPY" || !positive(payment.amount.amount) || payment.method !== "credit_card") return fail();
+      action.type !== "stripe_checkout" || !text(action.expires_at) || !Number.isFinite(Date.parse(action.expires_at)) ||
+      payment.method !== "credit_card") throw new StripeCheckoutError("next_action");
+
+  if (payment.amount?.currency !== "JPY" || !positive(payment.amount.amount)) throw new StripeCheckoutError("amount_currency");
+  if (!text(action.publishable_key)) throw new StripeCheckoutError("next_action");
+  const keyMode = /^pk_(test|live)_[A-Za-z0-9]+$/.exec(action.publishable_key)?.[1];
+  if (!keyMode) throw new StripeCheckoutError("next_action");
+  // The suffix is opaque. Validate the Checkout Session envelope and reject whitespace and control characters.
+  if (!text(action.client_secret) || /[\s\p{Cc}]/u.test(action.client_secret)) throw new StripeCheckoutError("client_secret_format");
+  const sessionMode = /^cs_(test|live)_[A-Za-z0-9]+_secret_.+$/u.exec(action.client_secret)?.[1];
+  if (!sessionMode) throw new StripeCheckoutError("client_secret_format");
+  if (sessionMode !== keyMode) throw new StripeCheckoutError("mode_mismatch");
+  if (!text(action.return_url) || action.return_url !== new URL(paymentThanksRoute(payment.id), window.location.origin).href) {
+    throw new StripeCheckoutError("return_url");
+  }
   return { publishableKey: action.publishable_key, clientSecret: action.client_secret,
     expiresAt: Date.parse(action.expires_at), returnUrl: action.return_url };
 }

@@ -1,4 +1,4 @@
-import { StrictMode, useState, type ReactNode } from "react";
+import { StrictMode, useEffect, useState, type ReactNode } from "react";
 import { ApiProblemError, USER_XSRF_COOKIE, XSRF_TOKEN_HEADER } from "@oripa/storefront-client";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beginPaymentAttempt, finishPaymentAttempt, readPaymentAttempt } from "@/components/payment/payment-attempt";
@@ -13,8 +13,14 @@ const sdk = vi.hoisted(() => ({ confirm: vi.fn(), element: vi.fn(), load: vi.fn(
 vi.mock("@stripe/stripe-js/pure", () => ({ loadStripe: sdk.load }));
 vi.mock("@stripe/react-stripe-js/checkout", () => ({
   CheckoutElementsProvider: ({ children }: { children: ReactNode }) => children,
-  PaymentElement: ({ options }: { options: unknown }) => { sdk.element(options); return <div>カード入力欄</div>; },
-  useCheckoutElements: () => ({ type: "success", checkout: { confirm: sdk.confirm } }),
+  PaymentElement: function MockElement({ options, onReady, onChange }: {
+    options: unknown; onReady: () => void; onChange: (event: { complete: boolean }) => void;
+  }) {
+    sdk.element(options);
+    useEffect(() => { onReady(); onChange({ complete: true }); }, [onReady, onChange]);
+    return <div>カード入力欄</div>;
+  },
+  useCheckoutElements: () => ({ type: "success", checkout: { confirm: sdk.confirm, canConfirm: true, currency: "jpy", minorUnitsAmountDivisor: 1, total: { total: { minorUnitsAmount: 1000, amount: "￥1,000" } } } }),
 }));
 vi.mock("next/dynamic", () => ({ default: () => (props: Parameters<typeof StripeCardElement>[0]) => <StripeCardElement {...props} /> }));
 const api = vi.hoisted(() => ({ startPayment: vi.fn(), getPayment: vi.fn(), resumeStripeCheckout: vi.fn(), cancelStripeCheckout: vi.fn(), syncStripePayment: vi.fn() }));
@@ -30,7 +36,7 @@ const replace = vi.fn();
 const assign = vi.fn();
 const send = vi.fn();
 function action() {
-  return { type: "stripe_checkout", client_secret: ["cs", "test", "fixture", "secret", "value"].join("_"),
+  return { type: "stripe_checkout", client_secret: ["cs", "test", "synthetic", "secret", "A".repeat(60) + "!Z"].join("_"),
     publishable_key: ["pk", "test", "fixture"].join("_"), return_url: returnUrl, expires_at: new Date(Date.now()+2100000).toISOString() };
 }
 function payment(fields: Partial<UiPayment> = {}): UiPayment {
@@ -47,7 +53,11 @@ const purchase = (routeProduct: string) => <StrictMode><StripePurchase key={rout
 </StripePurchase></StrictMode>;
 const mount = (routeProduct = productId) => render(purchase(routeProduct));
 const button = (text: string) => screen.getByRole("button", { name: text });
-const input = () => screen.findByText("カード入力欄");
+const input = async () => {
+  const element = await screen.findByText("カード入力欄");
+  await waitFor(() => expect(button("1,000円を支払う")).toBeEnabled());
+  return element;
+};
 function hide() { window.dispatchEvent(new Event("pagehide")); }
 function restore() { const event = new Event("pageshow"); Object.defineProperty(event, "persisted", { value: true }); window.dispatchEvent(event); }
 
@@ -198,7 +208,7 @@ it.each(["pagehide", "unmount", "method change"])("sends one prepared keepalive 
   await waitFor(() => expect(send).toHaveBeenCalledTimes(1));
   expect(send).toHaveBeenCalledWith(origin+"/platform/payments/"+pid+"/stripe-checkout-cancellations", expect.objectContaining({
     method: "POST", keepalive: true, credentials: "include", body: JSON.stringify({ trigger: "leave" }),
-    headers: expect.objectContaining({ "Idempotency-Key": cancelKey, [XSRF_TOKEN_HEADER]: "a".repeat(64), "X-Oripa-Client-Version": "2.0.0-alpha.56", "X-Oripa-Site-Version": "0.1.0" }),
+    headers: expect.objectContaining({ "Idempotency-Key": cancelKey, [XSRF_TOKEN_HEADER]: "a".repeat(64), "X-Oripa-Client-Version": "2.0.0-alpha.57", "X-Oripa-Site-Version": "0.1.0" }),
   }));
 });
 
@@ -212,7 +222,7 @@ it("revalidates persisted pages before re-enabling card input", async () => {
 
 it("permits retry after card rejection and suppresses leave during confirmation and 3DS", async () => {
   seed(); mount(); await input();
-  sdk.confirm.mockResolvedValueOnce({ type: "error", error: { message: "カードを確認してください" } });
+  sdk.confirm.mockResolvedValueOnce({ type: "error", error: { code: "paymentFailed", message: "カードを確認してください" } });
   fireEvent.click(button("1,000円を支払う"));
   await screen.findByText("カードを確認してください");
   let complete!: (v: unknown) => void;
@@ -370,7 +380,7 @@ it.each(["requires_action", "succeeded", "expired", "canceled"] as const)(
       expect(submit).toBeDisabled(); fireEvent.click(submit);
       expect(button("支払いをやめる")).toBeDisabled();
       expect(sdk.confirm).toHaveBeenCalledTimes(1);
-      await act(async () => finish({ type: "error", error: { message: "declined" } }));
+      await act(async () => finish({ type: "error", error: { code: "paymentFailed", message: "declined" } }));
       await input();
       expect(button("1,000円を支払う")).toBeEnabled();
       expect(api.getPayment).toHaveBeenCalledTimes(3);
@@ -428,5 +438,50 @@ it("opens the existing Stripe element from another device using the owned paymen
   mount();
   await input();
   expect(api.resumeStripeCheckout).toHaveBeenCalledExactlyOnceWith(pid, expect.objectContaining({ idempotency_key: expect.any(String) }));
+  expect(api.startPayment).not.toHaveBeenCalled();
+});
+
+it.each(["control", "empty", "mixed modes"])("rejects %s at the checkout envelope", kind => {
+  const a = action();
+  if (kind === "control") a.client_secret += String.fromCharCode(127);
+  if (kind === "empty") a.client_secret = a.client_secret.split("_secret_")[0] + "_secret_";
+  if (kind === "mixed modes") a.publishable_key = a.publishable_key.replace("test", "live");
+  expect(() => validateStripeAction(payment({ next_action: a }))).toThrow();
+});
+
+it("recovers preparation on the owned payment and rearms leave without canceling or restarting", async () => {
+  seed();
+  const saved = readPaymentAttempt(subject);
+  api.getPayment.mockResolvedValueOnce(response({ next_action: { ...action(), client_secret: "invalid" } }));
+  mount();
+  await screen.findByText("決済を準備できませんでした");
+  expect(screen.getByRole("status")).toHaveAttribute("data-payment-stage", "client_secret_format");
+  expect(button("状態を確認する")).toHaveClass("button--dark");
+  expect(button("支払いをやめる")).toHaveClass("button--ghost");
+  fireEvent.click(button("状態を確認する"));
+  await input();
+  expect(api.getPayment.mock.calls).toEqual([[pid], [pid]]);
+  expect(screen.queryByText("取消できませんでした。")).toBeNull();
+  expect(api.cancelStripeCheckout).not.toHaveBeenCalled();
+  expect(api.startPayment).not.toHaveBeenCalled();
+  expect(readPaymentAttempt(subject)).toEqual(saved);
+  hide();
+  expect(send).toHaveBeenCalledExactlyOnceWith(expect.any(String), expect.objectContaining({ keepalive: true }));
+});
+
+it("holds an ambiguous confirmation until owned status and provider sync resolve it", async () => {
+  seed(); mount(); await input();
+  sdk.confirm.mockRejectedValueOnce(new Error("offline"));
+  api.syncStripePayment.mockRejectedValueOnce(new Error("offline"));
+  fireEvent.click(button("1,000円を支払う"));
+  await screen.findByText("決済結果を確認できませんでした。");
+  expect(screen.getByRole("status")).toHaveAttribute("data-payment-stage", "platform_sync");
+  hide(); expect(send).not.toHaveBeenCalled();
+  expect(screen.queryByText("支払いをやめる")).toBeNull();
+  expect(readPaymentAttempt(subject)?.paymentId).toBe(pid);
+  api.syncStripePayment.mockResolvedValueOnce(response({ status: "succeeded", next_action: null }));
+  fireEvent.click(button("状態を確認する"));
+  await waitFor(() => expect(replace).toHaveBeenCalledWith("/points/purchase/thanks?pid="+pid));
+  expect(sdk.confirm).toHaveBeenCalledTimes(1);
   expect(api.startPayment).not.toHaveBeenCalled();
 });

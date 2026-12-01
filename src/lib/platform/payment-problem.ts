@@ -93,3 +93,13 @@ export function presentPaymentProblem(error: unknown, paymentMethod?: PaymentMet
     sessionExpired: false,
   };
 }
+
+export type StripeCheckoutStage = "platform_response" | "next_action" | "client_secret_format" | "mode_mismatch" |
+  "return_url" | "session_expired" | "csrf_preparation" | "api_route" | "sdk_initialization" |
+  "element_load" | "amount_currency" | "confirmation" | "platform_sync";
+
+export class StripeCheckoutError extends Error {
+  constructor(readonly stage: StripeCheckoutStage) {
+    super("決済を準備できませんでした");
+  }
+}

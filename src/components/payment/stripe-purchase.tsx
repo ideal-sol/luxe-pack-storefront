@@ -7,6 +7,7 @@ import { ApiProblemError } from "@oripa/storefront-client";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPaymentIdempotencyKey } from "@/lib/platform";
 import { prepareStripeLeave, STRIPE_OFFER_REFRESH } from "@/lib/platform/stripe-checkout-leave";
+import { StripeCheckoutError, type StripeCheckoutStage } from "@/lib/platform/payment-problem";
 import { PAYMENT_UI_PENDING, type PaymentUiGateway, type UiPayment } from "@/lib/platform/payment-ui-gateway";
 import { beginPaymentAttempt, finishPaymentAttempt, identifyPaymentAttempt, markStripePaymentAttempt, readPaymentAttempt, type PaymentAttempt } from "./payment-attempt";
 import { isStripePayment, paymentThanksRoute, validateStripeAction } from "./provider-payment-actions";
@@ -15,7 +16,7 @@ import { boundedProviderOperation } from "./provider-document";
 
 const StripeCardElement = dynamic(() => import("./stripe-card-element").then(module => module.StripeCardElement), { ssr: false });
 type Action = ReturnType<typeof validateStripeAction>;
-type View = { kind: "input"; action: Action; amount: number } | { kind: "loading" | "preparation" | "pending" | "unknown" | "uncertain" | "open" };
+type View = { kind: "input"; action: Action; amount: number } | { kind: "loading" | "preparation" | "pending" | "unknown" | "uncertain" | "open" | "confirmUnknown"; stage?: StripeCheckoutStage; requestId?: string };
 export type StripeEntry = {
   start: () => void;
   recover: (payment: UiPayment, attempt: PaymentAttempt) => void;
@@ -95,6 +96,8 @@ function StripeAttempt({ initial, otherProduct, subject, gateway, done, onScreen
   const dispatched = useRef(false);
   const leave = useRef<(() => void) | null>(null);
   const manual = useRef(false);
+  const cancelRequested = useRef(false);
+  const confirmUnknown = useRef(false);
   const lifecycle = useRef(0);
   const invalidateReads = useCallback(() => { ++sequence.current; }, []);
   const navigate = (id: string) => window.location.replace(paymentThanksRoute(id));
@@ -103,31 +106,35 @@ function StripeAttempt({ initial, otherProduct, subject, gateway, done, onScreen
     dispatched.current = true;
     leave.current();
   }, []);
-  const observe = useCallback(async (intent: "recover" | "check" | "cancel", known?: UiPayment) => {
+  const observe = useCallback(async (requested: "recover" | "check" | "cancel", known?: UiPayment) => {
+    const intent = cancelRequested.current && requested === "recover" ? "check"
+      : !cancelRequested.current && requested === "check" ? "recover" : requested;
+    let stage: StripeCheckoutStage = "platform_response";
     const serial = ++sequence.current;
     const current = () => mounted.current && serial === sequence.current;
     const a = attempt.current;
     const id = a.paymentId;
     const owned = (p: UiPayment) => p.method === "credit_card" && p.point_product_id === a.productId &&
-      p.amount.currency === "JPY" && (!attempt.current.paymentId || p.id === attempt.current.paymentId);
+      p.amount?.currency === "JPY" && (!attempt.current.paymentId || p.id === attempt.current.paymentId);
     let verifiedStripe = false;
     const settled = (payment: UiPayment, synchronized = false) => {
       if (!owned(payment)) throw new Error();
       if (terminal(payment.status)) {
-        const wasConfirming = confirmation.current !== "idle";
+        leave.current = null;
+        const wasConfirming = confirmation.current !== "idle" || confirmUnknown.current;
+        confirmUnknown.current = false;
         confirmation.current = "idle";
         if (!otherProduct && payment.status === "succeeded" && (intent !== "recover" || synchronized || wasConfirming)) navigate(payment.id);
         else { finishPaymentAttempt(subject, a.idempotencyKey); done(); }
         return true;
       }
-      if (otherProduct) { setView({ kind: "unknown" }); return true; }
-      if (!isStripePayment(payment)) { setView({ kind: "uncertain" }); return true; }
+      if (otherProduct) { leave.current = null; setView({ kind: "unknown" }); return true; }
+      if (!isStripePayment(payment)) { leave.current = null; setView({ kind: "uncertain", stage: "platform_response" }); return true; }
       verifiedStripe = true;
-      if (payment.cancellation_pending) { setView({ kind: "pending" }); return true; }
-      if (payment.status === "processing") { confirmation.current = "idle"; navigate(payment.id); return true; }
+      if (payment.cancellation_pending) { cancelRequested.current = true; leave.current = null; setView({ kind: "pending" }); return true; }
+      if (payment.status === "processing") { leave.current = null; confirmation.current = "idle"; navigate(payment.id); return true; }
       return false;
     };
-    leave.current = null;
     if (intent === "recover" && confirmation.current === "idle") setView({ kind: "loading" });
     try {
       let payment: UiPayment;
@@ -144,22 +151,31 @@ function StripeAttempt({ initial, otherProduct, subject, gateway, done, onScreen
       if (!current()) return;
       if (settled(payment)) return;
       if (confirmation.current !== "idle") return;
-      if (manual.current && intent === "recover") { setView({ kind: "unknown" }); return; }
+      if (confirmUnknown.current) {
+        stage = "platform_sync";
+        payment = (await gateway.syncStripePayment(payment.id, { timeout_ms: 5000 })).data;
+        if (!current() || settled(payment, true)) return;
+        if (!isStripePayment(payment) || payment.status !== "requires_action") {
+          setView({ kind: "confirmUnknown", stage }); return;
+        }
+        confirmUnknown.current = false;
+      }
+      if (manual.current && requested === "recover") { setView({ kind: "unknown" }); return; }
       if (payment.status === "created" && payment.next_action == null && intent === "recover") {
-        try {
-          payment = (await gateway.resumeStripeCheckout(payment.id, { idempotency_key: a.idempotencyKey })).data;
-        } catch { if (current()) setView({ kind: "preparation" }); return; }
+        payment = (await gateway.resumeStripeCheckout(payment.id, { idempotency_key: a.idempotencyKey })).data;
         if (!current()) return;
         if (settled(payment)) return;
       }
       let action = checkoutAction(payment);
       if (payment.status === "requires_action" && (paymentExpired(payment) || (action && action.expiresAt <= Date.now()))) {
+        stage = "platform_sync";
         payment = (await gateway.syncStripePayment(payment.id, { timeout_ms: 5000 })).data;
         if (!current() || settled(payment, true)) return;
         action = checkoutAction(payment);
       }
       if (!action || action.expiresAt <= Date.now() || paymentExpired(payment)) {
-        setView({ kind: intent === "recover" ? "preparation" : "unknown" }); return;
+        leave.current = null;
+        setView({ kind: intent === "recover" ? "preparation" : "unknown", stage: paymentExpired(payment) || action ? "session_expired" : "platform_response" }); return;
       }
       if (intent !== "recover") { setView({ kind: "open" }); return; }
       const prepared = await prepareStripeLeave(payment.id, a.stripe!.cancelKey);
@@ -175,7 +191,14 @@ function StripeAttempt({ initial, otherProduct, subject, gateway, done, onScreen
           ["PAYMENT_START_RATE_LIMITED", "PAYMENT_AMOUNT_TOO_SMALL"].includes(problem.code)) {
         finishPaymentAttempt(subject, a.idempotencyKey);
         done(problem.code === "PAYMENT_START_RATE_LIMITED" ? rateLimited : "決済を準備できませんでした");
-      } else setView({ kind: !attempt.current.paymentId ? "uncertain" : intent === "recover" && verifiedStripe ? "preparation" : "unknown" });
+      } else {
+        if (confirmation.current !== "idle") return;
+        leave.current = null;
+        const requestId = problem instanceof ApiProblemError && /^[0-9a-f-]{36}$/i.test(problem.request_id) ? problem.request_id : undefined;
+        setView({ kind: confirmUnknown.current ? "confirmUnknown" : !attempt.current.paymentId ? "uncertain" :
+          intent === "recover" && verifiedStripe ? "preparation" : "unknown",
+          stage: problem instanceof StripeCheckoutError ? problem.stage : stage, ...(requestId ? { requestId } : {}) });
+      }
     }
   }, [done, gateway, otherProduct, subject]);
 
@@ -213,6 +236,7 @@ function StripeAttempt({ initial, otherProduct, subject, gateway, done, onScreen
     const a = attempt.current;
     if (!a.paymentId || manual.current || confirmation.current !== "idle") return;
     manual.current = true;
+    cancelRequested.current = true;
     dispatched.current = true;
     leave.current = null;
     const serial = ++sequence.current;
@@ -243,7 +267,7 @@ function StripeAttempt({ initial, otherProduct, subject, gateway, done, onScreen
       if (mounted.current && confirmation.current === "restored" && terminal(data.status)) {
         await observe("check", data);
       }
-    } catch { /* The owned status is also read on the thanks page. */ }
+    } catch { console.warn("Stripe checkout: platform_sync"); }
     finally {
       controller.abort();
       if (mounted.current && isConfirming()) {
@@ -255,15 +279,18 @@ function StripeAttempt({ initial, otherProduct, subject, gateway, done, onScreen
     }
   }
 
+  const preparationError = useCallback((stage: "sdk_initialization" | "element_load" | "session_expired") => {
+    if (mounted.current && confirmation.current === "idle") setView({ kind: "preparation", stage });
+  }, []);
   if (otherProduct) return <section aria-label="決済状態">
     <p role="status">別の商品の決済状態を確認しています。</p>
-    <Link href={pointPurchaseDetailRoute(initial.productId)}>元の商品の決済に戻る</Link>
-    {initial.paymentId && <button type="button" onClick={() => void observe("check")}>状態を確認する</button>}
+    <Link className="button button--ghost" href={pointPurchaseDetailRoute(initial.productId)}>元の商品の決済に戻る</Link>
+    {initial.paymentId && <button className="button button--dark" type="button" onClick={() => void observe("check")}>状態を確認する</button>}
   </section>;
 
   const messages = {
     loading: "決済状態を確認しています。", preparation: "決済を準備できませんでした",
-    pending: "取消の結果を確認中です。", unknown: "状態を確認できませんでした。",
+    confirmUnknown: "決済結果を確認できませんでした。", pending: "取消の結果を確認中です。", unknown: "状態を確認できませんでした。",
     open: "取消できませんでした。", uncertain: PAYMENT_UI_PENDING,
   };
   return <section className="point-purchase-detail" aria-label="クレジットカード決済">
@@ -275,15 +302,28 @@ function StripeAttempt({ initial, otherProduct, subject, gateway, done, onScreen
         confirmation.current = value ? "pending" : "idle";
         setBusy(value);
         if (!value && restored) void observe("recover");
-      }} onComplete={complete} />
-      : <p role="status">{messages[view.kind]}</p>}
-    {["input", "preparation", "pending", "open"].includes(view.kind) && <button type="button" disabled={busy} onClick={() => void cancel()}>
+      }} onComplete={complete} onPreparationError={preparationError} onUncertain={() => {
+        if (!mounted.current || !isConfirming()) return;
+        confirmation.current = "idle";
+        confirmUnknown.current = true;
+        leave.current = null;
+        setBusy(false);
+        setView({ kind: "confirmUnknown", stage: "confirmation" });
+        void observe("recover");
+      }} />
+      : <div className={view.kind === "preparation" ? "payment-inline-error" : "payment-submission-locked"}
+        role="status" data-payment-stage={view.stage} data-request-id={view.requestId}>
+          <p>{messages[view.kind]}</p>
+          {view.kind === "preparation" && <p>決済状況をご確認いただくか、お支払いを取り消してください。</p>}
+        </div>}
+    {["pending", "unknown", "uncertain", "preparation", "confirmUnknown"].includes(view.kind) &&
+      <button className="button button--dark payment-purchase-button" type="button" disabled={busy} onClick={() => void observe("check")}>状態を確認する</button>}
+    {["input", "preparation", "pending", "open"].includes(view.kind) && <button className="button button--ghost" type="button" disabled={busy} onClick={() => void cancel()}>
       {view.kind === "pending" || view.kind === "open" ? "もう一度取り消す" : "支払いをやめる"}
     </button>}
-    {view.kind === "input" && <button type="button" disabled={busy} onClick={() => {
-      sendLeave(); setView({ kind: "unknown" }); void observe("check");
+    {view.kind === "input" && <button className="button button--ghost" type="button" disabled={busy} onClick={() => {
+      cancelRequested.current = true; sendLeave(); setView({ kind: "unknown" }); void observe("check");
     }}>別の支払い方法を選ぶ</button>}
-    {["pending", "unknown", "uncertain", "preparation"].includes(view.kind) && <button type="button" disabled={busy} onClick={() => void observe(view.kind === "uncertain" ? "recover" : "check")}>状態を確認する</button>}
-    {view.kind === "open" && <button type="button" disabled={busy} onClick={() => void observe("recover")}>支払いに戻る</button>}
+    {view.kind === "open" && <button className="button button--ghost" type="button" disabled={busy} onClick={() => { cancelRequested.current = false; void observe("recover"); }}>支払いに戻る</button>}
   </section>;
 }

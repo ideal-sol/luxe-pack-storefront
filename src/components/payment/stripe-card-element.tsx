@@ -2,7 +2,7 @@
 
 import { CheckoutElementsProvider, PaymentElement, useCheckoutElements } from "@stripe/react-stripe-js/checkout";
 import { loadStripe } from "@stripe/stripe-js/pure";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { validateStripeAction } from "./provider-payment-actions";
 
 type Props = {
@@ -10,39 +10,57 @@ type Props = {
   amount: number;
   onConfirming: (value: boolean) => void;
   onComplete: () => Promise<void>;
+  onUncertain: () => void;
+  onPreparationError: (stage: "sdk_initialization" | "element_load" | "session_expired") => void;
 };
 
-function Form({ action, amount, onConfirming, onComplete }: Props) {
+function Form({ action, amount, onConfirming, onComplete, onUncertain, onPreparationError }: Props) {
   const result = useCheckoutElements();
   const running = useRef(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  if (result.type === "loading") return <p role="status">カード入力を準備しています。</p>;
-  if (result.type === "error") return <p role="alert">{result.error.message}</p>;
+  const [ready, setReady] = useState(false);
+  const [complete, setComplete] = useState(false);
+  const [declined, setDeclined] = useState(false);
+  useEffect(() => {
+    if (result.type === "error") onPreparationError("sdk_initialization");
+  }, [result.type, onPreparationError]);
+
+  if (result.type !== "success") return <p role="status">カード入力を準備しています。</p>;
+  const { checkout } = result;
+  const total = checkout.total.total;
+  const yen = total.minorUnitsAmount;
+  const matches = checkout.currency.toLowerCase() === "jpy" && checkout.minorUnitsAmountDivisor === 1 &&
+    Number.isSafeInteger(yen) && yen > 0 && yen === amount;
+  const eligible = matches && ready && complete && checkout.canConfirm;
   async function confirm() {
-    if (running.current || result.type !== "success") return;
+    if (!eligible || running.current || checkout.total.total.minorUnitsAmount !== yen ||
+        checkout.currency.toLowerCase() !== "jpy" || checkout.minorUnitsAmountDivisor !== 1 || !checkout.canConfirm) return;
+    if (Date.now() >= action.expiresAt) { onPreparationError("session_expired"); return; }
     running.current = true;
     onConfirming(true);
     setBusy(true);
-    setError("");
+    setDeclined(false);
     try {
-      const response = await result.checkout.confirm({ redirect: "if_required", returnUrl: action.returnUrl });
-      if (response.type === "error") {
-        setError(response.error.message || "カード情報を確認してください。");
-      } else {
-        await onComplete();
-        return;
-      }
-    } catch { setError("決済結果を確認できませんでした。"); }
-    running.current = false;
-    onConfirming(false);
-    setBusy(false);
+      const response = await checkout.confirm({ redirect: "if_required", returnUrl: action.returnUrl });
+      if (response.type === "success") { await onComplete(); return; }
+      if (response.error.code !== "paymentFailed") { onUncertain(); return; }
+      setDeclined(true);
+      running.current = false;
+      onConfirming(false);
+      setBusy(false);
+    } catch { onUncertain(); }
   }
   return <>
-    <PaymentElement options={{ wallets: { applePay: "never", googlePay: "never", link: "never" } }} />
-    {error && <p role="alert" className="payment-inline-error">{error}</p>}
-    <button type="button" className="button button--dark payment-purchase-button" disabled={busy} onClick={() => void confirm()}>
-      {busy ? "処理中…" : `${amount.toLocaleString("ja-JP")}円を支払う`}
+    <PaymentElement options={{ wallets: { applePay: "never", googlePay: "never", link: "never" } }}
+      onReady={() => setReady(true)} onChange={event => setComplete(event.complete)}
+      onLoadError={() => { setReady(false); onPreparationError("element_load"); }} />
+    {!ready && <p role="status">カード入力を準備しています。</p>}
+    {!matches && <p role="alert" className="payment-inline-error" data-payment-stage="amount_currency">
+      決済金額または通貨が一致しないため、お支払いいただけません。
+    </p>}
+    {declined && <p role="alert" className="payment-inline-error" data-payment-stage="confirmation">カードを確認してください</p>}
+    <button type="button" className="button button--dark payment-purchase-button" disabled={!eligible || busy} onClick={() => void confirm()}>
+      {busy ? "処理中…" : matches ? `${yen.toLocaleString("ja-JP")}円を支払う` : `${total.amount}を支払う`}
     </button>
   </>;
 }

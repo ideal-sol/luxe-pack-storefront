@@ -2293,3 +2293,42 @@ Issue #262、Draft PR #263。レビュー元 `1f299793f0aa124d6f7d4c1376fc02ecde
 - R5　取消応答とGETの `failed` は「決済が失敗しました。」と表示し、商品の購入可否を再取得する。別決済の記録は保持する。
 
 ローカルの対象テストは重複を除いて138件が通過した。初回実行で失敗した既存のStripe購入開始テスト1件は個別に再確認した。型検査、決済・ポイント・認証・LINEの境界、ポリシー、正式Artifact alpha.56の検証も通過した。Storage検査の固定ハッシュは変更したテスト1ファイル分を更新した。実機・実決済での受入は後続工程とする。本番一括反映の対象は①＋⑦＋Platform PR #745。
+
+## STRIPE-CHECKOUT-STABILIZATION-20261201 Storefront決済安定化
+
+Issue #264 · R3 / Strict Change / Activation deferred。
+
+[正式公開Run 46602558674](https://github.com/ideal-sol/oripa/actions/runs/46602558674)、Artifact ID 15465140137、Source 8b0b1aa5b8fba7c0a14155ac34740eba6f1e22ce。[確定台帳 #754](https://github.com/ideal-sol/oripa/pull/754) a59ffd2f4dad0ee88ab6b7b931873109c084b6bc。過去36件を保持した37件目。パッケージ以外の変更はなく、Public alpha.52は101操作。
+
+固定Nodeで対象271件通過。初回270件中9件失敗。SDKのready通知後まで待つようテストを修正し、対象だけを分離して同じ制限で再確認した。第1段階で時間切れだった購入CTA・初回限定タブも通過。390px・1440pxのローカルChromiumで実ページのエラー表示、主要・副ボタン、キーボードによる同一決済の復旧、500円の確定ボタンを合成API／SDKで確認。
+
+### Storefrontで確認した変更
+
+- 記号を含む62文字の合成suffixで、第1段階の準備エラーを再現。Checkout Sessionの接頭辞、公開キーとのモード一致、所有決済と商品の照合、同一Originの決済別戻り先、JPY、期限を検証。
+- alpha.57の正式Clientから、所有決済の同期と再開を本文なしJSONで送信。離脱時の既存keepaliveは正式版のClientヘッダーと元の取消キーを使用。
+- 固定React ProviderとStripe.js loaderを介して、SDKの最小単位額・通貨・除数を取得。Platform金額との一致、Elementのreadyと入力完了、canConfirmを確認してから、SDKの金額を表示したボタンで決済を確定。
+- 決済準備失敗からの再確認は所有決済のGETを使い、同じSessionの入力と離脱取消を復旧。取消後の読み取りと結果不明の確定を区別し、後者は所有決済のGETと5秒上限の同期で確認。
+- 既存のエラー表示・主要ボタン・副ボタンを使用。診断は段階コードと形式を確認したAPIのRequest IDに限定。
+- 開発依存cross-spawnのCritical勧告GHSA-ghv9-86vm-4v8mをStorefrontの既存ゲートで再現。lockfileの該当解決版を7.0.6から7.1.2に更新。正規のpnpm 11.25.0監査でProduction検出0件、全体のHigh/Critical 0件を確認。
+
+### ①＋⑦の15シナリオ
+
+| # | シナリオ | 検証範囲・判定 | 後続受入 |
+|---|---|---|---|
+| 1 | 新規開始から入力 | 今回修正。実ページ購入CTA、所有決済と合成action、固定SDKのElementマウントを自動検証 | TEST iframeとwallet非表示 |
+| 2 | 通常成立 | 今回修正。SDK金額・JPY・入力完了で確定、Platform同期とthanks遷移。PlatformのPI／ChargeとDB付与証跡を再利用 | TESTカード・管理画面 |
+| 3 | 3DS成功 | 問題なし。確定中pagehide、persisted pageshow、戻り先と同一決済の再確認 | 実チャレンジ |
+| 4 | 3DS失敗・中断 | 今回修正。確定中の再送・離脱取消抑止と、結果不明時の所有GET／同期。発行会社の画面は実機受入待ち | 実端末で中断・復帰 |
+| 5 | カード拒否・再入力 | 今回修正。SDKの明示的な支払失敗後に再入力。不完全入力・canConfirm=false・Element読込エラーでは確定を抑止 | 実iframeで拒否後の再入力 |
+| 6 | 通信失敗・結果不明 | 今回修正。同期の失敗時は同じattemptを保持し、確定・取消を抑止。同じ決済の状態確認から復旧 | 実通信断 |
+| 7 | Webhook遅延 | Platform修正済み。正式Clientの同期POST、thanksの所有GET、遅延通知と付与の照合はPlatform側のテスト証跡を再利用 | TEST通知の遅延 |
+| 8 | 成立と取消の競合 | 問題なし。確定したサーバー状態を優先する復元競合と、DBでの単一付与証跡 | 実通知順序 |
+| 9 | 手動取消 | 問題なし。同じ取消キー、5秒、結果不明時の枠保持、新旧取消入口のPlatform回帰 | 実機の手動操作 |
+| 10 | 離脱取消 | 今回修正。復旧後もkeepaliveを準備し、確定・3DS中の誤取消を抑止 | 実タブ終了時の到達 |
+| 11 | Session期限・10分打切り | 問題なし。期限後のactionなし応答の同期、35分・10分の境界はPlatformの既存検証を再利用 | Worker実行間隔 |
+| 12 | 同じ決済の再開 | 今回修正。所有GET、必要時の正式resume、一致するカード入力に戻る。新規開始0件 | TEST Session再入力 |
+| 13 | 別端末再開 | 問題なし。⑦の所有決済から元商品を取得し再開。無関係なattemptを維持 | 実2端末・旧タブ |
+| 14 | 初回限定枠解放 | 問題なし。取消保留中は枠を保持し、確定後に商品を再取得。24時間の購入資格はPlatform応答に従う | 実会員・期限境界 |
+| 15 | コイン付与・GTM | 問題なし。Platformの単一付与テストと決済ID単位のpurchase_complete回帰。利用者ブラウザは付与処理を持たない | 実履歴・残高・GTM突合 |
+
+Stripe TESTのAdaptive Pricing・現地通貨設定と、SDKの提示額がPlatformのJPY金額に一致することは反映担当・Humanの環境確認対象。金額・通貨不一致時は確定を停止する。実機受入は正式Mergeとmain CIの後にOLD Test反映担当へ引き継ぐ。Migration Ledger 120。今回のMigration適用、環境変更、Runtime Activationはいずれも0件。
