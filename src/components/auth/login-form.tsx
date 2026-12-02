@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useHydrated } from "./use-hydrated";
 import { useRouter } from "next/navigation";
 import { useLayoutEffect, useState } from "react";
 import { presentAuthProblem, type AuthProblemPresentation } from "@/lib/platform";
@@ -15,6 +16,7 @@ export function LoginForm({ passwordUpdated = false, returnTo }: {
   readonly returnTo?: string | readonly string[] | undefined;
 }) {
   const router = useRouter();
+  const hydrated = useHydrated();
   const { getPreRegistrationBonus, getSmsVerificationStatus, login, state } = useSession();
   const [submitting, setSubmitting] = useState(false);
   const [problem, setProblem] = useState<AuthProblemPresentation | null>(null);
@@ -56,8 +58,9 @@ export function LoginForm({ passwordUpdated = false, returnTo }: {
   }
 
   const unavailable = state.status === "configuration-unavailable";
+  const disabled = !hydrated || submitting || unavailable;
   return (
-    <form className="auth-form" noValidate={false} onSubmit={submit}>
+    <form className="auth-form" noValidate={false} method="post" onSubmit={submit}>
       {passwordUpdated ? (
         <div className="auth-success" role="status">
           <strong>パスワードを更新しました。</strong>
@@ -76,7 +79,7 @@ export function LoginForm({ passwordUpdated = false, returnTo }: {
         <input
           aria-describedby={problem?.fieldErrors.email ? "login-email-error" : undefined}
           autoComplete="email"
-          disabled={submitting || unavailable}
+          disabled={disabled}
           maxLength={320}
           name="email"
           required
@@ -89,7 +92,7 @@ export function LoginForm({ passwordUpdated = false, returnTo }: {
         <input
           aria-describedby={problem?.fieldErrors.password ? "login-password-error" : undefined}
           autoComplete="current-password"
-          disabled={submitting || unavailable}
+          disabled={disabled}
           maxLength={128}
           minLength={1}
           name="password"
@@ -98,7 +101,7 @@ export function LoginForm({ passwordUpdated = false, returnTo }: {
         />
         <span id="login-password-error"><FieldProblem field="password" problem={problem} /></span>
       </label>
-      <button className="button button--dark auth-form__submit" disabled={submitting || unavailable} type="submit">
+      <button className="button button--dark auth-form__submit" disabled={disabled} type="submit">
         {submitting ? "ログイン中…" : "ログイン"}
       </button>
       <p className="auth-form__alternate"><Link href="/password-reset">パスワードを忘れた方はこちら</Link></p>

@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { StrictMode } from "react";
+import { renderToString } from "react-dom/server";
 import { ApiProblemError } from "@oripa/storefront-client";
 import {
   PUBLIC_ACCOUNT_SECURITY_FIXTURE,
@@ -11,6 +12,7 @@ import { EmailChangeCompletion, EmailChangeRequestForm } from "@/components/acco
 import { PasswordChangeForm } from "@/components/account-security/password-change";
 import { PasswordResetConfirmForm, PasswordResetRequestForm } from "@/components/account-security/password-reset";
 import { LoginForm } from "@/components/auth/login-form";
+import { RegisterForm } from "@/components/auth/register-form";
 import { SessionProvider } from "@/components/auth/session-provider";
 import { ToastProvider } from "@/components/common/toast-provider";
 import {
@@ -87,6 +89,22 @@ beforeEach(() => {
 });
 
 describe("Account Security entry and Password Reset", () => {
+  it.each([
+    { name: "login", Form: LoginForm },
+    { name: "registration", Form: RegisterForm },
+    { name: "password reset request", Form: PasswordResetRequestForm },
+  ])("keeps the server-rendered $name controls disabled until hydration", ({ Form }) => {
+    const markup = renderToString(
+      <ToastProvider><SessionProvider client={client(anonymous)}><Form /></SessionProvider></ToastProvider>,
+    );
+    const doc = new DOMParser().parseFromString(markup, "text/html");
+    const form = doc.forms[0];
+    expect(form.method).toBe("post");
+    expect(form.querySelector("input[name=email]:disabled")).not.toBeNull();
+    expect(form.querySelector("button[type=submit]:disabled")).not.toBeNull();
+    expect(form.querySelectorAll("input:enabled")).toHaveLength(0);
+  });
+
   it("places the forgot-password link immediately above registration and presents one-time reset success", async () => {
     window.history.replaceState({}, "", "/login?password-updated=1");
     renderSession(<LoginForm passwordUpdated />, client(anonymous));
