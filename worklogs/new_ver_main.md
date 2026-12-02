@@ -2363,3 +2363,15 @@ Only the Storefront confirm argument changes. Checkout uses the server-configure
 Targeted regression suite: 84 passed.
 
 Issue #266
+
+## AUTH-FORM-SECURITY-FIX-20261202 — Browser submission of authentication forms
+
+Risk R3 · Strict Change · Application Runtime Activation deferred
+
+The isolated Link acceptance run observed native GET submission from the login page. The record establishes the navigation, but does not establish why the JavaScript handler did not intercept that particular submit.
+
+Login, registration and password reset requests now render with an explicit POST method. Their named inputs and submit buttons are disabled in server HTML and become interactive after hydration. Links, form validation and the existing client submission handlers remain in place.
+
+The password reset confirmation form requires a client-resolved link. Password and email changes require a resolved session. The SMS and account closure credential controls have no submission names. The email verification page consumes a verification link. These paths did not expose the same server-rendered input mechanism.
+
+Regression coverage checks the POST method and disabled controls on the server-rendered forms. The Draft PR records browser acceptance, CI and review against the final commit. The Link worktrees, migration reservation and previous test evidence are separate from this change.

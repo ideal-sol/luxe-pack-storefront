@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useHydrated } from "@/components/auth/use-hydrated";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { AuthProblem, FieldProblem } from "@/components/auth/auth-problem";
@@ -25,6 +26,7 @@ function isPlausibleEmail(value: string) {
 
 export function PasswordResetRequestForm() {
   const { requestPasswordReset, state } = useSession();
+  const hydrated = useHydrated();
   const [accepted, setAccepted] = useState(false);
   const [email, setEmail] = useState("");
   const [problem, setProblem] = useState<AccountSecurityProblemPresentation | null>(null);
@@ -69,8 +71,9 @@ export function PasswordResetRequestForm() {
   }
 
   const unavailable = state.status === "configuration-unavailable";
+  const disabled = !hydrated || submitting || unavailable;
   return (
-    <form className="auth-form" noValidate onSubmit={submit}>
+    <form className="auth-form" noValidate method="post" onSubmit={submit}>
       <AuthProblem
         problem={unavailable ? {
           authenticationRequired: false,
@@ -85,7 +88,7 @@ export function PasswordResetRequestForm() {
         <input
           aria-describedby={problem?.fieldErrors.email ? "password-reset-email-error" : undefined}
           autoComplete="email"
-          disabled={submitting || unavailable}
+          disabled={disabled}
           id="password-reset-email"
           maxLength={320}
           name="email"
@@ -96,7 +99,7 @@ export function PasswordResetRequestForm() {
         />
         <span id="password-reset-email-error"><FieldProblem field="email" problem={problem} /></span>
       </div>
-      <button className="button button--dark auth-form__submit" disabled={submitting || unavailable} type="submit">
+      <button className="button button--dark auth-form__submit" disabled={disabled} type="submit">
         {submitting ? "送信中…" : "送信"}
       </button>
       <p className="auth-form__alternate"><Link href="/login">ログイン画面へ戻る</Link></p>

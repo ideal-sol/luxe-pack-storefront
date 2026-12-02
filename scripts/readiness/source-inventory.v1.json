@@ -67,6 +67,7 @@
   "src/components/auth/register-aside.tsx",
   "src/components/auth/register-form.tsx",
   "src/components/auth/session-provider.tsx",
+  "src/components/auth/use-hydrated.ts",
   "src/components/auth/verification-error.tsx",
   "src/components/auth/verification.tsx",
   "src/components/catalog/beginners-guide.tsx",
