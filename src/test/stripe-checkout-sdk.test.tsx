@@ -25,7 +25,7 @@ it("requires the displayed SDK total, matching JPY, element readiness, completio
     expect(screen.getByRole("status")).toHaveTextContent("準備");
     const button = await screen.findByRole("button", { name: "500円を支払う" });
     expect(init).toHaveBeenCalledWith({ clientSecret: action.clientSecret });
-    expect(createPaymentElement).toHaveBeenCalledWith({ wallets: { applePay: "never", googlePay: "never", link: "never" } });
+    expect(createPaymentElement).toHaveBeenCalledWith({ wallets: { applePay: "never", googlePay: "never" } });
     expect(element.mount).toHaveBeenCalled();
     const event = (name: string, value?: unknown) => act(() => element.on.mock.calls.find(call => call[0] === name)![1](value));
     const change = (updates: Partial<typeof session>) => act(() => sdk.on.mock.calls.find(call => call[0] === "change")![1]({ ...session, ...updates }));

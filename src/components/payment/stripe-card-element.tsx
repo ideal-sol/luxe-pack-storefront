@@ -52,7 +52,7 @@ function Form({ action, amount, onConfirming, onComplete, onUncertain, onPrepara
     } catch { onUncertain(); }
   }
   return <>
-    <PaymentElement options={{ wallets: { applePay: "never", googlePay: "never", link: "never" } }}
+    <PaymentElement options={{ wallets: { applePay: "never", googlePay: "never" } }}
       onReady={() => setReady(true)} onChange={event => setComplete(event.complete)}
       onLoadError={() => { setReady(false); onPreparationError("element_load"); }} />
     {!ready && <p role="status">カード入力を準備しています。</p>}

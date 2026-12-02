@@ -160,7 +160,7 @@ it("starts only on the button, disables wallets, and stores opaque correlation",
   fireEvent.click(await screen.findByRole("button", { name: "カード情報の入力へ進む" }));
   await input();
   expect(api.startPayment).toHaveBeenCalledTimes(1);
-  expect(sdk.element).toHaveBeenCalledWith({ wallets: { applePay: "never", googlePay: "never", link: "never" } });
+  expect(sdk.element).toHaveBeenCalledWith({ wallets: { applePay: "never", googlePay: "never" } });
   expect(JSON.stringify(readPaymentAttempt(subject))).not.toContain("secret");
   expect(send).not.toHaveBeenCalled();
 });

@@ -2375,3 +2375,15 @@ Login, registration and password reset requests now render with an explicit POST
 The password reset confirmation form requires a client-resolved link. Password and email changes require a resolved session. The SMS and account closure credential controls have no submission names. The email verification page consumes a verification link. These paths did not expose the same server-rendered input mechanism.
 
 Regression coverage checks the POST method and disabled controls on the server-rendered forms. The Draft PR records browser acceptance, CI and review against the final commit. The Link worktrees, migration reservation and previous test evidence are separate from this change.
+
+## STRIPE-LINK-20261125 — Stripe Link
+
+R3 / Strict Change / deferred. Base `dbf4a91f4b6540747049d91af98f1e378358a53c`.
+
+The Payment Element follows the Link setting on the Session. Apple Pay and Google Pay remain hidden. The purchase and SDK boundary suites passed (64 cases) with the existing alpha.57 packages. The payment boundary check passed. Product-path acceptance with the revised Platform is pending a site-scoped Stripe TEST credential binding for the isolated API. Draft PR and runtime activation counts are zero.
+
+After the login form fix, the Storefront base is `46d5845742ae9a1a5ac8626b777bdfcf6dd843f0`. The isolated product checkout completed ordinary card, first Link enrollment and saved Link repurchase in Stripe TEST. The repurchase used the TEST verification code and required no card re-entry. One earlier saved-card trial navigated away and triggered leave cancellation. Its navigation cause remains unresolved. The canceled payment had zero grants.
+
+In the independent Dashboard toggle test, the already open checkout paid with Link after disablement. Reloading the other pre-existing checkout and opening a fresh checkout both yielded card input without Link.
+
+After Link was enabled again, browser tracing showed that an automated click intended for the saved-card control could land on the page header. A click at the visible control reached Stripe. TEST verification and selecting the saved card caused no leave cancellation, and the payment completed with one 500-coin grant. A second checkout returned to Link using the registered email, selected the saved card, and remained open until manual cancellation. The original trial's exact click target was not recorded, and its verification wording did not recur. Real-device and issuer 3DS acceptance remain outstanding.
