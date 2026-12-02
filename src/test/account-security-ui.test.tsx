@@ -99,6 +99,7 @@ describe("Account Security entry and Password Reset", () => {
     );
     const doc = new DOMParser().parseFromString(markup, "text/html");
     const form = doc.forms[0];
+    if (!form) throw new Error("Expected a server-rendered authentication form");
     expect(form.method).toBe("post");
     expect(form.querySelector("input[name=email]:disabled")).not.toBeNull();
     expect(form.querySelector("button[type=submit]:disabled")).not.toBeNull();
