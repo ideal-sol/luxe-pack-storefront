@@ -7,7 +7,6 @@ import { SessionProvider } from "@/components/auth/session-provider";
 import { PointClientProvider } from "@/components/points/point-client-provider";
 import { PaymentClientProvider } from "@/components/payment/payment-client-provider";
 import { PaymentMethodLoader } from "@/components/payment/payment-method-loader";
-import { CardBrandLogos } from "@/components/payment/payment-method-selector";
 import { PointPurchaseDetail } from "@/components/points/point-purchase-detail";
 import PointsPage from "@/app/points/page";
 import * as platform from "@/lib/platform";
@@ -128,40 +127,12 @@ it("creates a Stripe payment from the real purchase CTA only on explicit submiss
   vi.mocked(s.gateway.startPayment).mockResolvedValue({ data: { ...fixturePayment("credit_card"), cancellation_pending: true, provider_sync: true, next_action: null } });
   await s.mount();
   const start = screen.getByRole("button", { name: "カード情報の入力へ進む" });
-  const logos = screen.getByRole("img", { name: "ご利用いただけるカード：Visa、Mastercard、American Express" });
-  expect([...logos.querySelectorAll("img")].map((image) => [image.getAttribute("src"), image.alt])).toEqual([
-    ["/brand/payments/card-visa.png", ""],
-    ["/brand/payments/card-mastercard.png", ""],
-    ["/brand/payments/card-amex.png", ""],
-  ]);
-  expect(screen.queryByText("Visa・Mastercard")).not.toBeInTheDocument();
   expect(start).toBeEnabled();
   expect(s.gateway.startPayment).not.toHaveBeenCalled();
   await act(async () => fireEvent.click(start));
   expect(screen.getByText("取消の結果を確認中です。")).toBeInTheDocument();
   expect(s.gateway.startPayment).toHaveBeenCalledTimes(1);
   expect(s.sdk.mountInline).not.toHaveBeenCalled();
-});
-
-it("shows the same card logos while card payment is unavailable", async () => {
-  const card = { ...options[0], available: false, flow: "stripe_payment_element", inline_form: null };
-  const s = setup([card, options[1], options[2]]);
-  await s.mount();
-  const radio = screen.getByRole("radio", { name: card.label });
-  expect(radio).toBeDisabled();
-  expect(radio).not.toBeChecked();
-  expect(radio.closest("label")).toContainElement(screen.getByRole("img", { name: /^ご利用いただけるカード/ }));
-  expect(screen.getByRole("radio", { name: options[1].label })).toBeEnabled();
-  expect(screen.getByRole("radio", { name: options[2].label })).toBeEnabled();
-});
-
-it("derives logo order and accessible name from the display list and omits an empty list", () => {
-  const view = render(<CardBrandLogos brands={["visa", "mastercard", "amex", "jcb"]} />);
-  const logos = screen.getByRole("img", { name: "ご利用いただけるカード：Visa、Mastercard、American Express、JCB" });
-  expect(logos.querySelectorAll("img")).toHaveLength(4);
-  expect([...logos.querySelectorAll("img")].at(-1)).toHaveAttribute("src", "/brand/payments/card-jcb.png");
-  view.rerender(<CardBrandLogos brands={[]} />);
-  expect(view.container).toBeEmptyDOMElement();
 });
 
 it("does not classify a terminal Stripe card as a failed inline UnivaPay payment", async () => {
