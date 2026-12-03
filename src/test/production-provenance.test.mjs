@@ -66,11 +66,12 @@ describe("exact alpha.57 Production provenance", () => {
     expect(() => validateProvenance(root, authority)).toThrow("Runtime toolchain pin mismatch");
   });
 
-  it("pins the Human-approved PR271 Stripe Link Runtime Source independently of Workflow/main without Activation GO", () => {
-    expect(approvedSource.source_sha).toBe("fa4f0818fa24b3f1ffd3575734978d96e991766b");
-    expect(approvedSource.source_pr).toBe(271);
+  it("pins the Human-approved PR275 Stripe and card-brand Runtime Source independently of Workflow/main without Activation GO", () => {
+    expect(approvedSource.source_sha).toBe("3ecb40abefc160d3d6da9302e871818fd45876d6");
+    expect(approvedSource.source_pr).toBe(275);
     expect(approvedSource.source_sha).not.toBe("1e3ba92780825a12485f651ea79025ad47f1321b");
-    expect(approvedSource.authority).toContain("b1daa1a74df165699de9c99f3e1c448d3c777561");
+    expect(approvedSource.authority).toContain("f7d9d207cca47bc567f5d8c836f4ac073a620df0");
+    expect(approvedSource.authority).toContain("matching HTTPS delivery of all six PNG files");
     expect(approvedSource.authority).toContain("GTM-5DQRPNN2");
     expect(approvedSource.activation_authorized).toBe(false);
     expect(approvedSource.source_sha).not.toBe("7dc355d3174bdf8a4731741eea7aa4a80752b724");
@@ -168,7 +169,7 @@ describe("exact alpha.57 Production provenance", () => {
 
   it("accepts approved source pins, immutable artifact identity and every digest", () => {
     expect(validateProvenance(root)).toMatchObject({
-      source_sha: "fa4f0818fa24b3f1ffd3575734978d96e991766b",
+      source_sha: "3ecb40abefc160d3d6da9302e871818fd45876d6",
       contract_version: "2.0.0-alpha.57", contract_artifact_id: "15465140137",
       contract_manifest_sha256: "cf1b5d0b60877b881e951baa4d88b160d63847af61acb6e60b23272a0190db00",
       client_pin: "2.0.0-alpha.57", testkit_pin: "2.0.0-alpha.57", public_openapi_pin: "2.0.0-alpha.52",
