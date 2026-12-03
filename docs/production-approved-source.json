@@ -1,9 +1,9 @@
 {
   "schema_version": "1.0",
   "repository": "ideal-sol/luxe-pack-storefront",
-  "source_sha": "fa4f0818fa24b3f1ffd3575734978d96e991766b",
-  "source_pr": 271,
-  "authority": "Human-approved exact Runtime Source: PR #271 fa4f0818fa24b3f1ffd3575734978d96e991766b, reviewed HEAD 6945cc0b223b1b555638b9cbce7cb7c75a3e822b, common tree b1daa1a74df165699de9c99f3e1c448d3c777561. Required CI 46878885590 and merged-source CI 46905763613. Platform runtime PR #757; immutable Storefront Client/Testkit alpha.57. OLD Test Technical PASS on both fixed sources; Human confirmed ordinary card payment and Link in the browser. Keep GTM-5DQRPNN2 ON, the existing production CDN, canonical public URL and compiled Build ID checks. Authority Ready/Merge and formal Production Build/Dispatch/Stage/Cutover require separate Human GO.",
+  "source_sha": "3ecb40abefc160d3d6da9302e871818fd45876d6",
+  "source_pr": 275,
+  "authority": "Human-approved exact Runtime Source: PR #275 for the 2026-12-04 Stripe release. Runtime 3ecb40abefc160d3d6da9302e871818fd45876d6, reviewed HEAD c7ba53aacc2bf52285581f75e1b4f61a5c949af1, common tree f7d9d207cca47bc567f5d8c836f4ac073a620df0. Required CI 47110664065 passed 5/5 on the reviewed HEAD. The protected-main squash has the same tree. OLD Test CARD-BRAND-SF-20261203 recorded Storefront Technical PASS and health receipt sha256:ca3306ec1f0abd58e5ddccc5c583f014794138a8439fa9bc8620d7aa053eb226. Human accepted the card-brand display in the browser on 2026-12-03. Reuse PR #271 ordinary card and Link acceptance. Retain Platform runtime #757, authority #759, artifact 15695561069 and Platform alpha.58 with Storefront Client/Testkit alpha.57. Verify matching HTTPS delivery of all six PNG files on the existing Production CDN. Retain GTM-5DQRPNN2, the canonical public URL and compiled Build ID checks. Authority Ready/Merge and formal Production Build/Dispatch/Stage/Cutover require separate Human GO.",
   "activation_authorized": false,
   "contract_version": "2.0.0-alpha.57",
   "artifact_id": "15465140137",

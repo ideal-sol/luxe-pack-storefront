@@ -2405,3 +2405,11 @@ R3 / Strict Change / Application Runtime Activation deferred / Issue #274. Store
 - CDN公開の対象はManifestの `payments/card-*.png` 6件。Human承認後に正式なBrand公開経路で `static-assets/brand/sha256-20f54ff39b4ae5e8d9a7272494fd9914df0f8835d780729f22ca1a3006566ac3/payments/` に追加する。公開元のサイズとSHA-256を照合し、既存キーの上書きを避ける。公開後にCloudFront HTTPS GETで200、image/png、取得バイトのサイズ・SHA-256を6件とも照合する。
 - Humanレビューと正式Squash Merge後に、別のProduction Authority変更でStorefront Runtime SourceをSquash SHAへ更新し、レビューHEADとTreeの一致を記録する。Platform Source #757、Artifact 15695561069、Contract alpha.58／alpha.57を維持する。Authority確定後の正式ARM64 Artifactの再発行、CDN公開、NEW非稼働Stageは別承認で実施する。既存Artifact 15698628087を保持する。
 - Stripe #271のOLD Test普通カード成功とHuman Link確認を再利用する。決済処理・Provider・API・認証・Contract・依存の変更なし。Migration作成／適用0、正式Build 0、Runtime Activation 0。ソース差し戻しはレビュー済みrevertと対応するAuthority／Artifactの選定で行う。
+
+## CARD-BRAND-20261203-AUTHORITY — 12月4日向け準備
+
+R3 / Strict Change / Application Runtime Activation deferred. PR #275をCanonical GitHub AppでSquash Merge。Source `3ecb40abefc160d3d6da9302e871818fd45876d6`、レビューHEAD `c7ba53aacc2bf52285581f75e1b4f61a5c949af1`、共通Tree `f7d9d207cca47bc567f5d8c836f4ac073a620df0`、内容差分0。固定HEADのRequired Checks 5/5とStrict Self-reviewを再照合した。protected mainの直接チェックが0件のため、Canonicalの同一Tree経路でPR CI 47110664065を採用した。
+
+- OLD Testセッション `CARD-BRAND-SF-20261203` のStorefront反映はTechnical PASS。固定Sourceと結合したHealth receiptは `sha256:ca3306ec1f0abd58e5ddccc5c583f014794138a8439fa9bc8620d7aa053eb226`。2026-12-03にHumanがブラウザ受入PASSを確認し、12月4日のStripe一括反映へ採用した。#271の普通カード・Link成功証跡を再利用。
+- Authority準備差分はStorefront Source SHAとPR番号、承認根拠、対応する固定値のテスト。Platform #757、Artifact 15695561069、Contract alpha.58／alpha.57、Production GTMとCDN設定を維持する。旧Storefront Artifact 15698628087を保持する。
+- OLD側CloudFrontで指定の6件すべてのHTTP 200、MIME、サイズ、SHA-256を照合済み。正式Production Artifactが使用するCDNからも同じ6件の成功確認が必要。Authorityの正式Merge、Production Build、NEW Stageはこの受入とそれぞれの承認後に実施する。
