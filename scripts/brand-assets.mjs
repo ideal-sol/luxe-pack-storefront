@@ -3,7 +3,7 @@ import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join, extname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const BRAND_FILE_COUNT = 29;
+export const BRAND_FILE_COUNT = 35;
 export const EXISTING_BRAND_VERSION = "sha256-5d603bd6eab81d6ddca776af3a5a875a9c4840859e1f57c054047f29f081df63";
 export const PRE_REGISTER_BRAND_VERSION = "sha256-6f32debad818f4907f5eb1593c8a7a0e31b2cc2edfb2f1f7f1d9f813f1e89c5d";
 export const PRE_REGISTER_IMAGE_PATHS = new Set(["sd_orika_touroku.webp", "sd_pokezou_coin.webp"]);
@@ -16,6 +16,15 @@ export const PAYMENT_BRAND_VERSION = "sha256-e14476bb46508a7f82edab331cda7fb1b30
 export const FLOW_STEP_IMAGE_PATHS = new Map([
   ["sd_fukumaru_gacha.webp", "18e76d196e42beec23e014861ed4cb21f928fb858cdc46e1021841bbc45889c2"],
   ["sd_orika_uketoru.webp", "a69095600fc389570ce8d9156eab2a86cd8e85da28bf70168a488834dea9a164"],
+]);
+export const FLOW_STEP_BRAND_VERSION = "sha256-3370b6a58282ca0d0f194c561f0ad8c07eded773629742953afbd169b28befd0";
+export const CARD_BRAND_IMAGE_PATHS = new Map([
+  ["payments/card-amex.png", "c2114ac283be6cf5db08c4ac94fa6e5d8441a17f7dc44b19238ad24308b5ca46"],
+  ["payments/card-diners.png", "5a2ad4f7ffa380dfcd55535fc64dedcf3e27464b99e42c32ec3b4e04266189c6"],
+  ["payments/card-discover.png", "600725ef14e9bf671fc6bda251828da8f202af707dd81ffddb6db2b356c13a13"],
+  ["payments/card-jcb.png", "05bf91c6f813872e1a2421391a4e52f547740dc17be651f8e0da19212f1177c0"],
+  ["payments/card-mastercard.png", "4f2e8e3bf01214b211fcb37bd1b9af85fb77c2695679267c56a95196ba6edb94"],
+  ["payments/card-visa.png", "bc7a2623569e3415b690d76891d8f3bc91c87c0b7332f60a5720769f432561d1"],
 ]);
 export const manifestPath = "src/lib/brand-assets.manifest.json";
 const digest = (bytes) => createHash("sha256").update(bytes).digest("hex");
@@ -50,7 +59,8 @@ export function generateBrandManifest(root = "public/brand") {
     const bytes = readFileSync(join(root, relative_path));
     return { relative_path, content_type: contentType(relative_path, bytes), byte_size: bytes.length, sha256: digest(bytes) };
   });
-  const paymentPrior = entries.filter(entry => !FLOW_STEP_IMAGE_PATHS.has(entry.relative_path));
+  const flowPrior = entries.filter(entry => !CARD_BRAND_IMAGE_PATHS.has(entry.relative_path));
+  const paymentPrior = flowPrior.filter(entry => !FLOW_STEP_IMAGE_PATHS.has(entry.relative_path));
   const prior = paymentPrior.filter(entry => !PAYMENT_IMAGE_PATHS.has(entry.relative_path));
   const existing = prior.filter((entry) => !PRE_REGISTER_IMAGE_PATHS.has(entry.relative_path));
   const existingVersion = `sha256-${digest(JSON.stringify(existing))}`;
@@ -69,14 +79,24 @@ export function generateBrandManifest(root = "public/brand") {
   for (const [path, sha] of FLOW_STEP_IMAGE_PATHS) {
     if (entries.find(entry => entry.relative_path === path)?.sha256 !== sha) throw new Error(`Flow step image changed: ${path}`);
   }
+  if (flowPrior.length !== 29 || `sha256-${digest(JSON.stringify(flowPrior))}` !== FLOW_STEP_BRAND_VERSION) {
+    throw new Error("Existing flow step Brand assets changed; allocate a new immutable asset version");
+  }
+  for (const [path, sha] of CARD_BRAND_IMAGE_PATHS) {
+    if (entries.find(entry => entry.relative_path === path)?.sha256 !== sha) throw new Error(`Supplied card brand logo changed: ${path}`);
+  }
   const version = `sha256-${digest(JSON.stringify(entries))}`;
   return {
     schema_version: 1,
     version,
-    files: entries.map((entry) => ({
-      ...entry,
-      object_key: `static-assets/brand/${FLOW_STEP_IMAGE_PATHS.has(entry.relative_path) ? version : PAYMENT_IMAGE_PATHS.has(entry.relative_path) ? PAYMENT_BRAND_VERSION : PRE_REGISTER_IMAGE_PATHS.has(entry.relative_path) ? PRE_REGISTER_BRAND_VERSION : EXISTING_BRAND_VERSION}/${entry.relative_path}`,
-    })),
+    files: entries.map((entry) => {
+      const path = entry.relative_path;
+      const assetVersion = CARD_BRAND_IMAGE_PATHS.has(path) ? version
+        : FLOW_STEP_IMAGE_PATHS.has(path) ? FLOW_STEP_BRAND_VERSION
+        : PAYMENT_IMAGE_PATHS.has(path) ? PAYMENT_BRAND_VERSION
+        : PRE_REGISTER_IMAGE_PATHS.has(path) ? PRE_REGISTER_BRAND_VERSION : EXISTING_BRAND_VERSION;
+      return { ...entry, object_key: `static-assets/brand/${assetVersion}/${path}` };
+    }),
   };
 }
 

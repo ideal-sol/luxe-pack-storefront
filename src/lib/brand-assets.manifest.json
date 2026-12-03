@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "sha256-3370b6a58282ca0d0f194c561f0ad8c07eded773629742953afbd169b28befd0",
+  "version": "sha256-20f54ff39b4ae5e8d9a7272494fd9914df0f8835d780729f22ca1a3006566ac3",
   "files": [
     {
       "relative_path": "fukumaru_hashiru.webp",
@@ -113,6 +113,48 @@
       "byte_size": 48554,
       "sha256": "cd5eefaee126757cf89339eb6a524059d8e425c5e19ba0260569bf3622278b02",
       "object_key": "static-assets/brand/sha256-5d603bd6eab81d6ddca776af3a5a875a9c4840859e1f57c054047f29f081df63/orika_sd.webp"
+    },
+    {
+      "relative_path": "payments/card-amex.png",
+      "content_type": "image/png",
+      "byte_size": 12713,
+      "sha256": "c2114ac283be6cf5db08c4ac94fa6e5d8441a17f7dc44b19238ad24308b5ca46",
+      "object_key": "static-assets/brand/sha256-20f54ff39b4ae5e8d9a7272494fd9914df0f8835d780729f22ca1a3006566ac3/payments/card-amex.png"
+    },
+    {
+      "relative_path": "payments/card-diners.png",
+      "content_type": "image/png",
+      "byte_size": 10596,
+      "sha256": "5a2ad4f7ffa380dfcd55535fc64dedcf3e27464b99e42c32ec3b4e04266189c6",
+      "object_key": "static-assets/brand/sha256-20f54ff39b4ae5e8d9a7272494fd9914df0f8835d780729f22ca1a3006566ac3/payments/card-diners.png"
+    },
+    {
+      "relative_path": "payments/card-discover.png",
+      "content_type": "image/png",
+      "byte_size": 11888,
+      "sha256": "600725ef14e9bf671fc6bda251828da8f202af707dd81ffddb6db2b356c13a13",
+      "object_key": "static-assets/brand/sha256-20f54ff39b4ae5e8d9a7272494fd9914df0f8835d780729f22ca1a3006566ac3/payments/card-discover.png"
+    },
+    {
+      "relative_path": "payments/card-jcb.png",
+      "content_type": "image/png",
+      "byte_size": 11786,
+      "sha256": "05bf91c6f813872e1a2421391a4e52f547740dc17be651f8e0da19212f1177c0",
+      "object_key": "static-assets/brand/sha256-20f54ff39b4ae5e8d9a7272494fd9914df0f8835d780729f22ca1a3006566ac3/payments/card-jcb.png"
+    },
+    {
+      "relative_path": "payments/card-mastercard.png",
+      "content_type": "image/png",
+      "byte_size": 8635,
+      "sha256": "4f2e8e3bf01214b211fcb37bd1b9af85fb77c2695679267c56a95196ba6edb94",
+      "object_key": "static-assets/brand/sha256-20f54ff39b4ae5e8d9a7272494fd9914df0f8835d780729f22ca1a3006566ac3/payments/card-mastercard.png"
+    },
+    {
+      "relative_path": "payments/card-visa.png",
+      "content_type": "image/png",
+      "byte_size": 14857,
+      "sha256": "bc7a2623569e3415b690d76891d8f3bc91c87c0b7332f60a5720769f432561d1",
+      "object_key": "static-assets/brand/sha256-20f54ff39b4ae5e8d9a7272494fd9914df0f8835d780729f22ca1a3006566ac3/payments/card-visa.png"
     },
     {
       "relative_path": "payments/netridecash-logo.png",
