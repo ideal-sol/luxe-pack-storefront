@@ -2387,3 +2387,11 @@ After the login form fix, the Storefront base is `46d5845742ae9a1a5ac8626b777bdf
 In the independent Dashboard toggle test, the already open checkout paid with Link after disablement. Reloading the other pre-existing checkout and opening a fresh checkout both yielded card input without Link.
 
 After Link was enabled again, browser tracing showed that an automated click intended for the saved-card control could land on the page header. A click at the visible control reached Stripe. TEST verification and selecting the saved card caused no leave cancellation, and the payment completed with one 500-coin grant. A second checkout returned to Link using the registered email, selected the saved card, and remained open until manual cancellation. The original trial's exact click target was not recorded, and its verification wording did not recur. Real-device and issuer 3DS acceptance remain outstanding.
+
+## NEWPROD-20261204-STRIPE — Storefront Production Authority preparation
+
+Strict Change, deferred activation. Pin #271 and its reviewed tree independently of the workflow checkout. Both fixed sources passed OLD Test. The Human handoff confirms ordinary card payment and Link browser acceptance. Platform publishes alpha.58; this Site consumes the released alpha.57 packages and the same public alpha.52 specification. Retain the verified GTM container, compiled checks, production public URL, CDN bases and existing application inputs.
+
+Platform Authority PR #759 supplies the outstanding merge binding. The local candidate carries a null until that protected merge is read back. The exact validator, metadata and regression expectation must all bind the same verified SHA, and the complete provenance suite must pass before the formal Site Authority can advance.
+
+Verified the real #271 package pins, lockfile, immutable manifest, archive evidence and Public OpenAPI. The vendored-artifact checker and GTM source checker passed. Node 22.23.5 / pnpm 10.12.1 local provenance and workflow suites: 247 of 251 passed; the four assertions requiring a real Platform Authority merge remain blocked. The production validator rejected the pending binding. The two previous Authority hashes appear only as negative regression cases.
