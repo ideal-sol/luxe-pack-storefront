@@ -6,8 +6,8 @@ import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { approvedSource, authorize, checkRuns, validateProvenance } from "../../scripts/production-provenance.mjs";
 
-// Set to the verified merge of Platform PR #759 before the Authority PR.
-const expectedPlatformAuthorityMergeSha = null;
+// Independent expectation from the merged Platform Authority PR #759.
+const expectedPlatformAuthorityMergeSha = "741d2b750e47bfec8f183d386d5efce90c0b23d1";
 
 let root;
 let authority;

@@ -7,8 +7,8 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const authorityRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const authorityPath = "docs/production-approved-source.json";
 const repository = "ideal-sol/luxe-pack-storefront";
-// Set from the protected merge of Platform PR #759. A pending binding fails closed.
-const approvedPlatformAuthorityMergeSha = null;
+// Verified squash merge of Platform Authority PR #759.
+const approvedPlatformAuthorityMergeSha = "741d2b750e47bfec8f183d386d5efce90c0b23d1";
 const requiredChecks = ["policy-gate", "quality-gate", "security-gate", "integration-gate", "ci-gate"];
 const fullSha = /^[0-9a-f]{40}$/;
 export const approvedSource = JSON.parse(readFileSync(join(authorityRoot, authorityPath), "utf8"));
