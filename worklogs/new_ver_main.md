@@ -2410,6 +2410,6 @@ R3 / Strict Change / Application Runtime Activation deferred / Issue #274. Store
 
 R3 / Strict Change / Application Runtime Activation deferred. PR #275をCanonical GitHub AppでSquash Merge。Source `3ecb40abefc160d3d6da9302e871818fd45876d6`、レビューHEAD `c7ba53aacc2bf52285581f75e1b4f61a5c949af1`、共通Tree `f7d9d207cca47bc567f5d8c836f4ac073a620df0`、内容差分0。固定HEADのRequired Checks 5/5とStrict Self-reviewを再照合した。protected mainの直接チェックが0件のため、Canonicalの同一Tree経路でPR CI 47110664065を採用した。
 
-- OLD TestはStorefront限定、Source #275、Client/Testkit alpha.57。Canonicalの準備計画と固定ソースアーカイブを作成。Humanブラウザ確認の範囲は、PC／スマートフォンで初期3件の順序、白いタイル、他決済行、既存Stripeカード入力への到達。#271の普通カード成功・Link確認およびPlatform #757の証跡を再利用する。
+- OLD Testセッション `CARD-BRAND-SF-20261203` のStorefront反映はTechnical PASS。固定Sourceと結合したHealth receiptは `sha256:ca3306ec1f0abd58e5ddccc5c583f014794138a8439fa9bc8620d7aa053eb226`。2026-12-03にHumanがブラウザ受入PASSを確認し、12月4日のStripe一括反映へ採用した。#271の普通カード・Link成功証跡を再利用。
 - Authority準備差分はStorefront Source SHAとPR番号、承認根拠、対応する固定値のテスト。Platform #757、Artifact 15695561069、Contract alpha.58／alpha.57、Production GTMとCDN設定を維持する。旧Storefront Artifact 15698628087を保持する。
 - OLD側CloudFrontで指定の6件すべてのHTTP 200、MIME、サイズ、SHA-256を照合済み。正式Production Artifactが使用するCDNからも同じ6件の成功確認が必要。Authorityの正式Merge、Production Build、NEW Stageはこの受入とそれぞれの承認後に実施する。

@@ -71,6 +71,9 @@ describe("exact alpha.57 Production provenance", () => {
     expect(approvedSource.source_pr).toBe(275);
     expect(approvedSource.source_sha).not.toBe("1e3ba92780825a12485f651ea79025ad47f1321b");
     expect(approvedSource.authority).toContain("f7d9d207cca47bc567f5d8c836f4ac073a620df0");
+    expect(approvedSource.authority).toContain("c7ba53aacc2bf52285581f75e1b4f61a5c949af1");
+    expect(approvedSource.authority).toContain("47110664065");
+    expect(approvedSource.authority).toContain("sha256:ca3306ec1f0abd58e5ddccc5c583f014794138a8439fa9bc8620d7aa053eb226");
     expect(approvedSource.authority).toContain("matching HTTPS delivery of all six PNG files");
     expect(approvedSource.authority).toContain("GTM-5DQRPNN2");
     expect(approvedSource.activation_authorized).toBe(false);
