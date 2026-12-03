@@ -209,29 +209,39 @@ jobs:
           const preregVersion = "sha256-6f32debad818f4907f5eb1593c8a7a0e31b2cc2edfb2f1f7f1d9f813f1e89c5d";
           const paymentVersion = "sha256-e14476bb46508a7f82edab331cda7fb1b3071bda8dc63b4be693466d7ab92d12";
           const candidateVersion = "sha256-3370b6a58282ca0d0f194c561f0ad8c07eded773629742953afbd169b28befd0";
+          const cardBrandVersion = "sha256-20f54ff39b4ae5e8d9a7272494fd9914df0f8835d780729f22ca1a3006566ac3";
           const addedPaths = new Set(["sd_orika_touroku.webp", "sd_pokezou_coin.webp"]);
           const paymentPaths = new Set(["payments/netridecash-logo.png", "payments/paidy-logo.png"]);
           const flowPaths = new Set(["sd_fukumaru_gacha.webp", "sd_orika_uketoru.webp"]);
+          const cardBrandPaths = new Set([
+            "payments/card-amex.png", "payments/card-diners.png", "payments/card-discover.png",
+            "payments/card-jcb.png", "payments/card-mastercard.png", "payments/card-visa.png",
+          ]);
           const approvedCounts = new Map([
             [existingVersion, 23],
             [preregVersion, 25],
             [paymentVersion, 27],
             [candidateVersion, 29],
+            [cardBrandVersion, 35],
           ]);
           const expectedCount = approvedCounts.get(brand.version);
           if (!expectedCount || brand.files.length !== expectedCount ||
               new Set(brand.files.map(file => file.relative_path)).size !== expectedCount ||
               brand.files.filter(file => addedPaths.has(file.relative_path)).length !== (expectedCount >= 25 ? 2 : 0) ||
               brand.files.filter(file => paymentPaths.has(file.relative_path)).length !== (expectedCount >= 27 ? 2 : 0) ||
-              brand.files.filter(file => flowPaths.has(file.relative_path)).length !== (expectedCount === 29 ? 2 : 0) ||
+              brand.files.filter(file => flowPaths.has(file.relative_path)).length !== (expectedCount >= 29 ? 2 : 0) ||
+              brand.files.filter(file => cardBrandPaths.has(file.relative_path)).length !== (expectedCount === 35 ? 6 : 0) ||
               (expectedCount === 27 && createHash("sha256").update(brandBytes).digest("hex") !==
                 "2e563e6ef9e1a5f46ed5c8ac8593f383869858ed7ab56100f8d945992b3d76fe") ||
               (expectedCount === 29 && createHash("sha256").update(brandBytes).digest("hex") !==
-                "37832caca01e1ffc37f838152c2062a8471c25ba58551fad04a0872812c290cd")) {
+                "37832caca01e1ffc37f838152c2062a8471c25ba58551fad04a0872812c290cd") ||
+              (expectedCount === 35 && createHash("sha256").update(brandBytes).digest("hex") !==
+                "e62d003d8c35c090fe7378fba24d96d4a9343a6eff850be78e8a7fc3e4cf6241")) {
             throw new Error("Approved Brand manifest mismatch");
           }
           for (const file of brand.files) {
-            const version = flowPaths.has(file.relative_path) ? candidateVersion
+            const version = cardBrandPaths.has(file.relative_path) ? cardBrandVersion
+              : flowPaths.has(file.relative_path) ? candidateVersion
               : paymentPaths.has(file.relative_path) ? paymentVersion
               : addedPaths.has(file.relative_path) ? preregVersion : existingVersion;
             if (file.object_key !== `static-assets/brand/${version}/${file.relative_path}`) {

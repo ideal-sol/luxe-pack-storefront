@@ -1,20 +1,28 @@
 // @vitest-environment node
+import { createHash } from "node:crypto";
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync, unlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { generateBrandManifest, serializeBrandManifest, verifyBrandManifest, manifestPath } from "../../scripts/brand-assets.mjs";
 
-it("checks all 29 paths, keys, MIME signatures, bytes and SHA-256 against retained files", () => {
+it("checks all 35 paths, keys, MIME signatures, bytes and SHA-256 against retained files", () => {
   const text = readFileSync(manifestPath, "utf8");
   const manifest = JSON.parse(text);
   verifyBrandManifest(manifest);
-  expect(manifest.files).toHaveLength(29);
-  expect(text).toBe(serializeBrandManifest(generateBrandManifest()));
+  expect(manifest.files).toHaveLength(35);
   expect(text).toBe(serializeBrandManifest(generateBrandManifest()));
   expect(manifest.files.filter((file) => !file.relative_path.includes("/"))).toHaveLength(15);
   expect(manifest.files.filter((file) => file.relative_path.startsWith("icons/"))).toHaveLength(9);
   expect(manifest.files.filter((file) => file.relative_path.startsWith("login-bonus/"))).toHaveLength(3);
-  expect(manifest.files.filter((file) => file.relative_path.startsWith("payments/"))).toHaveLength(2);
+  expect(manifest.files.filter((file) => file.relative_path.startsWith("payments/"))).toHaveLength(8);
+  const retained = {
+    ...manifest,
+    version: "sha256-3370b6a58282ca0d0f194c561f0ad8c07eded773629742953afbd169b28befd0",
+    files: manifest.files.filter((file) => !file.relative_path.startsWith("payments/card-")),
+  };
+  expect(retained.files).toHaveLength(29);
+  expect(createHash("sha256").update(serializeBrandManifest(retained)).digest("hex"))
+    .toBe("37832caca01e1ffc37f838152c2062a8471c25ba58551fad04a0872812c290cd");
 });
 it.each(["relative_path", "object_key", "content_type", "byte_size", "sha256"])("rejects incorrect %s", (field) => {
   const manifest = generateBrandManifest();
@@ -40,14 +48,18 @@ it("preserves all prior immutable keys and rejects modified supplied logos or ex
     writeFileSync(join(root, flow), Buffer.concat([readFileSync(join(root, flow)), Buffer.from([0])]));
     expect(() => generateBrandManifest(root)).toThrow("Flow step image changed");
     cpSync(`public/brand/${flow}`, join(root, flow));
+    const card = "payments/card-jcb.png";
+    writeFileSync(join(root, card), Buffer.concat([readFileSync(join(root, card)), Buffer.from([0])]));
+    expect(() => generateBrandManifest(root)).toThrow("Supplied card brand logo changed");
+    cpSync(`public/brand/${card}`, join(root, card));
     writeFileSync(join(root, "mark.svg"), `${readFileSync(join(root, "mark.svg"), "utf8")}\n`);
     expect(() => generateBrandManifest(root)).toThrow("Existing Brand assets changed");
     writeFileSync(join(root, "extra.svg"), "<svg />");
-    expect(() => generateBrandManifest(root)).toThrow("exactly 29");
+    expect(() => generateBrandManifest(root)).toThrow("exactly 35");
     unlinkSync(join(root, "extra.svg"));
     writeFileSync(join(root, "mark.svg"), "wrong format");
     expect(() => generateBrandManifest(root)).toThrow("MIME");
     unlinkSync(join(root, "mark.svg"));
-    expect(() => generateBrandManifest(root)).toThrow("exactly 29");
+    expect(() => generateBrandManifest(root)).toThrow("exactly 35");
   } finally { rmSync(root, { recursive: true, force: true }); }
 });

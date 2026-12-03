@@ -2395,3 +2395,13 @@ Strict Change, deferred activation. Pin #271 and its reviewed tree independently
 Platform Authority [PR #759](https://github.com/ideal-sol/oripa/pull/759) merged at `741d2b750e47bfec8f183d386d5efce90c0b23d1`. The approved and merged trees are identical. Bind this squash in the manifest, validator and regression expectation. The Platform runtime is the independent #757 source `5a0d742a92e5da1bcf43c6722af82092fc9ef81a`. The Site consumes Client/Testkit alpha.57, artifact 15465140137, Site Schema alpha.23 and the 101-operation Public alpha.52 specification shared with Platform bundle alpha.58.
 
 The Site Runtime Source is #271 at `fa4f0818fa24b3f1ffd3575734978d96e991766b`, reviewed HEAD `6945cc0b223b1b555638b9cbce7cb7c75a3e822b`, common tree `b1daa1a74df165699de9c99f3e1c448d3c777561`. Keep the existing public URL, production CDN bases, compiled GTM checks and production Build ID binding. OLD Test Technical PASS, ordinary card success and Human Link browser confirmation are retained. The PR carries fixed-head test and self-review evidence. Production issuance and activation remain subject to a separate Human decision.
+
+## CARD-BRAND-20261203 — カードブランドロゴ
+
+R3 / Strict Change / Application Runtime Activation deferred / Issue none. Storefront専用worktreeを main `91eb97486bdf98512a9b3b70ac133adfade1ad8b` から作成。Draft PRで固定HEADのRequired Checks、UI検証、Strict Self-reviewを記録する。
+
+- コイン購入のカード行にVisa、Mastercard、American Expressを表示する。JCB、Diners Club、Discoverの表示は同じ一覧で制御する。§4.3の固定文言はUnivaPayのインライン入力で使用する。
+- Human提供PNG6点を元バイトのまま登録。35件ManifestのSHA-256は `e62d003d8c35c090fe7378fba24d96d4a9343a6eff850be78e8a7fc3e4cf6241`。既存29件のバイトとobject_keyは維持する。Workflowの承認済み23／25／27／29件の条件を保持し、35件の固定検証を追加する。
+- CDN公開の対象はManifestの `payments/card-*.png` 6件。Human承認後に正式なBrand公開経路で `static-assets/brand/sha256-20f54ff39b4ae5e8d9a7272494fd9914df0f8835d780729f22ca1a3006566ac3/payments/` に追加する。公開元のサイズとSHA-256を照合し、既存キーの上書きを避ける。公開後にCloudFront HTTPS GETで200、image/png、取得バイトのサイズ・SHA-256を6件とも照合する。
+- Humanレビューと正式Squash Merge後に、別のProduction Authority変更でStorefront Runtime SourceをSquash SHAへ更新し、レビューHEADとTreeの一致を記録する。Platform Source #757、Artifact 15695561069、Contract alpha.58／alpha.57を維持する。Authority確定後の正式ARM64 Artifactの再発行、CDN公開、NEW非稼働Stageは別承認で実施する。既存Artifact 15698628087を保持する。
+- Stripe #271のOLD Test普通カード成功とHuman Link確認を再利用する。決済処理・Provider・API・認証・Contract・依存の変更なし。Migration作成／適用0、正式Build 0、Runtime Activation 0。ソース差し戻しはレビュー済みrevertと対応するAuthority／Artifactの選定で行う。
