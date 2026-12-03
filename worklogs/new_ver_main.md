@@ -2398,7 +2398,7 @@ The Site Runtime Source is #271 at `fa4f0818fa24b3f1ffd3575734978d96e991766b`, r
 
 ## CARD-BRAND-20261203 — カードブランドロゴ
 
-R3 / Strict Change / Application Runtime Activation deferred / Issue none. Storefront専用worktreeを main `91eb97486bdf98512a9b3b70ac133adfade1ad8b` から作成。Draft PRで固定HEADのRequired Checks、UI検証、Strict Self-reviewを記録する。
+R3 / Strict Change / Application Runtime Activation deferred / Issue #274. Storefront専用worktreeを main `91eb97486bdf98512a9b3b70ac133adfade1ad8b` から作成。Draft PRで固定HEADのRequired Checks、UI検証、Strict Self-reviewを記録する。
 
 - コイン購入のカード行にVisa、Mastercard、American Expressを表示する。JCB、Diners Club、Discoverの表示は同じ一覧で制御する。§4.3の固定文言はUnivaPayのインライン入力で使用する。
 - Human提供PNG6点を元バイトのまま登録。35件ManifestのSHA-256は `e62d003d8c35c090fe7378fba24d96d4a9343a6eff850be78e8a7fc3e4cf6241`。既存29件のバイトとobject_keyは維持する。Workflowの承認済み23／25／27／29件の条件を保持し、35件の固定検証を追加する。
