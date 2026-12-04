@@ -1,3 +1,9 @@
+## LINE-SUBJECT-RECOVERY-20261204 — LINE ID補完ボタンのSource準備
+
+- R3 / Strict Change / Application Runtime Activation deferred / Issue none。Git 作業 ID は LINESUB-20261204。
+- 既存の再認証ボタンとCallback復帰先を再利用。友だち追加リンク・連携日時・特典表示を維持する。
+- 依存は正式alpha.57に固定。Platform Public alpha.53、Client/Testkit alpha.59 の正式発行と採用後に型・CI・Strict Self-reviewを確定する。
+
 ## PAIDY-20261124 — 正式 alpha.53 採用
 
 - R3 / Strict Change / Application Runtime Activation deferred。Issue #253 と既存 Draft PR #254 を使用。
