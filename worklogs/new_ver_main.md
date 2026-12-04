@@ -1,3 +1,9 @@
+## LINE-SUBJECT-RECOVERY-20261204 — LINE ID補完ボタンのSource準備
+
+- R3 / Strict Change / Application Runtime Activation deferred / Issue none。Git 作業 ID は LINESUB-20261204。
+- 既存の再認証ボタンとCallback復帰先を再利用。友だち追加リンク・連携日時・特典表示を維持する。
+- 依存は正式alpha.57に固定。Platform Public alpha.53、Client/Testkit alpha.59 の正式発行と採用後に型・CI・Strict Self-reviewを確定する。
+
 ## PAIDY-20261124 — 正式 alpha.53 採用
 
 - R3 / Strict Change / Application Runtime Activation deferred。Issue #253 と既存 Draft PR #254 を使用。
@@ -2413,3 +2419,7 @@ R3 / Strict Change / Application Runtime Activation deferred. PR #275をCanonica
 - OLD Testセッション `CARD-BRAND-SF-20261203` のStorefront反映はTechnical PASS。固定Sourceと結合したHealth receiptは `sha256:ca3306ec1f0abd58e5ddccc5c583f014794138a8439fa9bc8620d7aa053eb226`。2026-12-03にHumanがブラウザ受入PASSを確認し、12月4日のStripe一括反映へ採用した。#271の普通カード・Link成功証跡を再利用。
 - Authority準備差分はStorefront Source SHAとPR番号、承認根拠、対応する固定値のテスト。Platform #757、Artifact 15695561069、Contract alpha.58／alpha.57、Production GTMとCDN設定を維持する。旧Storefront Artifact 15698628087を保持する。
 - OLD側CloudFrontで指定の6件すべてのHTTP 200、MIME、サイズ、SHA-256を照合済み。正式Production Artifactが使用するCDNからも同じ6件の成功確認が必要。Authorityの正式Merge、Production Build、NEW Stageはこの受入とそれぞれの承認後に実施する。
+
+## LINESUB-20261204 正式 Client・Testkit の採用
+
+R3 / Strict Change / Application Runtime Activation deferred。既存の再認証導線と表示テストに対し、正式な Client / Testkit 2.0.0-alpha.59 を固定。Public alpha.53 の任意項目を使用し、Site Schema alpha.23を継続。Artifact 15827601978 の公開ファイル5件を独立readbackと照合。旧版の履歴、Productionの承認済みSource、決済処理を保持。ブラウザ確認は合成データのChromium（390px・1280px）。[Platform #762](https://github.com/ideal-sol/oripa/pull/762) / [確定台帳](https://github.com/ideal-sol/oripa/pull/763) / [正式発行](https://github.com/ideal-sol/oripa/actions/runs/47308922243)。

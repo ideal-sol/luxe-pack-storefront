@@ -191,6 +191,10 @@ export function LineAccountLink({
   const rewardCopy = rewardMessage(friendState);
   const callbackMessage = friendState.callback_result ? callbackMessages[friendState.callback_result] : null;
   const actionLabel = friendState.primary_action.label;
+  const recovery = friendState.identity_recovery_action;
+  const reauthenticationLabel = recovery?.code === "start_identity_reauthentication"
+    ? recovery.label
+    : friendState.secondary_action?.code === "start_friendship_recheck" ? "友だち追加を確認する" : null;
   const externalHref = actionCode === "open_friend_add_url"
     ? safeExternalHref(friendState.primary_action.href)
     : null;
@@ -242,9 +246,9 @@ export function LineAccountLink({
               {actionLabel}
             </a>
           )}
-          {friendState.secondary_action?.code === "start_friendship_recheck" && (
+          {reauthenticationLabel && (
             <button className="button button--dark line-account__link" disabled={starting} onClick={() => startLink(true)} type="button">
-              {starting ? "LINEへ移動中…" : "友だち追加を確認する"}
+              {starting ? "LINEへ移動中…" : reauthenticationLabel}
             </button>
           )}
         </div>
