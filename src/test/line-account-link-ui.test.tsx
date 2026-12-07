@@ -155,13 +155,19 @@ describe("LINE account link UI", () => {
     expect(Boolean(screen.queryByRole("button", { name: "友だち追加を確認する" }))).toBe(visible);
   });
 
-  it("starts canonical reauthentication once, redirects and reads fresh state on return", async () => {
+  it.each([false, true])("starts canonical reauthentication once and reads fresh state on return (recovery %s)", async (recovery) => {
     let resolveStart!: (value: ReturnType<typeof response<typeof PUBLIC_EXTERNAL_IDENTITY_FIXTURE.line_start>>) => void;
     const pending = new Promise<ReturnType<typeof response<typeof PUBLIC_EXTERNAL_IDENTITY_FIXTURE.line_start>>>((resolve) => { resolveStart = resolve; });
     const startLineReauthentication = vi.fn(() => pending);
-    const externalClient = stateClient(PUBLIC_LINE_FRIEND_STATE_FIXTURES.friend_add_required, { startLineReauthentication });
+    const friendState = PUBLIC_LINE_FRIEND_STATE_FIXTURES.friend_add_required;
+    const state = recovery ? {
+      ...friendState,
+      identity_recovery_action: { code: "start_identity_reauthentication", label: "LINEを連携する", href: null } as const,
+    } : friendState;
+    const externalClient = stateClient(state, { startLineReauthentication });
     const view = renderLine(externalClient);
-    const button = await screen.findByRole("button", { name: "友だち追加を確認する" });
+    const button = await screen.findByRole("button", { name: recovery ? "LINEを連携する" : "友だち追加を確認する" });
+    if (recovery) expect(screen.queryByRole("button", { name: "友だち追加を確認する" })).not.toBeInTheDocument();
     fireEvent.click(button); fireEvent.click(button);
     expect(startLineReauthentication).toHaveBeenCalledTimes(1);
     expect(startLineReauthentication).toHaveBeenCalledWith({ return_path: "/mypage/line" }, {});
@@ -174,6 +180,7 @@ describe("LINE account link UI", () => {
     renderLine(externalClient);
     expect(await screen.findByText("友だち追加特典は受け取り済みです")).toBeInTheDocument();
     expect(externalClient.getLineFriendState).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole("button", { name: "LINEを連携する" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "友だち追加を確認する" })).not.toBeInTheDocument();
   });
 
