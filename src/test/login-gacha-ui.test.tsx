@@ -114,7 +114,7 @@ describe("login Gacha Draw boundary", () => {
   });
   it.each([
     ["login_daily", "already_used", "今日は利用済みです。"],
-    ["signup_once", "already_used", "このガチャは利用済みです。"],
+    ["signup_once", "already_used", "このオリパは利用済みです。"],
     ["signup_once", "registration_not_qualified", "新規登録の対象条件を満たしていません。"],
     ["login_daily", "inventory_unavailable", "現在は抽選を利用できません。"],
   ] as const)("disables %s / %s from Platform eligibility", (gacha_type, reason, label) => {

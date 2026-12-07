@@ -2,6 +2,8 @@
 
 :root {
   --ink: #171614;
+  /* 下部のタブ（スマートフォン）の高さ。タブの上に貼り付く部品の位置もこの値から決める。 */
+  --mobile-navigation-height: 76px;
   --muted: #706b63;
   --paper: #f6f2ea;
   --paper-deep: #ece5d8;
@@ -117,7 +119,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .notice-preview__inner > a span { margin-left: 14px; }
 
 .page-title { border-bottom: 1px solid var(--line); margin-bottom: 34px; padding-bottom: 28px; }
-.page-title__eyebrow { color: var(--bronze); font-size: .64rem; font-weight: 800; letter-spacing: .19em; margin: 0 0 13px; }
 .page-title .page-title__heading { font-family: Georgia, serif; font-size: clamp(2.5rem, 10vw, 4.5rem); font-weight: 400; letter-spacing: -.055em; line-height: 1; margin: 0; }
 .page-title__description { color: var(--muted); font-size: .86rem; line-height: 1.8; margin: 20px 0 0; max-width: 620px; }
 .state-panel { align-items: center; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-card); box-shadow: var(--shadow); display: flex; flex-direction: column; padding: 52px 24px; text-align: center; }
@@ -394,7 +395,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .gacha-daily-limit div { display: flex; font-size: .68rem; gap: 16px; justify-content: space-between; }
 .gacha-daily-limit dt { color: var(--muted); }
 .gacha-daily-limit dd { font-weight: 750; margin: 0; text-align: right; }
-.gacha-draw-tray { background: rgba(23,22,20,.97); bottom: calc(66px + env(safe-area-inset-bottom)); color: var(--white); left: 0; padding: 12px 12px calc(12px + env(safe-area-inset-bottom)); position: fixed; right: 0; z-index: 45; }
+.gacha-draw-tray { background: rgba(23,22,20,.97); bottom: calc(var(--mobile-navigation-height) + env(safe-area-inset-bottom)); color: var(--white); left: 0; padding: 12px 12px calc(12px + env(safe-area-inset-bottom)); position: fixed; right: 0; z-index: 45; }
 .gacha-draw-tray--disabled { opacity: .9; }
 .gacha-draw-tray__inner { display: grid; gap: 10px; margin-inline: auto; max-width: 800px; }
 .gacha-draw-tray__summary { align-items: end; display: grid; gap: 8px; grid-template-columns: auto auto 1fr; }
@@ -493,7 +494,7 @@ body:has(.draw-presentation) { overflow: hidden; }
 .inventory-card__reason { color: var(--danger); font-size: .56rem; line-height: 1.55; margin: 9px 0 0; }
 .inventory__continuation-error { color: var(--danger); font-size: .7rem; text-align: center; }
 .inventory__more { justify-self: center; }
-.inventory-action-tray { background: rgba(23,22,20,.97); bottom: calc(66px + env(safe-area-inset-bottom)); color: var(--white); left: 0; padding: 12px 12px calc(12px + env(safe-area-inset-bottom)); position: fixed; right: 0; z-index: 45; }
+.inventory-action-tray { background: rgba(23,22,20,.97); bottom: calc(var(--mobile-navigation-height) + env(safe-area-inset-bottom)); color: var(--white); left: 0; padding: 12px 12px calc(12px + env(safe-area-inset-bottom)); position: fixed; right: 0; z-index: 45; }
 .inventory-action-tray__inner { display: grid; gap: 8px; margin-inline: auto; max-width: 800px; }
 .inventory-action-tray p { margin: 0; }
 .inventory-action-tray p strong { color: var(--bronze-light); font-family: Georgia, serif; font-size: 1.1rem; }
@@ -824,7 +825,7 @@ body:has(.draw-presentation) { overflow: hidden; }
 .toast-card p { color: #c9c1b4; font-size: .72rem; margin: 5px 0 0; }
 .toast-card button { background: none; border: 0; color: inherit; cursor: pointer; font-size: 1.2rem; }
 
-.site-footer { background: var(--ink); color: #c9c1b4; padding: 64px 0 110px; }
+.site-footer { background: var(--ink); color: #c9c1b4; padding: 64px 0 120px; }
 .site-footer__grid { display: grid; gap: 38px; grid-template-columns: 1fr 1fr; }
 .site-footer__brand { align-items: center; color: var(--white); display: flex; gap: 18px; grid-column: 1 / -1; }
 .site-footer__brand strong { font-family: Georgia, serif; letter-spacing: .14em; }
@@ -833,9 +834,9 @@ body:has(.draw-presentation) { overflow: hidden; }
 .site-footer__grid > div:not(.site-footer__brand) { display: flex; flex-direction: column; gap: 10px; }
 .site-footer__grid a { font-size: .74rem; line-height: 1.55; overflow-wrap: anywhere; }
 .site-footer__bottom { border-top: 1px solid rgba(255,255,255,.12); display: flex; font-size: .55rem; justify-content: space-between; letter-spacing: .1em; margin-top: 46px; padding-top: 22px; }
-body:has(.gacha-draw-tray) .site-footer { padding-bottom: calc(370px + env(safe-area-inset-bottom)); }
+body:has(.gacha-draw-tray) .site-footer { padding-bottom: calc(380px + env(safe-area-inset-bottom)); }
 .mobile-navigation { background: rgba(255,253,248,.97); border-top: 1px solid var(--line); bottom: 0; display: grid; grid-template-columns: repeat(5, 1fr); left: 0; padding-bottom: env(safe-area-inset-bottom); position: fixed; right: 0; z-index: 50; }
-.mobile-navigation a { align-items: center; color: var(--muted); display: flex; flex-direction: column; font-size: .58rem; gap: 4px; min-height: 66px; justify-content: center; }
+.mobile-navigation a { align-items: center; color: var(--muted); display: flex; flex-direction: column; font-size: .58rem; gap: 4px; min-height: var(--mobile-navigation-height); justify-content: center; }
 .mobile-navigation a[aria-current="page"] { color: var(--bronze); }
 
 @media (min-width: 720px) {

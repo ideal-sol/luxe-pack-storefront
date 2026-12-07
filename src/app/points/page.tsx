@@ -9,7 +9,7 @@ type PointsPageProps = { readonly searchParams?: Promise<{ readonly first_buy?: 
 function PointsContent({ state = null }: { readonly state?: FirstBuyLayoutState | null }) {
   return (
     <PageContainer className="route-page points-page" size="narrow">
-      <PageTitle eyebrow="COINS" title="コイン購入" />
+      <PageTitle title="コイン購入" />
       {state ? <FirstBuyPointsLayout key={state} state={state} /> : <PaymentClientProvider><PointPurchasePage /></PaymentClientProvider>}
     </PageContainer>
   );

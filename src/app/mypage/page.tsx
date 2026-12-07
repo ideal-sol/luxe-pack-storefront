@@ -14,7 +14,7 @@ export default async function MyPage({
   const contactHref = process.env.APP_CONTACT?.trim() || undefined;
   return (
     <PageContainer className="route-page mypage-page" size="narrow">
-      <PageTitle description="会員向けの履歴、獲得景品、アカウント情報へ移動できます。" eyebrow="MY PAGE" title="マイページ" />
+      <PageTitle title="マイページ" />
       <MyPageTop {...(accountUpdated ? { accountUpdated } : {})} {...(contactHref ? { contactHref } : {})} />
     </PageContainer>
   );

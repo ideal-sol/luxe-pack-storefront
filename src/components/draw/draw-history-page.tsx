@@ -137,17 +137,17 @@ export function DrawHistoryPage() {
   }, [client, state]);
 
   if (session.status === "loading" || state.status === "idle" && session.status === "authenticated" && configurationAvailable) {
-    return <CatalogLoading label="ガチャ履歴を読み込み中" />;
+    return <CatalogLoading label="オリパ履歴を読み込み中" />;
   }
   if (session.status === "unauthenticated" || session.status === "session-expired") return <LoginRequiredState />;
   if (session.status === "configuration-unavailable" || !configurationAvailable) {
-    return <CatalogMessage description="ガチャ履歴を確認できませんでした、時間をおいて再度お試しください" eyebrow="ERROR" title="ガチャ履歴を表示できません" tone="error" />;
+    return <CatalogMessage description="オリパ履歴を確認できませんでした、時間をおいて再度お試しください" eyebrow="ERROR" title="オリパ履歴を表示できません" tone="error" />;
   }
   if (session.status === "error") {
-    return <CatalogMessage description="現在、ガチャ履歴を表示できません、時間をおいて再度お試しください" eyebrow="ERROR" title="ガチャ履歴を表示できません" tone="error" />;
+    return <CatalogMessage description="現在、オリパ履歴を表示できません、時間をおいて再度お試しください" eyebrow="ERROR" title="オリパ履歴を表示できません" tone="error" />;
   }
   if (state.status === "loading" || state.status === "idle" || state.sessionUserId !== sessionUserId) {
-    return <CatalogLoading label="ガチャ履歴を読み込み中" />;
+    return <CatalogLoading label="オリパ履歴を読み込み中" />;
   }
   if (state.status === "error") {
     if (state.authenticationRequired) return <LoginRequiredState />;
@@ -159,14 +159,14 @@ export function DrawHistoryPage() {
         }}
         description={state.problem.message}
         eyebrow="ERROR"
-        title="ガチャ履歴を取得できませんでした"
+        title="オリパ履歴を取得できませんでした"
         tone="error"
       />
     );
   }
 
   if (state.items.length === 0) {
-    return <CatalogMessage description="現在表示できるガチャ履歴はありません。" eyebrow="EMPTY" title="ガチャ履歴はありません" />;
+    return <CatalogMessage description="現在表示できるオリパ履歴はありません。" eyebrow="EMPTY" title="オリパ履歴はありません" />;
   }
 
   return (

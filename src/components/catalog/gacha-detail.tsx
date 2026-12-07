@@ -92,7 +92,7 @@ function DetailContent({ detail, presentation }: { readonly detail: GachaDetail;
   return (
     <article className="gacha-detail">
       <nav aria-label="パンくず" className="gacha-detail__breadcrumb">
-        <Link href="/">ホーム</Link><span aria-hidden="true">/</span><Link href="/gachas">ガチャ</Link><span aria-hidden="true">/</span><span aria-current="page">{detail.title}</span>
+        <Link href="/">ホーム</Link><span aria-hidden="true">/</span><Link href="/gachas">オリパ</Link><span aria-hidden="true">/</span><span aria-current="page">{detail.title}</span>
       </nav>
       <section className="gacha-detail__hero">
         <div className="gacha-detail__visual">
@@ -128,7 +128,7 @@ function DetailContent({ detail, presentation }: { readonly detail: GachaDetail;
         <section aria-labelledby="gacha-description" className="gacha-description">
           <header className="gacha-section-heading">
             <p>ABOUT THIS GACHA</p>
-            <h2 id="gacha-description">ガチャ説明</h2>
+            <h2 id="gacha-description">オリパ説明</h2>
           </header>
           <p>{detail.description}</p>
         </section>
@@ -171,15 +171,15 @@ function GachaDetailReader({ slug }: { readonly slug: string }) {
     setRequestKey((current) => current + 1);
   }
 
-  if (state.status === "loading") return <CatalogLoading label="ガチャ詳細を読み込み中" />;
+  if (state.status === "loading") return <CatalogLoading label="オリパ詳細を読み込み中" />;
   if (state.status === "configuration-unavailable") {
-    return <CatalogMessage description="現在、ガチャ詳細を表示できません" eyebrow="ERROR" title="ガチャ詳細を表示できません" tone="error" />;
+    return <CatalogMessage description="現在、オリパ詳細を表示できません" eyebrow="ERROR" title="オリパ詳細を表示できません" tone="error" />;
   }
   if (state.status === "not-found") {
-    return <CatalogMessage description="指定されたガチャは公開されていないか、見つかりません。" eyebrow="NOT FOUND" title="ガチャが見つかりません" />;
+    return <CatalogMessage description="指定されたオリパは公開されていないか、見つかりません。" eyebrow="NOT FOUND" title="オリパが見つかりません" />;
   }
   if (state.status === "error") {
-    return <CatalogMessage action={retry} description={state.problem.message} eyebrow="ERROR" title="ガチャ詳細を取得できませんでした" tone="error" />;
+    return <CatalogMessage action={retry} description={state.problem.message} eyebrow="ERROR" title="オリパ詳細を取得できませんでした" tone="error" />;
   }
   return <DetailContent detail={state.detail} presentation={state.presentation} />;
 }

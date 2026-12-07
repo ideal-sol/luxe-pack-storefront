@@ -14,7 +14,7 @@ export default async function LoginPage({
   const passwordUpdated = query?.["password-updated"] === "1";
   return (
     <PageContainer className="route-page auth-page" size="narrow">
-      <PageTitle description="登録済みのメールアドレスとパスワードでログインします。" eyebrow="WELCOME BACK" title="ログイン" />
+      <PageTitle description="登録済みのメールアドレスとパスワードでログインします。" title="ログイン" />
       <LoginForm passwordUpdated={passwordUpdated} returnTo={query?.returnTo} />
     </PageContainer>
   );

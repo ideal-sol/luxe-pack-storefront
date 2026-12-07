@@ -9,16 +9,16 @@ export const gachaSaleStateLabels = {
 } as const satisfies Readonly<Record<GachaSaleState, string>>;
 
 export const gachaPresentationReasonLabels = {
-  audience_not_eligible: "このガチャの対象条件を満たしていません。",
+  audience_not_eligible: "このオリパの対象条件を満たしていません。",
   authentication_required: "抽選するにはログインが必要です。",
   daily_limit_reached: "本日の抽選上限に達しています。",
-  member_rank_not_eligible: "このガチャの対象条件を満たしていません。",
-  purchase_count_not_eligible: "このガチャの対象条件を満たしていません。",
-  purchase_amount_not_eligible: "このガチャの対象条件を満たしていません。",
-  sale_ended: "このガチャの販売は終了しました。",
-  sale_not_started: "このガチャはまだ販売開始前です。",
-  sales_paused: "このガチャは現在販売を休止しています。",
-  sold_out: "このガチャは完売しました。",
+  member_rank_not_eligible: "このオリパの対象条件を満たしていません。",
+  purchase_count_not_eligible: "このオリパの対象条件を満たしていません。",
+  purchase_amount_not_eligible: "このオリパの対象条件を満たしていません。",
+  sale_ended: "このオリパの販売は終了しました。",
+  sale_not_started: "このオリパはまだ販売開始前です。",
+  sales_paused: "このオリパは現在販売を休止しています。",
+  sold_out: "このオリパは完売しました。",
 } as const satisfies Readonly<
   Record<NonNullable<GachaPresentationState["ineligible_reason"]>, string>
 >;

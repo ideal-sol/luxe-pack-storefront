@@ -187,10 +187,10 @@ describe("gacha detail UI", () => {
 
   it("moves the canonical description directly after the Prize lineup without duplication", async () => {
     const view = renderDetail();
-    expect(await screen.findByRole("heading", { name: "ガチャ説明" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "オリパ説明" })).toBeInTheDocument();
     const summary = view.container.querySelector(".gacha-detail__summary");
     const prizes = screen.getByRole("region", { name: "景品ラインナップ" });
-    const description = screen.getByRole("region", { name: "ガチャ説明" });
+    const description = screen.getByRole("region", { name: "オリパ説明" });
 
     expect(summary).not.toHaveTextContent(detail.description!);
     expect(description).toHaveTextContent(detail.description!);
@@ -204,18 +204,18 @@ describe("gacha detail UI", () => {
       getGachaBySlug: vi.fn().mockResolvedValue(response({ data: withoutDescription })),
     }));
     expect(await screen.findByRole("heading", { level: 1, name: detail.title })).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "ガチャ説明" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "オリパ説明" })).not.toBeInTheDocument();
   });
 
   it("distinguishes loading, configuration, not found, and typed errors", async () => {
     const pending = new Promise<never>(() => undefined);
     const loading = renderDetail(publicClient({ getGachaBySlug: vi.fn(() => pending) }));
-    expect(screen.getByRole("status")).toHaveTextContent("ガチャ詳細を読み込み中");
+    expect(screen.getByRole("status")).toHaveTextContent("オリパ詳細を読み込み中");
     loading.unmount();
 
     const configuration = renderDetail(null);
-    expect(screen.getByText("ガチャ詳細を表示できません")).toBeInTheDocument();
-    expect(screen.getByText("現在、ガチャ詳細を表示できません")).toBeInTheDocument();
+    expect(screen.getByText("オリパ詳細を表示できません")).toBeInTheDocument();
+    expect(screen.getByText("現在、オリパ詳細を表示できません")).toBeInTheDocument();
     expect(screen.queryByText(/Catalog|CONFIGURATION/)).not.toBeInTheDocument();
     configuration.unmount();
 
@@ -228,7 +228,7 @@ describe("gacha detail UI", () => {
       type: "https://storefront.test/problems/catalog-not-found",
     });
     const notFound = renderDetail(publicClient({ getGachaBySlug: vi.fn().mockRejectedValue(notFoundProblem) }));
-    expect(await screen.findByText("ガチャが見つかりません")).toBeInTheDocument();
+    expect(await screen.findByText("オリパが見つかりません")).toBeInTheDocument();
     notFound.unmount();
 
     const typedProblem = new ApiProblemError({
@@ -240,7 +240,7 @@ describe("gacha detail UI", () => {
       type: "https://storefront.test/problems/catalog-unavailable",
     });
     renderDetail(publicClient({ getGachaPresentation: vi.fn().mockRejectedValue(typedProblem) }));
-    expect(await screen.findByText("ガチャ詳細を取得できませんでした")).toBeInTheDocument();
+    expect(await screen.findByText("オリパ詳細を取得できませんでした")).toBeInTheDocument();
     expect(screen.getByText(/時間をおいて/)).toBeInTheDocument();
   });
 
@@ -328,7 +328,7 @@ describe("gacha detail UI", () => {
     };
     renderDetail(publicClient({ getGachaPresentation: presentationResponse(unlimited) }));
     expect(await screen.findByText("制限なし")).toBeInTheDocument();
-    expect(screen.getByText("このガチャの抽選対象です。")).toBeInTheDocument();
+    expect(screen.getByText("このオリパの抽選対象です。")).toBeInTheDocument();
   });
 });
 

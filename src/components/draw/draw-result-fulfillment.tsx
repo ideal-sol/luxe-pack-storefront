@@ -87,7 +87,7 @@ async function scanPrizes(
     if (total >= resultIds.size || cursor === null || pageOlder) return { matched, cursor, exhausted: true };
     if (matched.length >= target) return { matched, cursor, exhausted: false };
   }
-  throw new Error("今回の景品の取得が上限に達しました。獲得アイテムからご確認ください。");
+  throw new Error("今回の景品の取得が上限に達しました。獲得景品からご確認ください。");
 }
 
 interface PrizeGroup {
@@ -280,11 +280,11 @@ function DrawResultFulfillmentContent({
           <button aria-label={sort === "desc" ? "コインが高い順（押すと低い順）" : "コインが低い順（押すと高い順）"} className="draw-fulfillment__sort" onClick={() => { setSort((value) => value === "desc" ? "asc" : "desc"); setSelected(new Set()); }} type="button">
             {sort === "desc" ? "コインが高い順" : "コインが低い順"}
           </button>
-          <Link className="draw-fulfillment__back" href={backHref}>ガチャに戻る</Link>
+          <Link className="draw-fulfillment__back" href={backHref}>オリパに戻る</Link>
         </div>
       </div>
       {groups.length === 0 ? (
-        <p className="draw-fulfillment__empty">{state.items.length > 0 ? "今回の獲得景品は、すべてコインに交換しました。" : "今回の獲得景品を表示できませんでした。マイページの「獲得アイテム」をご確認ください。"}</p>
+        <p className="draw-fulfillment__empty">{state.items.length > 0 ? "今回の獲得景品は、すべてコインに交換しました。" : "今回の獲得景品を表示できませんでした。マイページの「獲得景品」をご確認ください。"}</p>
       ) : (
         <div className="prize-rows">
           {visibleGroups.map((group) => {
@@ -328,7 +328,7 @@ function DrawResultFulfillmentContent({
           </div>
         </aside>
       )}
-      <p className="prize-note">発送依頼とコイン交換は、<b>景品ごとに選んで</b>お手続きいただけます。お手続きをなさらない景品は、保管期限まで「獲得アイテム」に保管されます。</p>
+      <p className="prize-note">発送依頼とコイン交換は、<b>景品ごとに選んで</b>お手続きいただけます。お手続きをなさらない景品は、保管期限まで「獲得景品」に保管されます。</p>
 
       <PrizeFulfillmentDialog
         action={action}

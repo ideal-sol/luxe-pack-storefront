@@ -154,7 +154,7 @@ export function PublicHome() {
     return <PageContainer className="public-home-state"><CatalogLoading label="トップページを読み込み中" /></PageContainer>;
   }
   if (state.status === "configuration-unavailable") {
-    return <PageContainer className="public-home-state"><CatalogMessage description="現在、ガチャ情報を表示できません" eyebrow="ERROR" title="公開情報を表示できません" tone="error" /></PageContainer>;
+    return <PageContainer className="public-home-state"><CatalogMessage description="現在、オリパ情報を表示できません" eyebrow="ERROR" title="公開情報を表示できません" tone="error" /></PageContainer>;
   }
   if (state.status === "error") {
     return <PageContainer className="public-home-state"><CatalogMessage action={retry} description={state.problem.message} eyebrow="ERROR" title="公開情報を取得できませんでした" tone="error" /></PageContainer>;
@@ -191,16 +191,16 @@ export function PublicHome() {
       <section className="home-categories">
         <PageContainer className="home-content">
           {categories.length > 0 ? (
-            <nav aria-label="ガチャカテゴリー" className="category-links">
+            <nav aria-label="オリパカテゴリー" className="category-links">
               {categories.map((item) => <button aria-pressed={category === item.slug} key={item.id} onClick={() => selectCategory(item.slug)} onFocus={revealFilter} type="button">{item.name}</button>)}
             </nav>
           ) : <CatalogMessage description="利用できるカテゴリーはありません。" eyebrow="EMPTY" title="カテゴリーを準備中です" />}
         </PageContainer>
       </section>
 
-      <section aria-label="ガチャ一覧" aria-busy={gachaState.status === "loading"} className="home-gachas">
+      <section aria-label="オリパ一覧" aria-busy={gachaState.status === "loading"} className="home-gachas">
         <PageContainer className="home-content">
-          <HomeSectionHeading id="home-lineup-heading" lead="コインでお引きいただくガチャです。並べ替えと絞り込みもご利用いただけます。" title="ガチャ一覧" watermark="LINEUP">
+          <HomeSectionHeading id="home-lineup-heading" lead="コインでお引きいただくオリパです。並べ替えと絞り込みもご利用いただけます。" title="オリパ一覧" watermark="LINEUP">
             {/* eslint-disable-next-line @next/next/no-img-element -- 固定のブランド素材は静的配信のみで最適化不要 */}
             <img alt="" aria-hidden="true" className="home-peek home-peek--right" height={190} src={brandAssetUrl("sd_fukumaru_ooyorokobi.webp")} width={176} />
           </HomeSectionHeading>
@@ -214,7 +214,7 @@ export function PublicHome() {
             {tags.length > 0 && (
               <div className="gacha-toolbar__chips">
                 <button aria-pressed={tag === ""} className="gacha-toolbar__all" onClick={() => selectTag("")} type="button">すべて</button>
-                <nav aria-label="ガチャタグ" className="home-tag-links">
+                <nav aria-label="オリパタグ" className="home-tag-links">
                   {tags.map((item) => <button aria-pressed={tag === item.slug} key={item.id} onClick={() => selectTag(item.slug)} onFocus={revealFilter} type="button">#{item.name}</button>)}
                 </nav>
               </div>
@@ -225,15 +225,15 @@ export function PublicHome() {
               </p>
             )}
           </div>
-          {gachaState.status === "loading" && <CatalogLoading label="ガチャを読み込み中" />}
-          {gachaState.status === "error" && <CatalogMessage action={retryGachas} description={gachaState.problem.message} eyebrow="ERROR" title="ガチャを取得できませんでした" tone="error" />}
+          {gachaState.status === "loading" && <CatalogLoading label="オリパを読み込み中" />}
+          {gachaState.status === "error" && <CatalogMessage action={retryGachas} description={gachaState.problem.message} eyebrow="ERROR" title="オリパを取得できませんでした" tone="error" />}
           {gachaState.status === "ready" && (gachaState.gachas.length > 0 ? (
             <div className="gacha-grid gacha-grid--home">
               {sortGachas(gachaState.gachas, sort).map((gacha, index) => (
                 <GachaCard featured={index === 0} {...(index === 0 ? { frame: "gold" as const } : {})} gacha={gacha} key={gacha.id} priority={index < 2} />
               ))}
             </div>
-          ) : <CatalogMessage description="現在表示できるガチャはありません。" eyebrow="EMPTY" title="ラインナップを準備中です" />)}
+          ) : <CatalogMessage description="現在表示できるオリパはありません。" eyebrow="EMPTY" title="ラインナップを準備中です" />)}
         </PageContainer>
       </section>
 

@@ -86,7 +86,7 @@ export function PreRegisterAccount({ screen }: { readonly screen: "sms" | "thank
       : <Link href={preRegisterSmsRoute}>認証状態を確認する</Link>}
   </section>;
   if (bonus.status === "sms_pending") return screen === "sms" ? <>
-    <PageTitle description="メールの認証が完了しました。最後に、電話番号の認証（SMS）をお願いします。" eyebrow="STEP 2 / SMS" title="電話番号の認証" />
+    <PageTitle description="メールの認証が完了しました。最後に、電話番号の認証（SMS）をお願いします。" title="電話番号の認証" variant="banner" />
     <SmsVerification preRegistration onVerified={refresh} />
     <p>SMSが届かない場合は、電話番号に誤りがないか、迷惑メッセージの設定をご確認ください。</p>
     <button className="button button--ghost" onClick={() => void refresh()} type="button">事前登録の状態を再確認</button>

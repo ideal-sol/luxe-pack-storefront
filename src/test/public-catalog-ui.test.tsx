@@ -65,11 +65,11 @@ describe("public catalog UI", () => {
 
   it.each([
     ["on_sale", "販売中", "抽選対象"],
-    ["coming_soon", "販売開始前", "このガチャはまだ販売開始前です。"],
-    ["ended", "販売終了", "このガチャの販売は終了しました。"],
-    ["sold_out", "完売", "このガチャは完売しました。"],
+    ["coming_soon", "販売開始前", "このオリパはまだ販売開始前です。"],
+    ["ended", "販売終了", "このオリパの販売は終了しました。"],
+    ["sold_out", "完売", "このオリパは完売しました。"],
     ["authenticated_eligible", "販売中", "抽選対象"],
-    ["authenticated_ineligible", "販売中", "このガチャの対象条件を満たしていません。"],
+    ["authenticated_ineligible", "販売中", "このオリパの対象条件を満たしていません。"],
     ["anonymous", "販売中", "抽選するにはログインが必要です。"],
   ] as const)("renders the alpha.9 %s presentation without local state derivation", (fixtureName, saleLabel, reasonLabel) => {
     render(<GachaCard gacha={displayFixtures[fixtureName]} />);
@@ -114,14 +114,14 @@ describe("public catalog UI", () => {
   it("distinguishes loading, empty, typed error, and configuration unavailable", async () => {
     const pending = new Promise<never>(() => undefined);
     const loading = renderPublic(<GachaCatalog />, publicClient({ listGachas: vi.fn(() => pending) }));
-    expect(screen.getByRole("status")).toHaveTextContent("ガチャを読み込み中");
+    expect(screen.getByRole("status")).toHaveTextContent("オリパを読み込み中");
     loading.unmount();
 
     const empty = renderPublic(
       <GachaCatalog />,
       publicClient({ listGachas: vi.fn().mockResolvedValue(response({ data: [], meta: { has_more: false, next_cursor: null, page_size: 0 } })) }),
     );
-    await screen.findByText("ガチャがありません");
+    await screen.findByText("オリパがありません");
     empty.unmount();
 
     const problem = new ApiProblemError({
@@ -133,12 +133,12 @@ describe("public catalog UI", () => {
       type: "https://storefront.test/problems/catalog-unavailable",
     });
     const error = renderPublic(<GachaCatalog />, publicClient({ listGachas: vi.fn().mockRejectedValue(problem) }));
-    await screen.findByText("ガチャを取得できませんでした");
+    await screen.findByText("オリパを取得できませんでした");
     expect(screen.getByText(/時間をおいて/)).toBeInTheDocument();
     error.unmount();
 
     renderPublic(<GachaCatalog />, null);
-    expect(screen.getByText("ガチャ一覧を表示できません")).toBeInTheDocument();
+    expect(screen.getByText("オリパ一覧を表示できません")).toBeInTheDocument();
   });
 
   it("shows the neutral image fallback when the asset is missing", async () => {
@@ -163,8 +163,8 @@ describe("public catalog UI", () => {
   it("starts home filters unselected and requests the 100-item lineup", async () => {
     const client = publicClient();
     renderPublic(<PublicHome />, client);
-    const categories = await screen.findByRole("navigation", { name: "ガチャカテゴリー" });
-    const tags = screen.getByRole("navigation", { name: "ガチャタグ" });
+    const categories = await screen.findByRole("navigation", { name: "オリパカテゴリー" });
+    const tags = screen.getByRole("navigation", { name: "オリパタグ" });
     for (const control of [...within(categories).getAllByRole("button"), ...within(tags).getAllByRole("button")]) {
       expect(control).toHaveAttribute("aria-pressed", "false");
     }
@@ -231,7 +231,7 @@ describe("public catalog UI", () => {
     await screen.findByRole("link", { name: summary.title });
     fireEvent.click(screen.getByRole("button", { name: summary.category.name }));
     expect(screen.queryByRole("link", { name: summary.title })).not.toBeInTheDocument();
-    expect(screen.getByRole("region", { name: "ガチャ一覧" })).toHaveAttribute("aria-busy", "true");
+    expect(screen.getByRole("region", { name: "オリパ一覧" })).toHaveAttribute("aria-busy", "true");
     fireEvent.click(screen.getByRole("button", { name: `#${summary.tags[0]!.name}` }));
     await screen.findByRole("link", { name: latest.title });
     await act(async () => {
@@ -240,7 +240,7 @@ describe("public catalog UI", () => {
     });
     expect(screen.queryByRole("link", { name: summary.title })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: latest.title })).toBeInTheDocument();
-    expect(screen.queryByText("ガチャを取得できませんでした")).not.toBeInTheDocument();
+    expect(screen.queryByText("オリパを取得できませんでした")).not.toBeInTheDocument();
   });
 
   it("keeps filters available after an error and retries the selected query to an empty result", async () => {
@@ -249,7 +249,7 @@ describe("public catalog UI", () => {
       .mockResolvedValueOnce(response({ ...gachaCollection, data: [] }));
     renderPublic(<PublicHome />, publicClient({ listGachas }));
     fireEvent.click(await screen.findByRole("button", { name: `#${summary.tags[0]!.name}` }));
-    await screen.findByText("ガチャを取得できませんでした");
+    await screen.findByText("オリパを取得できませんでした");
     expect(screen.getByRole("button", { name: `#${summary.tags[0]!.name}` })).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(screen.getByRole("button", { name: "再読み込み" }));
     await screen.findByText("ラインナップを準備中です");
@@ -262,7 +262,7 @@ describe("public catalog UI", () => {
     await screen.findByRole("img", { name: PUBLIC_TOP_BANNERS_FIXTURE.response.items[0].title });
     expect(screen.getByRole("link", { name: "トップ表示バナーを見る" })).toHaveAttribute("href", "/gachas");
     expect(screen.getByRole("link", { name: summary.title })).toHaveAttribute("href", `/gachas/${summary.slug}`);
-    for (const text of ["FIND YOUR PACK", "カテゴリーから探す", "PACK LINEUP", "ガチャラインナップ", "PACK CATEGORY"]) {
+    for (const text of ["FIND YOUR PACK", "カテゴリーから探す", "PACK LINEUP", "オリパラインナップ", "PACK CATEGORY"]) {
       expect(screen.queryByText(text)).not.toBeInTheDocument();
     }
     expect(screen.queryByRole("link", { name: /もっと見る|すべて見る/ })).not.toBeInTheDocument();
@@ -309,7 +309,7 @@ describe("public catalog UI", () => {
 
     renderPublic(<PublicHome />, null);
     expect(screen.getByText("公開情報を表示できません")).toBeInTheDocument();
-    expect(screen.getByText("現在、ガチャ情報を表示できません")).toBeInTheDocument();
+    expect(screen.getByText("現在、オリパ情報を表示できません")).toBeInTheDocument();
     expect(document.body).not.toHaveTextContent(/Catalog|CONFIGURATION/);
   });
 

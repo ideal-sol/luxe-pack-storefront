@@ -22,8 +22,8 @@ export function LoginGachaDrawPanel({ detail }: { readonly detail: LoginGachaDet
   const submittingRef = useRef(false);
   const signup = detail.gacha_type === "signup_once";
   const { eligibility } = detail;
-  const status = eligibility.eligible ? (signup ? "このガチャを利用できます。" : "今日は利用できます。")
-    : eligibility.reason === "already_used" ? (signup ? "このガチャは利用済みです。" : "今日は利用済みです。")
+  const status = eligibility.eligible ? (signup ? "このオリパを利用できます。" : "今日は利用できます。")
+    : eligibility.reason === "already_used" ? (signup ? "このオリパは利用済みです。" : "今日は利用済みです。")
     : eligibility.reason === "registration_not_qualified" ? "新規登録の対象条件を満たしていません。"
     : "現在は抽選を利用できません。";
   async function executeDraw() {

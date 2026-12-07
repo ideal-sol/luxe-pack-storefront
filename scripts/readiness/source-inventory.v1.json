@@ -244,6 +244,7 @@
   "src/test/contact-prefill.test.tsx",
   "src/test/contact-ui.test.tsx",
   "src/test/conversion-client-contract.test.ts",
+  "src/test/design-renewal-common.test.tsx",
   "src/test/draw-client-contract.test.ts",
   "src/test/draw-history-ui.test.tsx",
   "src/test/draw-result-again-ui.test.tsx",

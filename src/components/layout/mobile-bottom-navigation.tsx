@@ -3,22 +3,19 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AppIcon } from "@/components/common/app-icon";
-import { mobileNavigation } from "@/lib/routes/navigation";
-
-function isCurrent(pathname: string, href: string) {
-  return href === "/" ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
-}
+import { currentNavigationHref, mobileNavigation } from "@/lib/routes/navigation";
 
 export function MobileBottomNavigation() {
-  const pathname = usePathname();
+  const pathname = usePathname() ?? "";
+  const currentHref = currentNavigationHref(pathname, mobileNavigation.map((item) => item.href));
 
   return (
     <nav aria-label="モバイルナビゲーション" className="mobile-navigation">
       {mobileNavigation.map((item) => {
-        const current = isCurrent(pathname, item.href);
+        const current = item.href === currentHref;
         return (
           <Link aria-current={current ? "page" : undefined} href={item.href} key={item.href}>
-            <AppIcon name={item.icon} size={21} />
+            <AppIcon name={item.icon} size={27} />
             <span>{item.label}</span>
           </Link>
         );

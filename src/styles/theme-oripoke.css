@@ -184,7 +184,9 @@ body {
   transform: scaleX(0);
   transition: transform .2s;
 }
-.site-header__nav > a:not(.button):hover::after { transform: scaleX(1); }
+.site-header__nav > a:not(.button):hover::after,
+.site-header__nav > a[aria-current="page"]:not(.button)::after { transform: scaleX(1); }
+.site-header__nav > a[aria-current="page"]:not(.button) { color: var(--teal-dd); }
 .site-header__nav > a[href="/register"] {
   border: 2px solid var(--teal);
   border-radius: 9px;
@@ -357,8 +359,7 @@ body {
 .catalog-section-heading { align-items: center; }
 .catalog-section-heading p,
 .section-heading p,
-.gacha-section-heading > p,
-.page-title__eyebrow { color: var(--teal-dd); letter-spacing: .12em; }
+.gacha-section-heading > p { color: var(--teal-dd); letter-spacing: .12em; }
 .catalog-section-heading h2,
 .gacha-section-heading h2 {
   background: linear-gradient(transparent 64%, rgba(255, 202, 55, .85) 64%, rgba(255, 202, 55, .85) 88%, transparent 88%);
@@ -421,10 +422,23 @@ body {
 .catalog-asset { background: linear-gradient(145deg, #e6f7f5, #bfe9e4); }
 .catalog-asset__fallback { background: radial-gradient(circle at 50% 45%, rgba(255, 255, 255, .6), transparent 48%), linear-gradient(145deg, #e6f7f5, #9fdcd5); color: var(--teal-dd); }
 
-/* ---------- ページ見出し（帯） ---------- */
+/* ---------- ページ見出し（文字と黄色の短い線。デザイン _共通.css の .ph） ---------- */
 .route-page:has(> .page-title:first-child) { padding-top: 0; }
 .page-title,
 .auth-page .page-title {
+  border: 0;
+  margin-bottom: 14px;
+  padding: 16px 0 10px;
+}
+.page-title .page-title__heading { color: var(--ink); font-size: 21px; font-weight: 900; letter-spacing: .02em; line-height: 1.35; }
+.page-title__bar { background: var(--yellow); border-radius: 3px; display: block; height: 5px; margin-top: 8px; width: 46px; }
+.page-title__description { color: var(--muted); font-size: .8rem; line-height: 1.8; margin-top: 10px; }
+
+/* ---------- ページ見出し（帯）：お知らせ一覧だけが使う ---------- */
+/* ヘッダーと帯の間にすき間を作らない */
+.route-page:has(.page-title--banner) { padding-top: 0; }
+.page-title--banner,
+.auth-page .page-title--banner {
   background:
     radial-gradient(700px 200px at 12% 0%, rgba(255, 255, 255, .25), transparent 60%),
     linear-gradient(135deg, var(--teal), var(--teal-dd));
@@ -435,9 +449,8 @@ body {
   max-width: none;
   padding: 26px calc(50vw - 50% + 0px) 28px;
 }
-.page-title__eyebrow { color: var(--gold-lt); }
-.page-title .page-title__heading { color: var(--white); font-size: 22px; font-weight: 900; line-height: 1.35; }
-.page-title__description { color: rgba(255, 255, 255, .88); font-size: .8rem; margin-top: 8px; }
+.page-title--banner .page-title__heading { color: var(--white); font-size: 22px; font-weight: 900; letter-spacing: normal; line-height: 1.35; }
+.page-title--banner .page-title__description { color: rgba(255, 255, 255, .88); font-size: .8rem; margin-top: 8px; }
 
 /* ---------- 状態表示・フォーム ---------- */
 .state-panel, .catalog-message, .auth-form, .verification-card, .contact-panel, .contact-receipt, .content-document {
@@ -541,8 +554,8 @@ body {
 .site-footer h2 { color: var(--yellow); font-size: 13px; font-weight: 900; letter-spacing: .04em; text-transform: none; }
 .site-footer__grid a { color: #d5e8e8; font-size: 12.5px; font-weight: 600; }
 .site-footer__bottom { border-top-color: #2e5658; color: #8fb0b0; font-size: 11.5px; font-weight: 600; letter-spacing: .02em; }
-.mobile-navigation { background: rgba(255, 255, 255, .98); border-top: 2px solid var(--teal); }
-.mobile-navigation a { color: var(--muted); }
+.mobile-navigation { background: rgba(255, 255, 255, .98); border-top: 1px solid var(--line); }
+.mobile-navigation a { color: var(--muted); font-size: 12.5px; font-weight: 700; gap: 5px; letter-spacing: 0; line-height: 1.2; white-space: nowrap; }
 .mobile-navigation a[aria-current="page"] { color: var(--teal-dd); font-weight: 800; }
 
 /* フォーカス枠を旧テーマの茶色からブランドのティールへ */
@@ -721,7 +734,7 @@ body {
 .gacha-card[data-price-tier="mid"] { border: 3px solid #7fd9d1; box-shadow: 0 8px 20px rgba(0, 190, 177, .24); }
 
 /* オリカの案内吹き出し（トップ右下） */
-.home-assist { align-items: flex-end; bottom: calc(66px + 14px + env(safe-area-inset-bottom)); display: none; gap: 8px; position: fixed; right: 16px; z-index: 45; }
+.home-assist { align-items: flex-end; bottom: calc(var(--mobile-navigation-height) + 14px + env(safe-area-inset-bottom)); display: none; gap: 8px; position: fixed; right: 16px; z-index: 45; }
 .home-assist__bubble {
   background: var(--white);
   border: 3px solid var(--teal);
@@ -1090,7 +1103,7 @@ body {
 .form-field input:focus { box-shadow: 0 0 0 3px rgba(0, 190, 177, .18); outline: 0; }
 
 /* ---------- ページ見出し帯：光条・ホログラム・ぼけ玉・波 ---------- */
-.page-title, .auth-page .page-title {
+.page-title--banner, .auth-page .page-title--banner {
   background:
     radial-gradient(900px 300px at 16% -10%, rgba(255, 255, 255, .26), transparent 60%),
     radial-gradient(700px 360px at 88% 110%, rgba(255, 202, 55, .28), transparent 62%),
@@ -1136,11 +1149,11 @@ body {
   position: absolute;
 }
 .page-title__content { position: relative; z-index: 3; }
-.page-title .page-title__heading {
+.page-title--banner .page-title__heading {
   letter-spacing: .03em;
   text-shadow: 0 2px 0 #0a6e6a, 0 3px 0 #08605d, 0 4px 1px rgba(0, 40, 38, .45), 0 0 26px rgba(255, 255, 255, .32);
 }
-.page-title__description { text-shadow: 0 2px 6px rgba(0, 50, 48, .4); }
+.page-title--banner .page-title__description { text-shadow: 0 2px 6px rgba(0, 50, 48, .4); }
 .page-title__wave { bottom: -1px; display: block; fill: var(--white); height: 22px; left: 0; pointer-events: none; position: absolute; width: 100%; z-index: 4; }
 
 /* ---------- トップ：メインビジュアルの多層演出 ---------- */
@@ -1454,7 +1467,7 @@ html[data-motion="ready"] .gacha-card[data-reveal="in"]:hover { transition-delay
   .home-section-heading__watermark { font-size: 40px; top: -20px; }
   .home-hero__wave { height: 46px; }
   .page-title__wave { height: 34px; }
-  .page-title .page-title__heading { text-shadow: 0 2px 0 #0a6e6a, 0 3px 0 #0a6e6a, 0 4px 0 #08605d, 0 5px 1px rgba(0, 40, 38, .45), 0 0 26px rgba(255, 255, 255, .32); }
+  .page-title--banner .page-title__heading { text-shadow: 0 2px 0 #0a6e6a, 0 3px 0 #0a6e6a, 0 4px 0 #08605d, 0 5px 1px rgba(0, 40, 38, .45), 0 0 26px rgba(255, 255, 255, .32); }
   .home-live__stat { font-size: 11.5px; padding: 13px 22px 13px 0; }
   .home-live__stat + .home-live__stat { padding-left: 22px; }
   .home-live__stat strong { font-size: 17px; }
@@ -1518,7 +1531,7 @@ html[data-motion="ready"] .gacha-card[data-reveal="in"]:hover { transition-delay
 }
 @media (min-width: 1181px) {
   .home-hero__character { --hero-side: 302px; }
-  .page-title .page-title__heading { font-size: 32px; }
+  .page-title--banner .page-title__heading { font-size: 32px; }
 }
 
 /* 狭い画面・動きを減らす設定では重い演出を止める */
@@ -1611,7 +1624,7 @@ html[data-motion="ready"] .gacha-card[data-reveal="in"]:hover { transition-delay
   .home-hero__character img { height: 150px; }
   .home-hero__character .home-hero__dog { height: 92px; }
   .home-hero__cta { font-size: 15px; padding: 13px 22px; }
-  .page-title .page-title__heading { font-size: 26px; }
+  .page-title--banner .page-title__heading { font-size: 26px; }
   .gacha-card__meta p:not(:first-child) strong { font-size: 21px; }
   .point-product-card__grant strong { font-size: 44px; }
   .site-footer { padding-block: 36px 26px; }
@@ -1620,7 +1633,11 @@ html[data-motion="ready"] .gacha-card[data-reveal="in"]:hover { transition-delay
   .site-header__main { height: 74px; }
   .wordmark__mark { height: 36px; }
   .wordmark__name, .wordmark strong { font-size: 1.6rem; }
-  .page-title, .auth-page .page-title { padding-block: 30px 32px; }
+  .page-title, .auth-page .page-title { margin-bottom: 18px; padding-block: 28px 14px; }
+  .page-title .page-title__heading { font-size: 30px; }
+  .page-title__bar { height: 6px; margin-top: 10px; width: 62px; }
+  .page-title--banner, .auth-page .page-title--banner { padding-block: 30px 32px; }
+  .page-title--banner .page-title__heading { font-size: 26px; }
 }
 @media (min-width: 781px) {
   .home-hero__lead { font-size: 16px; }
@@ -2035,7 +2052,7 @@ html[data-motion="ready"] .gacha-card[data-reveal="in"]:hover { transition-delay
 .prize-legend span { align-items: center; display: inline-flex; gap: 7px; }
 .prize-legend i { border-radius: 50%; flex: none; height: 9px; width: 9px; }
 .prize-rows__more { background: #fff; border: 1.5px solid #cfe3e1; border-radius: 10px; color: var(--teal-dd, #0b6b66); cursor: pointer; display: block; font-size: .88rem; font-weight: 800; margin-top: 14px; padding: 13px; width: 100%; }
-.prize-tray { bottom: calc(66px + env(safe-area-inset-bottom)); margin-top: 18px; position: sticky; z-index: 30; }
+.prize-tray { bottom: calc(var(--mobile-navigation-height) + env(safe-area-inset-bottom)); margin-top: 18px; position: sticky; z-index: 30; }
 .prize-tray__inner { align-items: center; background: var(--ink, #173a3c); border-radius: 14px; box-shadow: 0 10px 30px rgba(23, 58, 60, .28); color: #fff; display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 14px 18px; }
 .prize-tray__count, .prize-tray__amount { font-size: .8rem; font-weight: 800; margin: 0; }
 .prize-tray__count b { font-size: 1.2rem; font-variant-numeric: tabular-nums; }
@@ -2092,4 +2109,9 @@ html[data-motion="ready"] .gacha-card[data-reveal="in"]:hover { transition-delay
   .draw-next__actions { width: 100%; }
   .draw-next__again { order: -1; width: 100%; }
   .draw-next__sub { flex: 1; text-align: center; }
+}
+
+/* 下部のタブ（スマートフォン）にフッターの末尾が隠れないよう、タブの高さぶんを空ける */
+@media (max-width: 719px) {
+  .site-footer { padding-bottom: calc(var(--mobile-navigation-height) + 22px + env(safe-area-inset-bottom)); }
 }

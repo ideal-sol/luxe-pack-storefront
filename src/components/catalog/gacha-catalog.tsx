@@ -93,19 +93,19 @@ export function GachaCatalog({ initialCategory }: { readonly initialCategory?: s
   }
 
   if (state.status === "configuration-unavailable") {
-    return <CatalogMessage description="この環境では公開Catalog接続が設定されていません。" eyebrow="CONFIGURATION" title="ガチャ一覧を表示できません" />;
+    return <CatalogMessage description="この環境では公開Catalog接続が設定されていません。" eyebrow="CONFIGURATION" title="オリパ一覧を表示できません" />;
   }
 
   return (
     <div className="catalog-browser">
-      <nav aria-label="ガチャカテゴリー絞り込み" className="catalog-tabs">
+      <nav aria-label="オリパカテゴリー絞り込み" className="catalog-tabs">
         <button aria-pressed={category === ""} disabled={loadingMore} onClick={() => selectCategory("")} type="button">すべて</button>
         {categories.map((item) => <button aria-pressed={category === item.slug} disabled={loadingMore} key={item.id} onClick={() => selectCategory(item.slug)} type="button">{item.name}</button>)}
       </nav>
       {categoriesFailed && <p className="catalog-browser__filter-note">カテゴリー選択肢を表示できませんでした。</p>}
-      {state.status === "loading" && <CatalogLoading label="ガチャを読み込み中" />}
-      {state.status === "error" && <CatalogMessage action={retry} description={state.problem.message} eyebrow="ERROR" title="ガチャを取得できませんでした" tone="error" />}
-      {state.status === "ready" && state.collection.data.length === 0 && <CatalogMessage description="選択した条件で表示できるガチャはありません。" eyebrow="EMPTY" title="ガチャがありません" />}
+      {state.status === "loading" && <CatalogLoading label="オリパを読み込み中" />}
+      {state.status === "error" && <CatalogMessage action={retry} description={state.problem.message} eyebrow="ERROR" title="オリパを取得できませんでした" tone="error" />}
+      {state.status === "ready" && state.collection.data.length === 0 && <CatalogMessage description="選択した条件で表示できるオリパはありません。" eyebrow="EMPTY" title="オリパがありません" />}
       {state.status === "ready" && state.collection.data.length > 0 && (
         <>
           <p className="catalog-browser__count">{state.collection.data.length} PACKS</p>

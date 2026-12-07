@@ -166,7 +166,7 @@ describe("prize inventory UI", () => {
   });
 
   it.each(["login", "standard"])("completes a %s Gacha prize exchange without SMS or shipping reads after selection clears", async (origin) => {
-    const stored = prize({ id: base.id, name: `${origin}ガチャの通常景品`, shipping_only: false });
+    const stored = prize({ id: base.id, name: `${origin}オリパの通常景品`, shipping_only: false });
     const converted: UserPrize = {
       ...stored,
       status: "converted",

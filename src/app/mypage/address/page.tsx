@@ -7,7 +7,7 @@ import { PrizeClientProvider } from "@/components/prizes/prize-client-provider";
 export default function ShippingAddressPage() {
   return (
     <PageContainer className="route-page mypage-page shipping-address-page" size="narrow">
-      <PageTitle description="景品をお届けする住所の登録・編集・削除ができます。" eyebrow="MY PAGE / ADDRESS" title="お届け先登録" />
+      <PageTitle description="景品をお届けする住所の登録・編集・削除ができます。" title="お届け先登録" />
       <Link className="shipping-address-page__back" href="/mypage">← マイページへ戻る</Link>
       <PrizeClientProvider>
         <ShippingAddressManager />

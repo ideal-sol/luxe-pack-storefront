@@ -59,7 +59,7 @@ describe("HomeHero", () => {
   it("renders one page heading, catalog and guide actions, and decorative characters", () => {
     const view = render(<HomeHero />);
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("最高の一枚を、あなたに！");
-    expect(screen.getByRole("link", { name: "ガチャ一覧を見る" })).toHaveAttribute("href", "/gachas");
+    expect(screen.getByRole("link", { name: "オリパ一覧を見る" })).toHaveAttribute("href", "/gachas");
     expect(screen.getByRole("link", { name: "はじめての方へ" })).toHaveAttribute("href", "/beginners");
     view.container.querySelectorAll("img").forEach((image) => expect(image).toHaveAttribute("alt", ""));
   });
@@ -235,9 +235,9 @@ describe("オリポケ 作り込み (2026-09-30)", () => {
   });
 
   it("keeps a single h1 when the page title band sits above a page with its own heading", () => {
-    render(<><PageTitle headingAs="p" title="ガチャ詳細" /><h1>企画名</h1></>);
+    render(<><PageTitle headingAs="p" title="オリパ詳細" /><h1>企画名</h1></>);
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-    expect(screen.getByText("ガチャ詳細")).toHaveClass("page-title__heading");
+    expect(screen.getByText("オリパ詳細")).toHaveClass("page-title__heading");
   });
 
   it("serves the delivered icon set only for the オリポケ site name", () => {

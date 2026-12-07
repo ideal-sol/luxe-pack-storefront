@@ -13,7 +13,7 @@ export default async function VerifyEmailErrorPage({ searchParams }: VerifyEmail
 
   return (
     <PageContainer className="route-page auth-page" size="narrow">
-      <PageTitle eyebrow="EMAIL VERIFICATION" title="メール認証に失敗しました" />
+      <PageTitle title="メール認証に失敗しました" />
       <EmailVerificationError {...(typeof code === "string" ? { code } : {})} />
     </PageContainer>
   );

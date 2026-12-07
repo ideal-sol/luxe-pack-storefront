@@ -135,8 +135,8 @@ describe("my page top", () => {
     }
     expect(screen.getByRole("link", { name: /コイン履歴/ })).toHaveAttribute("href", "/mypage/points");
     expect(screen.getByRole("link", { name: /購入履歴/ })).toHaveAttribute("href", "/mypage/purchases");
-    expect(screen.getByRole("link", { name: /ガチャ履歴/ })).toHaveAttribute("href", "/mypage/draws");
-    expect(screen.getByRole("link", { name: /獲得アイテム/ })).toHaveAttribute("href", "/mypage/prizes");
+    expect(screen.getByRole("link", { name: /オリパ履歴/ })).toHaveAttribute("href", "/mypage/draws");
+    expect(screen.getByRole("link", { name: /獲得景品/ })).toHaveAttribute("href", "/mypage/prizes");
     expect(screen.getByRole("link", { name: /お届け先登録/ })).toHaveAttribute("href", "/mypage/address");
     expect(screen.getByRole("link", { name: /SMS認証/ })).toHaveAttribute("href", smsVerificationRoute);
     expect(screen.getByRole("link", { name: /メールアドレス変更/ })).toHaveAttribute("href", "/mypage/email");

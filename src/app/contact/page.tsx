@@ -12,7 +12,6 @@ export default function ContactPage() {
     <PageContainer className="route-page contact-page" size="narrow">
       <PageTitle
         description="商品やサービスについてのお問い合わせを受け付けています。"
-        eyebrow="CONTACT"
         title="お問い合わせ"
       />
       {/* B-2: マイページ等から開いたときに、トップへ戻れるようにする */}

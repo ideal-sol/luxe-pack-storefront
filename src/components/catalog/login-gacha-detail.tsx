@@ -56,10 +56,10 @@ function AuthenticatedDetail({ gachaId }: { readonly gachaId: string }) {
     });
     return () => { active = false; };
   }, [client, gachaId, requestKey, router]);
-  if (!client) return <CatalogMessage description="現在、ガチャ詳細を表示できません" eyebrow="ERROR" title="ガチャ詳細を表示できません" tone="error" />;
-  if (state.status === "error") return <CatalogMessage action={() => { setState({ status: "loading" }); setRequestKey((key) => key + 1); }} description={state.problem.message} eyebrow="ERROR" title="ガチャ詳細を取得できませんでした" tone="error" />;
-  if (state.status === "not-found") return <CatalogMessage description="指定されたガチャは公開されていないか、見つかりません。" eyebrow="NOT FOUND" title="ガチャが見つかりません" />;
-  if (state.status !== "ready") return <CatalogLoading label="ガチャ詳細を読み込み中" />;
+  if (!client) return <CatalogMessage description="現在、オリパ詳細を表示できません" eyebrow="ERROR" title="オリパ詳細を表示できません" tone="error" />;
+  if (state.status === "error") return <CatalogMessage action={() => { setState({ status: "loading" }); setRequestKey((key) => key + 1); }} description={state.problem.message} eyebrow="ERROR" title="オリパ詳細を取得できませんでした" tone="error" />;
+  if (state.status === "not-found") return <CatalogMessage description="指定されたオリパは公開されていないか、見つかりません。" eyebrow="NOT FOUND" title="オリパが見つかりません" />;
+  if (state.status !== "ready") return <CatalogLoading label="オリパ詳細を読み込み中" />;
   const detail = state.detail;
   const signup = detail.gacha_type === "signup_once";
   const thumbnail = detail.thumbnail?.media_type === "image" ? detail.thumbnail : null;
@@ -81,7 +81,7 @@ function AuthenticatedDetail({ gachaId }: { readonly gachaId: string }) {
         <div className="prize-rank__grid">{detail.prizes.filter((prize) => prize.rank_id === rank.id).map((prize) => <div aria-label={prize.name} className="prize-rank__prize" key={prize.id}><CatalogAsset alt={prize.asset?.alt_text ?? prize.name} fallbackLabel="PRIZE IMAGE" src={prize.asset?.media_type === "image" ? prize.asset.path : null} /></div>)}</div>
       </section>)}
     </section>
-    {detail.description && <section aria-labelledby="gacha-description" className="gacha-description"><header className="gacha-section-heading"><p>ABOUT THIS GACHA</p><h2 id="gacha-description">ガチャ説明</h2></header><p>{detail.description}</p></section>}
+    {detail.description && <section aria-labelledby="gacha-description" className="gacha-description"><header className="gacha-section-heading"><p>ABOUT THIS GACHA</p><h2 id="gacha-description">オリパ説明</h2></header><p>{detail.description}</p></section>}
     <LoginGachaDrawPanel detail={detail} />
   </article>;
 }

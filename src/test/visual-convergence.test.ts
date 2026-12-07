@@ -23,8 +23,8 @@ describe("visual and responsive convergence", () => {
   it("keeps keyboard focus, touch targets, and mobile tray stacking explicit", () => {
     expect(css).toContain("--focus-ring: 3px solid");
     expect(css).toMatch(/button:focus-visible,[^{]+\{ outline: var\(--focus-ring\)/);
-    expect(css).toMatch(/\.gacha-draw-tray \{[^}]*bottom: calc\(66px \+ env\(safe-area-inset-bottom\)\)/);
-    expect(css).toMatch(/\.inventory-action-tray \{[^}]*bottom: calc\(66px \+ env\(safe-area-inset-bottom\)\)/);
+    expect(css).toMatch(/\.gacha-draw-tray \{[^}]*bottom: calc\(var\(--mobile-navigation-height\) \+ env\(safe-area-inset-bottom\)\)/);
+    expect(css).toMatch(/\.inventory-action-tray \{[^}]*bottom: calc\(var\(--mobile-navigation-height\) \+ env\(safe-area-inset-bottom\)\)/);
   });
 
   it("contains canonical Rank lineup and snapshot media while clearing the fixed Draw tray from the Footer", () => {
@@ -40,7 +40,7 @@ describe("visual and responsive convergence", () => {
     expect(css).toMatch(/\.draw-presentation > \.button\.draw-presentation__skip \{[^}]*position: absolute/);
     expect(css).toMatch(/\.draw-presentation > \.button\.draw-presentation__sound \{[^}]*position: absolute/);
     expect(css).toMatch(/\.draw-snapshot-card__image \{[^}]*aspect-ratio: 16 \/ 9[^}]*overflow: hidden/);
-    expect(css).toMatch(/body:has\(\.gacha-draw-tray\) \.site-footer \{[^}]*padding-bottom: calc\(370px \+ env\(safe-area-inset-bottom\)\)/);
+    expect(css).toMatch(/body:has\(\.gacha-draw-tray\) \.site-footer \{[^}]*padding-bottom: calc\(380px \+ env\(safe-area-inset-bottom\)\)/);
     expect(css).toMatch(/@media \(min-width: 720px\)[\s\S]*body:has\(\.gacha-draw-tray\) \.site-footer \{[^}]*padding-bottom: 194px/);
   });
 

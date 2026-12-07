@@ -272,11 +272,11 @@ function NextSteps({ drawAgain }: { readonly drawAgain: DrawAgainState }) {
           <p>過去に獲得した景品も、あわせてお手続きいただけます。</p>
         </div>
         <div className="draw-next__actions">
-          <Link className="draw-next__sub" href="/mypage/prizes">獲得アイテムを見る</Link>
+          <Link className="draw-next__sub" href="/mypage/prizes">獲得景品を見る</Link>
           <Link className="draw-next__sub" href="/">トップに戻る</Link>
           {drawAgain.status === "available" ? (
             <button aria-expanded={open} className="draw-next__again" onClick={() => setOpen(true)} type="button">
-              このガチャをもう一度引く
+              このオリパをもう一度引く
               <small>1回 {number.format(drawAgain.detail.price_points)}コイン{wallet !== null ? ` ／ 所持 ${number.format(wallet)}コイン` : ""}</small>
             </button>
           ) : drawAgain.status === "loading" ? null : (
@@ -357,7 +357,7 @@ function DrawResultContent({ result }: { readonly result: DrawResponse }) {
         <>
           <DrawAgain state={drawAgain} />
           <nav aria-label="抽選結果の次の操作" className="draw-result__actions">
-            <Link className="button button--dark" href="/mypage/prizes">獲得アイテムを確認</Link>
+            <Link className="button button--dark" href="/mypage/prizes">獲得景品を確認</Link>
             <Link className="button button--ghost" href="/">トップに戻る</Link>
           </nav>
         </>

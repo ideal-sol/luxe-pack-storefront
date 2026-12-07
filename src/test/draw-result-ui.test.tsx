@@ -119,7 +119,7 @@ describe("Draw Result recovery UI", () => {
     renderResult(drawClient({ createDraw, getDrawRequest }));
     expect(await screen.findByRole("heading", { level: 1, name: "抽選結果" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "トップに戻る" })).toHaveAttribute("href", "/");
-    expect(screen.queryByRole("link", { name: "ガチャ一覧へ" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "オリパ一覧へ" })).not.toBeInTheDocument();
     expect(screen.getByText(`${result.executed_count.toLocaleString()}回`)).toBeInTheDocument();
     expect(screen.getByText(`${result.point_cost_total.toLocaleString()} コイン`)).toBeInTheDocument();
     expect(screen.getByText(result.prize_counts[0]!.prize.name)).toBeInTheDocument();
@@ -251,7 +251,7 @@ describe("Draw Result recovery UI", () => {
     renderResult(drawClient({ getDrawRequest: vi.fn().mockRejectedValue(errorProblem) }));
     expect(await screen.findByText("抽選結果を取得できませんでした")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "トップに戻る" })).toHaveAttribute("href", "/");
-    expect(screen.queryByRole("link", { name: "ガチャ一覧へ" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "オリパ一覧へ" })).not.toBeInTheDocument();
     expect(screen.queryByText("backend title")).not.toBeInTheDocument();
   });
 
@@ -352,7 +352,7 @@ describe("canonical Draw presentation and full results", () => {
     if (event === "skip") fireEvent.click(screen.getByRole("button", { name: "スキップ" }));
     else fireEvent[event](video);
     expectFullResults(data);
-    expect(screen.getByRole("link", { name: "獲得アイテムを確認" })).toHaveAttribute("href", "/mypage/prizes");
+    expect(screen.getByRole("link", { name: "獲得景品を確認" })).toHaveAttribute("href", "/mypage/prizes");
     expect(client.createDraw).not.toHaveBeenCalled();
     expect(client.getDrawRequest).toHaveBeenCalledTimes(1);
   });
@@ -553,7 +553,7 @@ describe("CloudFront Draw presentation", () => {
       expect(card.querySelector(".prize-tier")).toBeNull();
     });
     expect(screen.getByText("消費コイン").nextElementSibling).toHaveTextContent(data.point_cost_total.toLocaleString("ja-JP"));
-    expect(screen.getByRole("link", { name: "獲得アイテムを確認" })).toHaveAttribute("href", "/mypage/prizes");
+    expect(screen.getByRole("link", { name: "獲得景品を確認" })).toHaveAttribute("href", "/mypage/prizes");
     view.unmount();
     renderResult(client);
     fireEvent.ended(await screen.findByLabelText("代表演出動画"));

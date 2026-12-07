@@ -70,7 +70,6 @@ export function AccountSecurityLinkRouter({
     <PageContainer className="route-page auth-page account-security-page" size="narrow">
       <PageTitle
         description={emailChange ? "確認リンクを処理しています。" : "新しいパスワードを入力してください。"}
-        eyebrow={emailChange ? "EMAIL CHANGE" : "PASSWORD RESET"}
         title={emailChange ? "メールアドレス変更" : "パスワード再設定"}
       />
       {content}
