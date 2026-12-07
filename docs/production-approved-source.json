@@ -14,7 +14,7 @@
   "testkit_sha256": "7895a24856e700404d2b8710b69537a1259836110081017e9c43402886bc6df7",
   "public_openapi_sha256": "99e9bea0900edd062cea1a1017274002357ca73dfddc104f419585bb49817cc6",
   "platform_runtime_source_sha": "45539dd8e1f156d04a81560acdcc4d3d3fc9edb9",
-  "platform_authority_merge_sha": null,
+  "platform_authority_merge_sha": "12bc8a4ebd62b7ffc090218f730409cd16c9d0a1",
   "public_openapi_version": "2.0.0-alpha.53",
   "contract_archive_sha256": "82b8908259b5acf61f81a768a40f9cfd32b858cb46c80a40e3dbef6f21d03657"
 }

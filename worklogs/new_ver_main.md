@@ -2,7 +2,7 @@
 
 R3 / Strict Change / Application Runtime Activation deferred. Workflow base #280, runtime #278 at d7ce50dd624b0356f98534f1cee95a8301bdd847. The accepted card-brand assets and approved public build inputs carry forward. OLD Test reached Technical PASS with Platform #762. The receipt records real LINE browser acceptance as pending.
 
-Bind the published REL-059 archive from ledger #763, Client/Testkit alpha.59 and Public alpha.53. The local preparation has a null Platform Authority merge binding. After Human review of Platform Authority #765, reconcile its protected squash and reviewed tree, enter the verified SHA in the manifest, validator and independent test, then validate the final Site head through the protected PR path. Issuance uses the existing ARM64 workflow after approval.
+The manifest, validator and independent test bind Platform Authority #765 at 12bc8a4ebd62b7ffc090218f730409cd16c9d0a1. The protected squash has the Human-reviewed tree a505493aa4737668050db6d1d54ba0557eea3120. The Runtime Source is independently fixed to Platform #762. Ledger #763 publishes immutable artifact 15827601978 with Client/Testkit alpha.59 and Public alpha.53. Issue #281 tracks this Draft through Human review. The existing ARM64 workflow requires separate Site issuance approval.
 
 ## LINE-SUBJECT-RECOVERY-20261204 — LINE ID補完ボタンのSource準備
 
