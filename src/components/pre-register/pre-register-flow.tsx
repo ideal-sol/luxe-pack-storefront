@@ -37,7 +37,7 @@ export function PreRegisterFlow({ initialPendingUserId = null }: { readonly init
   if (pendingUserId) {
     return (
       <>
-        <PageTitle description="あと2つだけ、お手続きが残っています。" eyebrow="STEP 1 / MAIL" title="メールの認証" />
+        <PageTitle description="あと2つだけ、お手続きが残っています。" title="メールの認証" variant="banner" />
         <EmailVerificationNotice
           description="ご登録のメールアドレスに確認のメールをお送りしました。本文のボタンから認証を完了すると、続けて電話番号の認証（SMS）に進みます。"
           redirectPath={preRegisterEmailRedirectPath}
@@ -59,13 +59,13 @@ export function PreRegisterFlow({ initialPendingUserId = null }: { readonly init
   </section>;
   if (!campaign) return <LoadingState />;
   if (campaign.status !== "accepting") return <section className="verification-card">
-    <PageTitle title={campaign.status === "closed" ? "事前登録の受付は終了しました" : "事前登録はまだ始まっていません"} />
+    <PageTitle title={campaign.status === "closed" ? "事前登録の受付は終了しました" : "事前登録はまだ始まっていません"} variant="banner" />
     {campaign.status === "closed" && <Link className="button button--dark" href="/register">通常の新規登録へ</Link>}
   </section>;
 
   return (
     <>
-      <PageTitle description="オープンを待たずに、いまご登録いただけます。" eyebrow="PRE-REGISTRATION" title="事前登録 受付中" />
+      <PageTitle description="オープンを待たずに、いまご登録いただけます。" title="事前登録 受付中" variant="banner" />
       <section className="pre-lead">
         <Image alt="" aria-hidden="true" height={200} src={brandAssetUrl("sd_pokezou_makasero.webp")} unoptimized width={133} />
         <span className="pre-open">{preRegisterOpenDateLabel}グランドオープン</span>

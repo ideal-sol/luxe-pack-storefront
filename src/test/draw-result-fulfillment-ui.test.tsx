@@ -201,7 +201,7 @@ describe("抽選結果で、今回の獲得景品をそのまま交換・発送�
     expect(bar).toHaveTextContent("0 点を選択中");
   });
 
-  it("交換した景品は一覧から消え、このあとの欄に「ガチャに戻る」と次の操作を出す", async () => {
+  it("交換した景品は一覧から消え、このあとの欄に「オリパに戻る」と次の操作を出す", async () => {
     const converted = (item: UserPrize): UserPrize => ({ ...item, status: "converted", allowed_actions: { point_exchange: { allowed: false, unavailable_reason: "status_not_actionable" }, selection: { allowed: false, unavailable_reason: "status_not_actionable" }, shipping: { allowed: false, unavailable_reason: "status_not_actionable" } } });
     const a = prize(0, 100);
     const b = prize(1, 200);
@@ -213,9 +213,9 @@ describe("抽選結果で、今回の獲得景品をそのまま交換・発送�
     });
     renderResult(drawWith(2), client);
     const list = await fulfillmentRegion();
-    expect(within(list).getByRole("link", { name: "ガチャに戻る" })).toHaveAttribute("href", "/gachas");
+    expect(within(list).getByRole("link", { name: "オリパに戻る" })).toHaveAttribute("href", "/gachas");
     const next = screen.getByRole("region", { name: "このあと" });
-    expect(within(next).getByRole("link", { name: "獲得アイテムを見る" })).toHaveAttribute("href", "/mypage/prizes");
+    expect(within(next).getByRole("link", { name: "獲得景品を見る" })).toHaveAttribute("href", "/mypage/prizes");
     expect(within(next).getByRole("link", { name: "トップに戻る" })).toHaveAttribute("href", "/");
 
     fireEvent.click(within(list).getByRole("checkbox", { name: "景品1を選択" }));
@@ -276,7 +276,7 @@ describe("抽選結果で、今回の獲得景品をそのまま交換・発送�
     expect(within(list).getAllByRole("checkbox").find((box) => !(box as HTMLInputElement).checked)).toBeDisabled();
   });
 
-  it("獲得アイテムの画面（/mypage/prizes）と部品は変えない", () => {
+  it("獲得景品の画面（/mypage/prizes）と部品は変えない", () => {
     expect(readFileSync("src/app/mypage/prizes/page.tsx", "utf8")).not.toContain("draw-result-fulfillment");
     expect(readFileSync("src/components/prizes/prize-inventory.tsx", "utf8")).not.toContain("draw-result-fulfillment");
   });

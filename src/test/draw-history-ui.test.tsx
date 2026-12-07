@@ -65,7 +65,7 @@ describe("SITE-028 current-user Gacha history", () => {
     renderHistory(drawClient({
       listDrawHistory: vi.fn().mockResolvedValue({ data: PUBLIC_DRAW_HISTORY_FIXTURES.empty, metadata }),
     }));
-    expect(await screen.findByText("ガチャ履歴はありません")).toBeInTheDocument();
+    expect(await screen.findByText("オリパ履歴はありません")).toBeInTheDocument();
     expect(screen.queryByRole("list")).not.toBeInTheDocument();
   });
 
@@ -102,16 +102,16 @@ describe("SITE-028 current-user Gacha history", () => {
   it("distinguishes Session loading, History loading, and read errors", async () => {
     const pendingSession = new Promise<never>(() => undefined);
     const sessionLoading = renderHistory(drawClient(), authClient({ getCurrentSession: vi.fn(() => pendingSession) }));
-    expect(screen.getByRole("status")).toHaveTextContent("ガチャ履歴を読み込み中");
+    expect(screen.getByRole("status")).toHaveTextContent("オリパ履歴を読み込み中");
     sessionLoading.unmount();
 
     const pendingHistory = new Promise<never>(() => undefined);
     const historyLoading = renderHistory(drawClient({ listDrawHistory: vi.fn(() => pendingHistory) }));
-    expect(await screen.findByRole("status")).toHaveTextContent("ガチャ履歴を読み込み中");
+    expect(await screen.findByRole("status")).toHaveTextContent("オリパ履歴を読み込み中");
     historyLoading.unmount();
 
     renderHistory(drawClient({ listDrawHistory: vi.fn().mockRejectedValue(new Error("fixture read failure")) }));
-    expect(await screen.findByText("ガチャ履歴を取得できませんでした")).toBeInTheDocument();
+    expect(await screen.findByText("オリパ履歴を取得できませんでした")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "再読み込み" })).toBeInTheDocument();
   });
 
@@ -137,15 +137,15 @@ describe("SITE-028 current-user Gacha history", () => {
   it("contains a Session error without issuing a Draw read or mutation", async () => {
     const client = drawClient();
     renderHistory(client, authClient({ getCurrentSession: vi.fn().mockRejectedValue(new Error("fixture session failure")) }));
-    expect(await screen.findByText("現在、ガチャ履歴を表示できません、時間をおいて再度お試しください")).toBeInTheDocument();
+    expect(await screen.findByText("現在、オリパ履歴を表示できません、時間をおいて再度お試しください")).toBeInTheDocument();
     expect(client.listDrawHistory).not.toHaveBeenCalled();
     expect(client.createDraw).not.toHaveBeenCalled();
   });
 
   it("uses the approved connection copy without technical labels", async () => {
     renderHistory(drawClient(), null as unknown as AuthClientAdapter);
-    expect(await screen.findByText("ガチャ履歴を確認できませんでした、時間をおいて再度お試しください")).toBeInTheDocument();
-    expect(document.body).not.toHaveTextContent(/CONFIGURATION|ガチャ履歴への接続/);
+    expect(await screen.findByText("オリパ履歴を確認できませんでした、時間をおいて再度お試しください")).toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent(/CONFIGURATION|オリパ履歴への接続/);
   });
 
   it.each([

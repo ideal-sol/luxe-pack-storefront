@@ -8,9 +8,9 @@ describe("会員登録の右ペイン", () => {
   it("ご登録でもらえるものと、18歳以上の方に限る旨を表示する", () => {
     render(<RegisterAside />);
     const benefit = screen.getByRole("region", { name: "ご登録でもらえるもの" });
-    expect(within(benefit).getByText("新規登録限定ガチャ")).toBeInTheDocument();
+    expect(within(benefit).getByText("新規登録限定オリパ")).toBeInTheDocument();
     expect(within(benefit).getByText("1回無料")).toBeInTheDocument();
-    expect(within(benefit).getByText("ログインボーナスガチャ")).toBeInTheDocument();
+    expect(within(benefit).getByText("ログインボーナスのオリパ")).toBeInTheDocument();
     expect(within(benefit).getByText("毎日1回無料")).toBeInTheDocument();
     expect(benefit).toHaveTextContent("ご登録は無料です。コインを購入しない限り費用はかかりません。");
     expect(benefit.querySelector("img")).toHaveAttribute("src", brandAssetUrl("sd_orika_egao.webp"));

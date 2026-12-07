@@ -70,7 +70,7 @@ describe("抽選結果の「もう一回挑戦しますか？」", () => {
     expect(screen.getByRole("link", { name: "ほかのオリパを探す" })).toHaveAttribute("href", "/gachas");
   });
 
-  it("販売停止中や公開カタログにない（ログインガチャ等）ときはガチャ一覧への導線にする", async () => {
+  it("販売停止中や公開カタログにない（ログインオリパ等）ときはオリパ一覧への導線にする", async () => {
     renderWith(catalog(10, "paused"));
     expect(await screen.findByRole("link", { name: "ほかのオリパを探す" })).toBeInTheDocument();
     cleanup();

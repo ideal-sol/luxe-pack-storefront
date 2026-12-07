@@ -44,7 +44,7 @@ function client(session: AuthSession, pending = false): AuthClientAdapter {
 function renderMemberPlaceholder(authClient: AuthClientAdapter | null) {
   return render(
     <SessionProvider client={authClient}>
-      <PlaceholderPage description="Contract接続後に表示します。" eyebrow="MY PAGE" loginRequired title="会員履歴" />
+      <PlaceholderPage description="Contract接続後に表示します。" loginRequired title="会員履歴" />
     </SessionProvider>,
   );
 }

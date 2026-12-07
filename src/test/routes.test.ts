@@ -1,4 +1,6 @@
 import {
+  currentNavigationHref,
+  headerNavigation,
   mobileNavigation,
   paymentHistoryDetailRoute,
   pointPurchaseCardRegistrationReturnRoute,
@@ -23,7 +25,27 @@ describe("navigation definitions", () => {
 
   it("uses Coin terminology without renaming the canonical Point routes", () => {
     expect(primaryNavigation.find((item) => item.href === "/points")?.label).toBe("コイン");
-    expect(mobileNavigation.find((item) => item.href === "/points")?.label).toBe("コイン");
+    expect(headerNavigation.find((item) => item.href === "/points")?.label).toBe("コインを購入する");
+  });
+
+  it("puts the five design-renewal tabs in the mobile navigation, without Coin", () => {
+    expect(mobileNavigation.map((item) => [item.label, item.href])).toEqual([
+      ["ホーム", "/"], ["オリパ", "/gachas"], ["獲得景品", "/mypage/prizes"], ["お知らせ", "/notices"], ["マイページ", "/mypage"],
+    ]);
+  });
+
+  it("shows 獲得景品 and マイページ in the header only for members", () => {
+    expect(headerNavigation.filter((item) => item.requiresAuth).map((item) => item.href)).toEqual(["/mypage/prizes", "/mypage"]);
+  });
+
+  it("marks only the longest matching item as current", () => {
+    const hrefs = mobileNavigation.map((item) => item.href);
+    expect(currentNavigationHref("/", hrefs)).toBe("/");
+    expect(currentNavigationHref("/gachas/sample", hrefs)).toBe("/gachas");
+    expect(currentNavigationHref("/mypage/prizes", hrefs)).toBe("/mypage/prizes");
+    expect(currentNavigationHref("/mypage/prizes/shipping", hrefs)).toBe("/mypage/prizes");
+    expect(currentNavigationHref("/mypage/address", hrefs)).toBe("/mypage");
+    expect(currentNavigationHref("/points", hrefs)).toBeUndefined();
   });
 
   it("encodes the public Point Product identifier as one purchase-detail path segment", () => {

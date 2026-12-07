@@ -1,9 +1,13 @@
 interface PageTitleProps {
   readonly description?: string;
-  readonly eyebrow?: string;
-  /** 本文側に別の h1 がある画面（ガチャ詳細・抽選結果）では "p" にして見出しを重複させない */
+  /** 本文側に別の h1 がある画面では "p" にして見出しを重複させない */
   readonly headingAs?: "h1" | "p";
   readonly title: string;
+  /**
+   * "plain"（既定）は文字の見出しと黄色の短い線。
+   * "banner" は緑の帯で、お知らせ一覧だけが使う（デザイン 11_お知らせ）。
+   */
+  readonly variant?: "plain" | "banner";
 }
 
 /** 見出し帯のぼけ玉（位置・大きさ・周期はデザインの _作り込み.js と同じ規則で固定値にしている）。 */
@@ -14,10 +18,19 @@ const titleBokeh = Array.from({ length: 10 }, (_, index) => ({
   size: 5 + ((index * 7) % 16),
 }));
 
-export function PageTitle({ description, eyebrow, headingAs = "h1", title }: PageTitleProps) {
+export function PageTitle({ description, headingAs = "h1", title, variant = "plain" }: PageTitleProps) {
   const Heading = headingAs;
+  if (variant === "plain") {
+    return (
+      <header className="page-title">
+        <Heading className="page-title__heading">{title}</Heading>
+        <span aria-hidden="true" className="page-title__bar" />
+        {description ? <p className="page-title__description">{description}</p> : null}
+      </header>
+    );
+  }
   return (
-    <header className="page-title">
+    <header className="page-title page-title--banner">
       <div aria-hidden="true" className="page-title__layer page-title__dots" />
       <div aria-hidden="true" className="page-title__layer page-title__rays" />
       <div aria-hidden="true" className="page-title__layer page-title__holo"><i /><i /></div>
@@ -30,7 +43,6 @@ export function PageTitle({ description, eyebrow, headingAs = "h1", title }: Pag
         ))}
       </div>
       <div className="page-title__content">
-        {eyebrow ? <p className="page-title__eyebrow">{eyebrow}</p> : null}
         <Heading className="page-title__heading">{title}</Heading>
         {description ? <p className="page-title__description">{description}</p> : null}
       </div>

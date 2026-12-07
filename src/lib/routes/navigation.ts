@@ -3,6 +3,7 @@ export type NavigationIcon =
   | "pack"
   | "points"
   | "notice"
+  | "prize"
   | "account";
 
 export interface NavigationItem {
@@ -12,23 +13,47 @@ export interface NavigationItem {
 }
 
 export const primaryNavigation = [
-  { href: "/gachas", icon: "pack", label: "パック" },
+  { href: "/gachas", icon: "pack", label: "オリパ" },
   { href: "/points", icon: "points", label: "コイン" },
   { href: "/notices", icon: "notice", label: "お知らせ" },
 ] as const satisfies readonly NavigationItem[];
 
-/** PCヘッダーのメニュー（デザインのヘッダーに対応。購入の表記はサイト全体のコインに合わせる）。 */
+/** 獲得景品の一覧。下部のタブと PC ヘッダーから直接開く。 */
+export const prizeInventoryRoute = "/mypage/prizes";
+
+/**
+ * PCヘッダーのメニュー（デザイン最終版 2026-11-13）。
+ * requiresAuth の項目はログイン中だけ出す。
+ */
 export const headerNavigation = [
-  { href: "/gachas", label: "ガチャ一覧" },
-  { href: "/points", label: "コイン購入" },
-  { href: "/notices", label: "お知らせ" },
+  { href: "/gachas", label: "オリパ", requiresAuth: false },
+  { href: "/points", label: "コインを購入する", requiresAuth: false },
+  { href: prizeInventoryRoute, label: "獲得景品", requiresAuth: true },
+  { href: "/notices", label: "お知らせ", requiresAuth: false },
+  { href: "/mypage", label: "マイページ", requiresAuth: true },
 ] as const;
 
+/** 下部のタブ（スマートフォン）。コインはヘッダーの残高から開くため、ここには置かない。 */
 export const mobileNavigation = [
   { href: "/", icon: "home", label: "ホーム" },
-  ...primaryNavigation,
+  { href: "/gachas", icon: "pack", label: "オリパ" },
+  { href: prizeInventoryRoute, icon: "prize", label: "獲得景品" },
+  { href: "/notices", icon: "notice", label: "お知らせ" },
   { href: "/mypage", icon: "account", label: "マイページ" },
 ] as const satisfies readonly NavigationItem[];
+
+/**
+ * メニューの中で、いまのページに当たる項目を1つだけ返す。
+ * /mypage と /mypage/prizes のように入れ子になる項目があるため、いちばん長く一致したものを選ぶ。
+ */
+export function currentNavigationHref(pathname: string, hrefs: readonly string[]): string | undefined {
+  let current: string | undefined;
+  for (const href of hrefs) {
+    const matches = href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
+    if (matches && (current === undefined || href.length > current.length)) current = href;
+  }
+  return current;
+}
 
 export const smsVerificationRoute = "/mypage/sms-verification";
 /** 退会（アカウントの削除）。退会機能 仕様書 v1.4。SMS 認証の有無にかかわらず開ける。 */
@@ -50,8 +75,8 @@ export const accountNavigation = [
   { href: "/mypage", label: "マイページ" },
   { href: "/mypage/purchases", label: "購入履歴" },
   { href: "/mypage/points", label: "コイン履歴" },
-  { href: "/mypage/draws", label: "ガチャ履歴" },
-  { href: "/mypage/prizes", label: "獲得アイテム" },
+  { href: "/mypage/draws", label: "オリパ履歴" },
+  { href: "/mypage/prizes", label: "獲得景品" },
   { href: "/mypage/address", label: "お届け先登録" },
   { href: smsVerificationRoute, label: "SMS認証" },
   { href: "/mypage/email", label: "メールアドレス変更" },
@@ -100,7 +125,7 @@ export const informationNavigation = [
 export const myPageShortcutNavigation = [
   { ...accountNavigation[1], description: "コイン購入の履歴を確認する", eyebrow: "PURCHASES" },
   { ...accountNavigation[2], description: "コイン情報を確認する", eyebrow: "COINS" },
-  { ...accountNavigation[3], description: "ガチャの利用履歴を確認する", eyebrow: "DRAW HISTORY" },
+  { ...accountNavigation[3], description: "オリパの利用履歴を確認する", eyebrow: "DRAW HISTORY" },
   { ...accountNavigation[4], description: "獲得した景品を確認する", eyebrow: "PRIZES" },
   { ...accountNavigation[10], description: "いまのランクと特典を確認する", eyebrow: "MEMBER RANK" },
 ] as const;

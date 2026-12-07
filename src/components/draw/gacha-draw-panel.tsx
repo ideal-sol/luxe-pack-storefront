@@ -39,7 +39,7 @@ function remainingPercentage(detail: GachaDetail) {
 function statusMessage(presentation: GachaPresentationState) {
   const reason = presentation.ineligible_reason ?? presentation.cta.reason;
   if (reason) return gachaPresentationReasonLabels[reason] ?? "現在は抽選を利用できません。";
-  return presentation.eligible ? "このガチャの抽選対象です。" : "現在は抽選を利用できません。";
+  return presentation.eligible ? "このオリパの抽選対象です。" : "現在は抽選を利用できません。";
 }
 
 function disabledActionLabel(presentation: GachaPresentationState) {

@@ -76,7 +76,7 @@ export function HomeHero() {
             発送依頼またはコイン交換を行えます。
           </p>
           <div className="home-hero__actions">
-            <Link className="home-hero__cta home-hero__cta--primary" href="/gachas">ガチャ一覧を見る</Link>
+            <Link className="home-hero__cta home-hero__cta--primary" href="/gachas">オリパ一覧を見る</Link>
             <Link className="home-hero__cta home-hero__cta--secondary" href={beginnersRoute}>はじめての方へ</Link>
           </div>
         </div>

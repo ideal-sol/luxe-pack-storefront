@@ -10,7 +10,7 @@ export default async function GachasPage({
   const { category } = await searchParams;
   return (
     <PageContainer className="route-page catalog-page">
-      <PageTitle description="販売中の企画をすべてご覧いただけます。" eyebrow="PACK CATALOG" title="ガチャ一覧" />
+      <PageTitle title="オリパ一覧" />
       <GachaCatalog {...(category ? { initialCategory: category } : {})} key={category ?? "all"} />
     </PageContainer>
   );

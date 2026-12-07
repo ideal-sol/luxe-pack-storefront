@@ -12,7 +12,7 @@ const flowSteps = [
   // キャラクターはデザイン 2026-10-28 の差し替え（STEP 1〜4：sd_orika_touroku / sd_pokezou_coin / sd_fukumaru_gacha / sd_orika_uketoru）。
   { image: brandAssetUrl("sd_orika_touroku.webp"), width: 126, height: 208, title: "会員登録", body: "メールアドレスで登録し、携帯電話番号のSMS認証を行います。ご利用には年齢の確認をいただきます。" },
   { image: brandAssetUrl("sd_pokezou_coin.webp"), width: 173, height: 200, title: "コイン購入", body: "購入画面で商品の内容を確認し、案内に沿って購入します。" },
-  { image: brandAssetUrl("sd_fukumaru_gacha.webp"), width: 251, height: 200, title: "ガチャを引く", body: "企画の内容と利用条件を確認して引きます。獲得した景品は結果画面で確認できます。" },
+  { image: brandAssetUrl("sd_fukumaru_gacha.webp"), width: 251, height: 200, title: "オリパを引く", body: "企画の内容と利用条件を確認して引きます。獲得した景品は結果画面で確認できます。" },
   { image: brandAssetUrl("sd_orika_uketoru.webp"), width: 140, height: 216, title: "景品を受け取る", body: "景品ごとに利用可能な方法で発送依頼・コイン交換を行います。" },
 ] as const;
 

@@ -16,11 +16,11 @@ export function presentDrawProblem(error: unknown): DrawProblemPresentation {
   } else if (isDrawProblemError(error, "DAILY_DRAW_LIMIT_EXCEEDED")) {
     message = "本日の抽選上限に達しています。";
   } else if (isDrawProblemError(error, "GACHA_AUDIENCE_NOT_ELIGIBLE")) {
-    message = "このガチャの対象条件を満たしていません。";
+    message = "このオリパの対象条件を満たしていません。";
   } else if (isDrawProblemError(error, "GACHA_NOT_DRAWABLE")) {
-    message = "このガチャは現在抽選できません。";
+    message = "このオリパは現在抽選できません。";
   } else if (isDrawProblemError(error, "GACHA_SALES_PAUSED")) {
-    message = "このガチャは現在販売を停止しています。";
+    message = "このオリパは現在販売を停止しています。";
   } else if (isDrawProblemError(error, "DRAW_COUNT_INSUFFICIENT")) {
     message = "選択した回数では抽選できません。最新の抽選条件を確認してください。";
   } else if (isDrawProblemError(error, "INVALID_DRAW_REQUEST")) {

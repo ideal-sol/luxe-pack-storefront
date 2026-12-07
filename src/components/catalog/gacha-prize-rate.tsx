@@ -110,7 +110,7 @@ function PrizeRateContent({ detail }: { readonly detail: GachaDetail }) {
   const rows = prizeRateRows(detail);
   return (
     <article className="prize-rate">
-      <Link className="prize-rate__back" href={gachaDetailRoute(detail.slug)}><span aria-hidden="true">←</span>ガチャ詳細へ戻る</Link>
+      <Link className="prize-rate__back" href={gachaDetailRoute(detail.slug)}><span aria-hidden="true">←</span>オリパ詳細へ戻る</Link>
       <h2 className="prize-rate__title">{detail.title}</h2>
       <dl className="prize-rate__total">
         <div><dt>総口数</dt><dd>{number.format(detail.total_count)}<small>口</small></dd></div>
@@ -167,7 +167,7 @@ function PrizeRateRequest({ slug }: { readonly slug: string }) {
     return <CatalogMessage description="現在、提供割合を表示できません" eyebrow="ERROR" title="提供割合を表示できません" tone="error" />;
   }
   if (state.status === "not-found") {
-    return <CatalogMessage description="指定されたガチャは公開されていないか、見つかりません。" eyebrow="NOT FOUND" title="ガチャが見つかりません" />;
+    return <CatalogMessage description="指定されたオリパは公開されていないか、見つかりません。" eyebrow="NOT FOUND" title="オリパが見つかりません" />;
   }
   if (state.status === "error") {
     return <CatalogMessage action={retry} description={state.problem.message} eyebrow="ERROR" title="提供割合を取得できませんでした" tone="error" />;

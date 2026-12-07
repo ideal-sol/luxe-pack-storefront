@@ -102,7 +102,7 @@ describe("提供割合：表記と遷移先", () => {
   });
 });
 
-describe("ガチャ詳細：提供割合へのリンク", () => {
+describe("オリパ詳細：提供割合へのリンク", () => {
   it("景品ラインナップの上に「提供割合を見る」を出す", async () => {
     const drawClient = { createDraw: vi.fn(), getDrawRequest: vi.fn(), listDrawHistory: vi.fn() } as DrawClientAdapter;
     render(
@@ -131,7 +131,7 @@ describe("提供割合ページ", () => {
       ["A賞", "封入数47口", "提供割合0.0783%"],
       ["B賞", "封入数—", "提供割合99.9184%"],
     ]);
-    expect(screen.getByRole("link", { name: "ガチャ詳細へ戻る" })).toHaveAttribute("href", "/gachas/pikachu-chance");
+    expect(screen.getByRole("link", { name: "オリパ詳細へ戻る" })).toHaveAttribute("href", "/gachas/pikachu-chance");
     expect(client.getGachaBySlug).toHaveBeenCalledWith("pikachu-chance");
     expect(client.getGachaPresentation).not.toHaveBeenCalled();
   });
@@ -178,7 +178,7 @@ describe("提供割合ページ", () => {
     expect(document.querySelector(".prize-rate__row details")).not.toBeInTheDocument();
   });
 
-  it("別ガチャへ遷移すると、読み込み中に前のガチャの割合を表示しない", async () => {
+  it("別オリパへ遷移すると、読み込み中に前のオリパの割合を表示しない", async () => {
     let resolveNext!: (value: ReturnType<typeof response<{ data: GachaDetail }>>) => void;
     const next = new Promise<ReturnType<typeof response<{ data: GachaDetail }>>>((resolve) => { resolveNext = resolve; });
     const client = publicClient({ getGachaBySlug: vi.fn().mockResolvedValueOnce(response({ data: detail })).mockReturnValueOnce(next) });
@@ -187,9 +187,9 @@ describe("提供割合ページ", () => {
     view.rerender(<PublicClientProvider client={client}><GachaPrizeRateView slug="next-gacha" /></PublicClientProvider>);
     expect(screen.queryByRole("heading", { name: detail.title })).not.toBeInTheDocument();
     expect(screen.getByText("提供割合を読み込み中")).toBeInTheDocument();
-    await act(async () => { resolveNext(response({ data: { ...detail, slug: "next-gacha", title: "次のガチャ" } })); });
-    expect(await screen.findByRole("heading", { name: "次のガチャ" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "ガチャ詳細へ戻る" })).toHaveAttribute("href", "/gachas/next-gacha");
+    await act(async () => { resolveNext(response({ data: { ...detail, slug: "next-gacha", title: "次のオリパ" } })); });
+    expect(await screen.findByRole("heading", { name: "次のオリパ" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "オリパ詳細へ戻る" })).toHaveAttribute("href", "/gachas/next-gacha");
   });
 
   it("現在の段階（is_current）の割合を使い、最低保証とコイン還元があれば行に出す", async () => {
@@ -224,7 +224,7 @@ describe("提供割合ページ", () => {
       type: "https://storefront.test/problems/catalog-not-found",
     });
     const { unmount } = renderPrizeRate(publicClient({ getGachaBySlug: vi.fn().mockRejectedValue(notFound) }));
-    expect(await screen.findByRole("heading", { name: "ガチャが見つかりません" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "オリパが見つかりません" })).toBeInTheDocument();
     unmount();
 
     const retry = vi.fn().mockRejectedValueOnce(new Error("network")).mockResolvedValue(response({ data: detail }));

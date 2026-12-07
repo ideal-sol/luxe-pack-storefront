@@ -12,8 +12,8 @@ export function RegisterAside() {
         <img alt="" aria-hidden="true" className="register-aside__character" height={130} src={brandAssetUrl("sd_orika_egao.webp")} width={96} />
         <h2 id="register-benefit-title">ご登録でもらえるもの</h2>
         <dl className="register-aside__list">
-          <div><dt>新規登録限定ガチャ</dt><dd>1回無料</dd></div>
-          <div><dt>ログインボーナスガチャ</dt><dd>毎日1回無料</dd></div>
+          <div><dt>新規登録限定オリパ</dt><dd>1回無料</dd></div>
+          <div><dt>ログインボーナスのオリパ</dt><dd>毎日1回無料</dd></div>
         </dl>
         <p className="register-aside__note">ご登録は無料です。コインを購入しない限り費用はかかりません。</p>
       </section>

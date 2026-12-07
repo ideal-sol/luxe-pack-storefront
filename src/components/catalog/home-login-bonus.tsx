@@ -171,7 +171,7 @@ export function HomeLoginBonus({ items = homeLoginBonusSampleItems, state, retry
       <PageContainer className="home-content">
         <HomeSectionHeading
           id="home-bonus-heading"
-          lead={empty ? "ログインボーナス企画は準備中です。画像・条件は表示例で、現在はご利用いただけません。" : "毎日のログインや新規登録で参加できるガチャです。"}
+          lead={empty ? "ログインボーナス企画は準備中です。画像・条件は表示例で、現在はご利用いただけません。" : "毎日のログインや新規登録で参加できるオリパです。"}
           title="無料・ログインボーナス"
           watermark="FREE"
         >

@@ -2423,3 +2423,9 @@ R3 / Strict Change / Application Runtime Activation deferred. PR #275をCanonica
 ## LINESUB-20261204 正式 Client・Testkit の採用
 
 R3 / Strict Change / Application Runtime Activation deferred。既存の再認証導線と表示テストに対し、正式な Client / Testkit 2.0.0-alpha.59 を固定。Public alpha.53 の任意項目を使用し、Site Schema alpha.23を継続。Artifact 15827601978 の公開ファイル5件を独立readbackと照合。旧版の履歴、Productionの承認済みSource、決済処理を保持。ブラウザ確認は合成データのChromium（390px・1280px）。[Platform #762](https://github.com/ideal-sol/oripa/pull/762) / [確定台帳](https://github.com/ideal-sol/oripa/pull/763) / [正式発行](https://github.com/ideal-sol/oripa/actions/runs/47308922243)。
+
+## DESIGN-S1-20261207 — デザインリニューアル段階1
+
+Strict Change / R3 / Application Runtime Activation deferred。Issue #279。Storefront main `d7ce50dd624b0356f98534f1cee95a8301bdd847` を基点に専用Worktreeで隔離。提供ZIP（SHA-256 `91361814177c6c07a6afa8cfd0b521c0e271895e41a20ba535002e21d9a63757`）とパッチ（`c3393b6645a5c024a9a19a91467c5780d38698fd2b2d69fe085846921bb6615e`）を照合した。
+
+変更前Blob 74件と新規パス1件を確認し、パッチを競合なく適用。75件すべてが提供済みの変更後ファイルとバイト一致。通常見出し、帯の例外、会員状態別PCヘッダー、スマートフォンの5項目、固定パネルの余白、ユーザー向け表記を更新。適用時の artifact / policy / secret 検査はPASS。Client／Testkitは2.0.0-alpha.59。最終HEADの検証結果とSelf-reviewはDraft PRに記録する。実環境受入は後続のOLD Test工程で実施。Migration作成・適用0、Runtime Activation 0。

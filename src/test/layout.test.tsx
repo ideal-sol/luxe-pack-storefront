@@ -27,7 +27,10 @@ describe("shared layout", () => {
     expect(screen.queryByRole("link", { name: "パック" })).not.toBeInTheDocument();
     const mainNavigation = screen.getByRole("navigation", { name: "メインナビゲーション" });
     expect(Array.from(mainNavigation.querySelectorAll("a:not(.button)")).slice(0, 3).map((link) => [link.textContent, link.getAttribute("href")]))
-      .toEqual([["ガチャ一覧", "/gachas"], ["コイン購入", "/points"], ["お知らせ", "/notices"]]);
+      .toEqual([["オリパ", "/gachas"], ["コインを購入する", "/points"], ["お知らせ", "/notices"]]);
+    // 獲得景品・マイページはログイン中だけ出す
+    expect(mainNavigation.querySelector('a[href="/mypage/prizes"]')).toBeNull();
+    expect(mainNavigation.querySelector('a[href="/mypage"]')).toBeNull();
     expect(screen.getByRole("link", { name: `${appName} ホーム` })).toBeInTheDocument();
     expect(screen.getByText(appName)).toBeInTheDocument();
     const brandImage = view.container.querySelector(appName === "オリポケ" ? ".wordmark__logo" : ".wordmark__mark");
@@ -103,9 +106,10 @@ describe("shared layout", () => {
 
   it("renders mobile navigation", () => {
     render(<MobileBottomNavigation />);
-    expect(screen.getByRole("link", { name: "パック" })).toHaveAttribute("href", "/gachas");
-    expect(screen.getByRole("navigation", { name: "モバイルナビゲーション" })).toBeInTheDocument();
+    const navigation = screen.getByRole("navigation", { name: "モバイルナビゲーション" });
+    expect(Array.from(navigation.querySelectorAll("a")).map((link) => [link.textContent, link.getAttribute("href")]))
+      .toEqual([["ホーム", "/"], ["オリパ", "/gachas"], ["獲得景品", "/mypage/prizes"], ["お知らせ", "/notices"], ["マイページ", "/mypage"]]);
     expect(screen.getByRole("link", { name: /ホーム/ })).toHaveAttribute("aria-current", "page");
-    expect(screen.getByRole("link", { name: /コイン/ })).toHaveAttribute("href", "/points");
+    expect(screen.queryByRole("link", { name: /コイン/ })).not.toBeInTheDocument();
   });
 });

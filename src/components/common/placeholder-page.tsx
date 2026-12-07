@@ -8,14 +8,12 @@ import { PageContainer } from "@/components/layout/page-container";
 
 interface PlaceholderPageProps {
   readonly description: string;
-  readonly eyebrow: string;
   readonly loginRequired?: boolean;
   readonly title: string;
 }
 
 export function PlaceholderPage({
   description,
-  eyebrow,
   loginRequired = false,
   title,
 }: PlaceholderPageProps) {
@@ -30,7 +28,7 @@ export function PlaceholderPage({
 
   return (
     <PageContainer className="route-page" size="narrow">
-      <PageTitle description={description} eyebrow={eyebrow} title={title} />
+      <PageTitle description={description} title={title} />
       {content}
     </PageContainer>
   );

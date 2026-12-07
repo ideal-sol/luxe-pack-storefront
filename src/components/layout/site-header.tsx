@@ -6,7 +6,8 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { useSession } from "@/components/auth/session-provider";
 import { useToast } from "@/components/common/toast-provider";
 import { presentAuthProblem } from "@/lib/platform";
-import { headerNavigation } from "@/lib/routes/navigation";
+import { usePathname } from "next/navigation";
+import { currentNavigationHref, headerNavigation } from "@/lib/routes/navigation";
 import { usePointClient } from "@/components/points/point-client-provider";
 
 const pointNumber = new Intl.NumberFormat("ja-JP");
@@ -19,6 +20,7 @@ export function SiteHeader({ firstBuyLayoutEnabled = false }: { readonly firstBu
   const appName = process.env.NEXT_PUBLIC_APP_NAME;
   // オリポケのロゴ画像（マーク＋ロゴ文字）はサイト名がオリポケのときだけ使う。他の名前ではマーク＋テキスト表示。
   const brandLogo = appName?.trim() === brandLogoAppName;
+  const pathname = usePathname() ?? "";
   const { logout, state } = useSession();
   const { showToast } = useToast();
   const { wallet } = usePointClient();
@@ -58,6 +60,7 @@ export function SiteHeader({ firstBuyLayoutEnabled = false }: { readonly firstBu
 
   const authenticated = state.status === "authenticated";
   const unauthenticated = state.status === "unauthenticated" || state.status === "session-expired";
+  const currentHref = currentNavigationHref(pathname, headerNavigation.map((item) => item.href));
   return (
     <header className="site-header" data-scrolled={scrolled ? "true" : undefined}>
       <Suspense fallback={null}>{firstBuyLayoutEnabled ? <FirstBuyLayoutBar /> : <ConnectedFirstBuyBar />}</Suspense>
@@ -76,14 +79,13 @@ export function SiteHeader({ firstBuyLayoutEnabled = false }: { readonly firstBu
           {brandLogo && <span className="site-header__badge">ポケカ専門</span>}
         </div>
         <nav aria-label="メインナビゲーション" className="site-header__nav">
-          {headerNavigation.map((item) => (
-            <Link href={item.href} key={item.href}>
+          {headerNavigation.filter((item) => authenticated || !item.requiresAuth).map((item) => (
+            <Link aria-current={item.href === currentHref ? "page" : undefined} href={item.href} key={item.href}>
               {item.label}
             </Link>
           ))}
           {authenticated ? (
             <>
-              <Link href="/mypage">マイページ</Link>
               <span aria-label="コイン残高" className="site-header__point">コイン {wallet.status === "ready" ? pointNumber.format(wallet.balance.total_points) : "--"}</span>
               <button className="button button--dark button--compact" disabled={loggingOut} onClick={handleLogout} type="button">
                 {loggingOut ? "処理中…" : "ログアウト"}
@@ -101,7 +103,6 @@ export function SiteHeader({ firstBuyLayoutEnabled = false }: { readonly firstBu
         <nav aria-label="モバイルアカウント" className="site-header__mobile-account">
           {unauthenticated && <Link href="/register">新規登録</Link>}
           {unauthenticated && <Link className="site-header__login" href="/login">ログイン</Link>}
-          {authenticated && <Link href="/mypage">マイページ</Link>}
           {authenticated && <Link aria-label="コイン残高" className="site-header__point site-header__point--mobile" href="/points">コイン {wallet.status === "ready" ? pointNumber.format(wallet.balance.total_points) : "--"}</Link>}
           {authenticated && (
             <button disabled={loggingOut} onClick={handleLogout} type="button">

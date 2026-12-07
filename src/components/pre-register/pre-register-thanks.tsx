@@ -16,7 +16,7 @@ export function PreRegisterThanks({ activated = false }: { readonly activated?: 
   return (
     <>
       <PageContainer className="route-page auth-page pre-thanks-head" size="narrow">
-        <PageTitle description="オリポケへの事前登録が完了しました。" eyebrow="THANK YOU" title="事前登録ありがとうございます" />
+        <PageTitle description="オリポケへの事前登録が完了しました。" title="事前登録ありがとうございます" variant="banner" />
       </PageContainer>
       <section aria-labelledby="pre-thanks-flow" className="home-guide home-guide--flow pre-thanks-flow">
         <div className="page-container">

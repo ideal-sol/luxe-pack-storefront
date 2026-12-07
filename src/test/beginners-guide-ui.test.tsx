@@ -14,7 +14,7 @@ describe("はじめての方へ", () => {
     expect(screen.getByRole("link", { name: "利用規約" })).toHaveAttribute("href", "/pages/terms");
     expect(screen.getByRole("link", { name: "特定商取引法に基づく表示" })).toHaveAttribute("href", "/pages/tradelaw");
     expect(screen.getByRole("link", { name: "お問い合わせフォーム" })).toHaveAttribute("href", "/contact");
-    expect(screen.getByRole("link", { name: "ガチャ一覧を見る" })).toHaveAttribute("href", "/gachas");
+    expect(screen.getByRole("link", { name: "オリパ一覧を見る" })).toHaveAttribute("href", "/gachas");
   });
 
   it("uses Coin terminology, mentions SMS verification and omits linked login", () => {
