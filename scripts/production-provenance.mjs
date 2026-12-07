@@ -7,8 +7,8 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const authorityRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const authorityPath = "docs/production-approved-source.json";
 const repository = "ideal-sol/luxe-pack-storefront";
-// Verified squash merge of Platform Authority PR #759.
-const approvedPlatformAuthorityMergeSha = "741d2b750e47bfec8f183d386d5efce90c0b23d1";
+// Pending protected Platform Authority merge for #762.
+const approvedPlatformAuthorityMergeSha = null;
 const requiredChecks = ["policy-gate", "quality-gate", "security-gate", "integration-gate", "ci-gate"];
 const fullSha = /^[0-9a-f]{40}$/;
 export const approvedSource = JSON.parse(readFileSync(join(authorityRoot, authorityPath), "utf8"));
@@ -30,9 +30,9 @@ export function validateProvenance(root, authority = approvedSource) {
   const clientPin = packageJson.dependencies?.["@oripa/storefront-client"];
   const testkitPin = packageJson.devDependencies?.["@oripa/storefront-testkit"];
   const directory = dirname(authority.manifest_path);
-  requireValue(directory === "vendor/oripa/STABILIZATION-20261201", "stale provenance authority");
-  requireValue(authority.contract_version === "2.0.0-alpha.57", "unapproved contract version");
-  requireValue(authority.platform_runtime_source_sha === "5a0d742a92e5da1bcf43c6722af82092fc9ef81a"
+  requireValue(directory === "vendor/oripa/LINESUB-20261204", "stale provenance authority");
+  requireValue(authority.contract_version === "2.0.0-alpha.59", "unapproved contract version");
+  requireValue(authority.platform_runtime_source_sha === "45539dd8e1f156d04a81560acdcc4d3d3fc9edb9"
     && authority.platform_authority_merge_sha === approvedPlatformAuthorityMergeSha,
   "Platform runtime authority mismatch");
   const manifestPath = join(root, directory, "artifact-manifest.json");
@@ -41,16 +41,16 @@ export function validateProvenance(root, authority = approvedSource) {
   requireValue(manifest.bundle?.version === authority.contract_version && manifest.bundle?.immutable === true,
     "source and manifest contract mismatch");
   requireValue(manifest.source_commit === authority.platform_source_sha, "Platform source mismatch");
-  // Pin the published alpha.57 evidence bytes.
+  // Pin the published alpha.59 evidence bytes.
   // This rejects missing, duplicate, conflicting and legacy declarations without
   // rewriting Vendor evidence or accepting a permissive regex fallback.
-  requireValue(authority.artifact_id === "15465140137", "Artifact ID mismatch");
-  requireValue(authority.contract_archive_sha256 === "883aa730bacfbe5b0905135a7a8fc38becdcb6b94e3912fd3e182016887c8366",
+  requireValue(authority.artifact_id === "15827601978", "Artifact ID mismatch");
+  requireValue(authority.contract_archive_sha256 === "82b8908259b5acf61f81a768a40f9cfd32b858cb46c80a40e3dbef6f21d03657",
     "Contract archive authority mismatch");
-  requireValue(digest(join(root, directory, "PROVENANCE.md")) === "8a4a25ed59179e6809af8e07622673e431c6ae0051717a1fc230445b084ad861",
-    "Formal alpha.57 provenance digest mismatch");
+  requireValue(digest(join(root, directory, "PROVENANCE.md")) === "2627d87dda059ca1f0b1ccdd603d1073a35bd9d63f0574e9f60e9a3e0c979d51",
+    "Formal alpha.59 provenance digest mismatch");
   requireValue(digest(join(root, directory, "SHA256SUMS")) ===
-    "121932bde71db733c6e36ebb4cb3b007f49a6d3f029bbc61feebeece41773948", "SHA256SUMS digest mismatch");
+    "97d809a23339dada4b05b953d9b23e05dc6a664b1c1ca8eede7b1a626774a6ce", "SHA256SUMS digest mismatch");
   const lockfile = readFileSync(join(root, "pnpm-lock.yaml"), "utf8");
   for (const [name, pin, expectedDigest] of [
     ["@oripa/storefront-client", clientPin, authority.client_sha256],
@@ -70,12 +70,12 @@ export function validateProvenance(root, authority = approvedSource) {
   const testkit = manifest.packages.find((entry) => entry.name === "@oripa/storefront-testkit");
   requireValue(testkit.storefront_client_version === authority.contract_version, "Client/Testkit mismatch");
   requireValue(manifest.public_openapi?.file === "public.openapi.json"
-    && authority.public_openapi_version === "2.0.0-alpha.52"
+    && authority.public_openapi_version === "2.0.0-alpha.53"
     && manifest.public_openapi.version === authority.public_openapi_version
     && manifest.public_openapi.sha256 === authority.public_openapi_sha256
     && digest(join(root, directory, "public.openapi.json")) === authority.public_openapi_sha256,
   "Public OpenAPI digest mismatch");
-  requireValue(authority.manifest_sha256 === "cf1b5d0b60877b881e951baa4d88b160d63847af61acb6e60b23272a0190db00",
+  requireValue(authority.manifest_sha256 === "be9e4becf58e858c3570fe1065d7a3f1cf93fed5e7c453a3d444da1f30fdda85",
     "unapproved formal manifest digest");
   requireValue(packageJson.engines?.node === "22.23.5"
     && packageJson.engines?.pnpm === "10.12.1"
