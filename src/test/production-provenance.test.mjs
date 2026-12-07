@@ -285,9 +285,11 @@ describe("exact alpha.59 Production provenance", () => {
     expect(() => validateProvenance(root)).toThrow("Formal alpha.59 provenance digest mismatch");
   });
 
-  it.each(["46602558674", "15827601978", approvedSource.contract_archive_sha256])("rejects altered evidence identity %s", (value) => {
+  it.each(["47308922243", "15827601978", approvedSource.contract_archive_sha256])("rejects altered evidence identity %s", (value) => {
     const path = join(root, dirname(authority.manifest_path), "PROVENANCE.md");
-    writeFileSync(path, readFileSync(path, "utf8").replaceAll(value, "0".repeat(value.length)));
+    const content = readFileSync(path, "utf8");
+    expect(content).toContain(value);
+    writeFileSync(path, content.replaceAll(value, "0".repeat(value.length)));
     expect(() => validateProvenance(root)).toThrow("Formal alpha.59 provenance digest mismatch");
   });
 
