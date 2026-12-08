@@ -10,7 +10,7 @@ export default async function DrawResultPage({
 }) {
   const { drawRequestId } = await params;
   return (
-    <PageContainer className="draw-result-page" size="narrow">
+    <PageContainer className="draw-result-page">
       <DrawClientProvider>
         <PrizeClientProvider>
           <DrawResultView drawRequestId={drawRequestId} />

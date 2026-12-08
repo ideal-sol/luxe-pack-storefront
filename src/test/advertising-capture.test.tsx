@@ -20,6 +20,11 @@ it("captures landings and nested client navigation at the common root without re
   route.pathname = "/gacha/example";
   view.rerender(<AdvertisingCapture />);
   await waitFor(() => expect(capture).toHaveBeenCalledTimes(3));
+  route.pathname = "/line-link/retry";
+  route.search = "ad_code=IgnoreMe";
+  view.rerender(<AdvertisingCapture />);
+  expect(capture).toHaveBeenCalledTimes(3);
+  route.pathname = "/";
   route.search = "";
   view.rerender(<AdvertisingCapture />);
   await waitFor(() => expect(capture).toHaveBeenLastCalledWith(""));

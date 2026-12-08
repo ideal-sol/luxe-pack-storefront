@@ -3,25 +3,22 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { ContentBanner } from "@/lib/platform";
-import { CatalogAsset } from "./catalog-asset";
+import { resolveAssetUrl } from "@/lib/asset-url";
 
-function Banner({ banner, priority }: { readonly banner: ContentBanner; readonly priority: boolean }) {
-  const content = (
-    <>
-      <CatalogAsset
-        alt={banner.title}
-        fallbackLabel="BANNER PREPARING"
-        priority={priority}
-        src={banner.image_url ?? null}
-      />
-    </>
+/**
+ * キャンペーンの帯（デザイン最終版 2026-11-13）。縦幅を抑えた横長で、横に自動でスライドする。
+ * 高さを固定し、幅は画像の縦横比のまま。読み込めなかった画像は出さない。
+ */
+function Banner({ banner, priority, onError }: { readonly banner: ContentBanner; readonly priority: boolean; readonly onError: () => void }) {
+  const url = resolveAssetUrl(banner.image_url ?? null);
+  if (!url) return null;
+  const image = (
+    // eslint-disable-next-line @next/next/no-img-element -- 幅を画像の縦横比に任せるため。配信は既存の CDN 経路のまま
+    <img alt={banner.title} decoding="async" loading={priority ? "eager" : "lazy"} onError={onError} src={url} />
   );
-
-  return banner.link_url ? (
-    <Link aria-label={`${banner.title}を見る`} className="home-banner" href={banner.link_url}>{content}</Link>
-  ) : (
-    <div className="home-banner">{content}</div>
-  );
+  return banner.link_url
+    ? <Link aria-label={`${banner.title}を見る`} className="campaign-banner" href={banner.link_url}>{image}</Link>
+    : <div className="campaign-banner">{image}</div>;
 }
 
 /** 自動送りの間隔（デザインの注目の企画カルーセルと同じ約3.4秒）。 */
@@ -46,10 +43,17 @@ export function usePrefersReducedMotion() {
 }
 
 export function HomeBannerCarousel({ banners }: { readonly banners: readonly ContentBanner[] }) {
+  const [failed, setFailed] = useState<ReadonlyMap<string, string>>(new Map());
+  const visible = banners.filter((banner) => banner.image_url && resolveAssetUrl(banner.image_url) && failed.get(banner.id) !== banner.image_url);
+  if (!visible.length) return null;
+  return <BannerRail banners={visible} key={JSON.stringify(visible.map((banner) => banner.id))}
+    onError={(banner) => setFailed((previous) => new Map(previous).set(banner.id, banner.image_url ?? ""))} />;
+}
+
+function BannerRail({ banners, onError }: { readonly banners: readonly ContentBanner[]; readonly onError: (banner: ContentBanner) => void }) {
   const railRef = useRef<HTMLDivElement>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const activeRef = useRef(0);
-  const [playing, setPlaying] = useState(true);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const reducedMotion = usePrefersReducedMotion();
@@ -59,7 +63,7 @@ export function HomeBannerCarousel({ banners }: { readonly banners: readonly Con
     const rail = railRef.current;
     const slide = rail?.children.item(index) as HTMLElement | null | undefined;
     if (!rail || !slide) return;
-    rail.scrollTo?.({ behavior: reducedMotion ? "instant" : "smooth", left: slide.offsetLeft - (rail.clientWidth - slide.clientWidth) / 2 });
+    rail.scrollTo?.({ behavior: reducedMotion ? "instant" : "smooth", left: Math.max(0, slide.offsetLeft - Math.max(0, (rail.clientWidth - slide.clientWidth) / 2)) });
   }, [reducedMotion]);
 
   function select(index: number) {
@@ -96,8 +100,8 @@ export function HomeBannerCarousel({ banners }: { readonly banners: readonly Con
     activeRef.current = activeIndex;
   }, [activeIndex]);
 
-  // 自動送り：ポインターが乗っている間・操作中・停止ボタン押下時・動きを減らす設定では止める。
-  const autoplay = multiple && playing && !hovered && !focused && !reducedMotion;
+  // 自動送り：ポインターが乗っている間・操作中・動きを減らす設定では止める。
+  const autoplay = multiple && !hovered && !focused && !reducedMotion;
   useEffect(() => {
     if (!autoplay) return;
     const timer = window.setInterval(() => {
@@ -114,7 +118,7 @@ export function HomeBannerCarousel({ banners }: { readonly banners: readonly Con
     <div
       aria-label="トップバナー"
       aria-roledescription="カルーセル"
-      className="home-banner-carousel"
+      className="campaign-carousel"
       data-autoplay={autoplay ? "on" : "off"}
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocused(false);
@@ -126,24 +130,25 @@ export function HomeBannerCarousel({ banners }: { readonly banners: readonly Con
       role="region"
       tabIndex={multiple ? 0 : undefined}
     >
-      <div className="home-banners__rail" onScroll={handleScroll} ref={railRef}>
+      <div className="campaign-carousel__rail" onScroll={handleScroll} ref={railRef}>
         {banners.map((banner, index) => (
           <div
             aria-label={`${index + 1} / ${banners.length}`}
             aria-roledescription="スライド"
-            className="home-banner-carousel__slide"
+            className="campaign-carousel__slide"
             data-active={index === activeIndex ? "true" : undefined}
             key={banner.id}
             role="group"
           >
-            <Banner banner={banner} priority={index === 0} />
+            <Banner banner={banner} onError={() => onError(banner)} priority={index === 0} />
           </div>
         ))}
       </div>
       {multiple && (
-        <div className="home-banner-carousel__controls">
-          <button aria-label="前のバナー" className="home-banner-carousel__arrow home-banner-carousel__arrow--prev" onClick={() => select(activeIndex - 1)} type="button">◀</button>
-          <div aria-label={`${banners.length}件中${activeIndex + 1}件目`} className="home-banner-carousel__indicators" role="group">
+        <>
+          <button aria-label="前のバナー" className="campaign-carousel__arrow campaign-carousel__arrow--prev" onClick={() => select(activeIndex - 1)} type="button">‹</button>
+          <button aria-label="次のバナー" className="campaign-carousel__arrow campaign-carousel__arrow--next" onClick={() => select(activeIndex + 1)} type="button">›</button>
+          <div aria-label={`${banners.length}件中${activeIndex + 1}件目`} className="campaign-carousel__dots" role="group">
             {banners.map((banner, index) => (
               <button
                 aria-current={index === activeIndex ? "true" : undefined}
@@ -154,19 +159,7 @@ export function HomeBannerCarousel({ banners }: { readonly banners: readonly Con
               />
             ))}
           </div>
-          <button aria-label="次のバナー" className="home-banner-carousel__arrow home-banner-carousel__arrow--next" onClick={() => select(activeIndex + 1)} type="button">▶</button>
-          {!reducedMotion && (
-            <button
-              aria-label={playing ? "自動再生を停止" : "自動再生を開始"}
-              aria-pressed={!playing}
-              className="home-banner-carousel__toggle"
-              onClick={() => setPlaying((value) => !value)}
-              type="button"
-            >
-              {playing ? "❚❚" : "▶"}
-            </button>
-          )}
-        </div>
+        </>
       )}
     </div>
   );

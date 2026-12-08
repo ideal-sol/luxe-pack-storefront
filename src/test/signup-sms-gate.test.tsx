@@ -242,7 +242,7 @@ describe("signup and post-authentication navigation", () => {
     expect(screen.getByText("氏名を確認してください。")).toBeInTheDocument();
   });
 
-  it.each([[false, undefined, smsVerificationRoute], [true, undefined, "/mypage"], [false, "/contact?inquiry_id=fixture", "/contact?inquiry_id=fixture"], [false, "//evil.test", smsVerificationRoute]] as const)(
+  it.each([[false, undefined, smsVerificationRoute], [true, undefined, "/mypage"], [false, "/contact?inquiry_id=fixture", "/contact?inquiry_id=fixture"], [false, "//evil.test", smsVerificationRoute], [false, "/mypage/line", "/mypage/line"], [false, "/mypage/line?x=1", smsVerificationRoute]] as const)(
     "checks SMS after login (verified=%s, return=%s)", async (isVerified, returnTo, destination) => {
       const client = authClient({ getCurrentSession: vi.fn().mockResolvedValueOnce(response(anonymous)).mockResolvedValue(response(authenticated)), getSmsVerificationStatus: vi.fn().mockResolvedValue(response(isVerified ? verified : unverified)) });
       render(<SessionProvider client={client}><LoginForm returnTo={returnTo} /></SessionProvider>);

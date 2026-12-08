@@ -43,8 +43,8 @@ function renderPanel(drawClient: DrawClientAdapter | null = client()) {
 }
 
 function confirmOneDraw() {
-  fireEvent.click(screen.getByRole("button", { name: "1回抽選する" }));
-  fireEvent.click(screen.getByRole("button", { name: "抽選を実行する" }));
+  fireEvent.click(screen.getByRole("button", { name: "1回引く" }));
+  fireEvent.click(screen.getByRole("button", { name: "オリパを引く" }));
 }
 
 describe("Gacha Draw execution UI", () => {
@@ -56,10 +56,10 @@ describe("Gacha Draw execution UI", () => {
   it("uses only Presentation counts and navigates with the canonical Draw ID", async () => {
     const createDraw = vi.fn().mockResolvedValue(response(drawResponse));
     renderPanel(client(createDraw));
-    expect(screen.getByRole("button", { name: "1回" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "5回" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "10回" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "100回" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "1回引く" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "5回引く" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "10回引く" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "100回引く" })).not.toBeInTheDocument();
 
     confirmOneDraw();
     await waitFor(() => expect(createDraw).toHaveBeenCalledTimes(1));
@@ -77,8 +77,8 @@ describe("Gacha Draw execution UI", () => {
     const pending = new Promise<ReturnType<typeof response>>((resolve) => { resolveDraw = resolve; });
     const createDraw = vi.fn(() => pending);
     renderPanel(client(createDraw));
-    fireEvent.click(screen.getByRole("button", { name: "1回抽選する" }));
-    const confirm = screen.getByRole("button", { name: "抽選を実行する" });
+    fireEvent.click(screen.getByRole("button", { name: "1回引く" }));
+    const confirm = screen.getByRole("button", { name: "オリパを引く" });
     fireEvent.click(confirm);
     fireEvent.click(confirm);
     expect(createDraw).toHaveBeenCalledTimes(1);
@@ -99,15 +99,13 @@ describe("Gacha Draw execution UI", () => {
       </DrawClientProvider>,
     );
 
-    expect(screen.getByRole("button", { name: "1回" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "100回" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "1,000回" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "5回" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "10回" })).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: "1,000回" }));
-    fireEvent.click(screen.getByRole("button", { name: "1,000回抽選する" }));
-    fireEvent.click(screen.getByRole("button", { name: "抽選を実行する" }));
+    expect(screen.getByRole("button", { name: "1回引く" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "100回引く" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "1,000回引く" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "5回引く" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "10回引く" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "1,000回引く" }));
+    fireEvent.click(screen.getByRole("button", { name: "オリパを引く" }));
     await waitFor(() => expect(createDraw).toHaveBeenCalledTimes(1));
     expect(createDraw.mock.calls[0]?.[1]).toBe(1000);
   });
@@ -134,9 +132,8 @@ describe("Gacha Draw execution UI", () => {
     renderPanel(client(createDraw));
     confirmOneDraw();
     expect(await screen.findByText("コインが不足しているため抽選できません。")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "5回" }));
-    fireEvent.click(screen.getByRole("button", { name: "5回抽選する" }));
-    fireEvent.click(screen.getByRole("button", { name: "抽選を実行する" }));
+    fireEvent.click(screen.getByRole("button", { name: "5回引く" }));
+    fireEvent.click(screen.getByRole("button", { name: "オリパを引く" }));
     await waitFor(() => expect(createDraw).toHaveBeenCalledTimes(2));
     expect(createDraw.mock.calls[1]?.[2].idempotency_key).not.toBe(createDraw.mock.calls[0]?.[2].idempotency_key);
   });
@@ -181,7 +178,7 @@ describe("Gacha Draw execution UI", () => {
 
   it("does not offer mutation when the Draw configuration is unavailable", () => {
     renderPanel(null);
-    expect(screen.getByRole("button", { name: "1回抽選する" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "1回引く" })).toBeDisabled();
     expect(screen.getByText("エラーが発生しました、運営までお問い合わせください")).toBeInTheDocument();
     expect(screen.queryByText(/Platform|抽選条件と消費コイン/)).not.toBeInTheDocument();
   });

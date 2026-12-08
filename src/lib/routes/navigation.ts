@@ -66,6 +66,10 @@ export function requiresSmsVerification(pathname: string): boolean {
     pathname.startsWith("/points/purchase/");
 }
 export const lineAccountRoute = "/mypage/line";
+/** LINE連携の失敗の案内。Platform のコールバックが、別のブラウザへ戻ってきたお客様をここへ移す。 */
+export const lineLinkRetryRoute = "/line-link/retry";
+/** 案内からのログイン。ログイン後は LINE連携の画面へ戻る（戻り先は contactLoginReturn の許可のとおり）。 */
+export const lineLinkLoginRoute = `/login?returnTo=${encodeURIComponent(lineAccountRoute)}`;
 /** 会員ランク（マイページ内の1ページ。デザイン 01_マイページ_会員ランク.html）。 */
 export const memberRankRoute = "/mypage/member-rank";
 /** 完成済みサポートサイトの会員ランク説明。 */
@@ -171,6 +175,7 @@ export const publicRoutes = [
   "/pages/[slug]",
   "/contact",
   "/beginners",
+  "/line-link/retry",
   "/mypage",
   "/mypage/purchases",
   "/mypage/purchases/[paymentId]",

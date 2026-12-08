@@ -5,7 +5,7 @@ import { vi } from "vitest";
 import { SessionProvider } from "@/components/auth/session-provider";
 import { DrawClientProvider } from "@/components/draw/draw-client-provider";
 import { DrawResultView } from "@/components/draw/draw-result";
-import { DrawResultFulfillment, DRAW_FULFILLMENT_MAX_SELECTION, DRAW_FULFILLMENT_PAGE_SIZE, groupPrizes } from "@/components/draw/draw-result-fulfillment";
+import { DrawResultFulfillment, DRAW_FULFILLMENT_MAX_SELECTION, DRAW_FULFILLMENT_PAGE_SIZE, displayedPrizes, groupPrizes } from "@/components/draw/draw-result-fulfillment";
 import { PrizeClientProvider } from "@/components/prizes/prize-client-provider";
 import type { AuthClientAdapter, DrawClientAdapter, DrawResponse, PrizeFulfillmentAdapter, UserPrize } from "@/lib/platform";
 import { policy, policyAccess } from "./fixtures/shipping-policy";
@@ -78,7 +78,7 @@ afterEach(() => cleanup());
 
 async function fulfillmentRegion() {
   // Poll the readiness marker cheaply before walking 100 rows for accessible roles.
-  await waitFor(() => expect(document.querySelector(".draw-fulfillment__head")).not.toBeNull());
+  await waitFor(() => expect(document.querySelector(".result-prizes")).not.toBeNull());
   return screen.getByRole("region", { name: "今回の獲得景品" });
 }
 
@@ -104,39 +104,30 @@ describe("抽選結果で、今回の獲得景品をそのまま交換・発送�
     renderResult(drawWith(250), client);
     await fulfillmentRegion();
     for (const count of [100, 100, 50]) {
-      fireEvent.click(screen.getByRole("button", { name: "全て選択" }));
+      fireEvent.click(screen.getByRole("button", { name: "すべて選択" }));
       const bar = screen.getByRole("complementary", { name: "選択した景品の操作" });
-      expect(bar).toHaveTextContent(`${count} 点を選択中`);
-      if (count === 100) expect(within(bar).getByRole("button", { name: "発送を依頼する" })).toBeEnabled();
-      fireEvent.click(within(bar).getByRole("button", { name: "コインに交換する" }));
+      expect(bar).toHaveTextContent(`選択された${count}点の商品`);
+      if (count === 100) expect(within(bar).getByRole("button", { name: "発送依頼" })).toBeEnabled();
+      fireEvent.click(within(bar).getByRole("button", { name: "コインに交換" }));
       fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "コインに交換する" }));
       fireEvent.click(await within(screen.getByRole("dialog")).findByRole("button", { name: "閉じる" }));
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
       await waitFor(() => {
         const tray = screen.queryByRole("complementary", { name: "選択した景品の操作" });
         if (count === 50) expect(tray).not.toBeInTheDocument();
-        else expect(tray).toHaveTextContent("0 点を選択中");
+        else expect(tray).toHaveTextContent("選択された0点の商品");
       });
     }
     expect(client.exchangePrizes).toHaveBeenCalledTimes(3);
     expect(remaining).toHaveLength(0);
   }, 15000); // Three complete 100-item confirmation/reconciliation cycles.
-  it.each([1, 10, 100, 1000])("%i回の横帯はSnapshotのランクタグと共通サムネイルを表示する", async (count) => {
-    const result = drawWith(count);
-    result.results = result.results!.map((item, index) => ({ ...item,
-      rank: index === 0 ? null : { id: "historical-rank", name: `当時の等級${index}` },
-    }));
-    renderResult(result, prizeClient({ listPrizes: vi.fn().mockResolvedValue(response({ items: [], next_cursor: null })) }));
-    await screen.findByRole("heading", { name: "抽選結果一覧" });
-    const cards = document.querySelectorAll(".draw-result__snapshots--strip .draw-snapshot-card");
-    expect(cards).toHaveLength(Math.min(count, 100));
-    cards.forEach((card, index) => {
-      expect(card.querySelector(".draw-snapshot-card__thumbnail.prize-row__image")).not.toBeNull();
-      expect(card.querySelector(".rank-lineup-image")).toBeNull();
-      if (index === 0) expect(card.querySelector(".prize-tier")).toBeNull();
-      else expect(card.querySelector(".prize-tier")).toHaveTextContent(`当時の等級${index}`);
-      expect(card).toHaveTextContent(`抽選順 ${index + 1}`);
-    });
+  it("この画面で手続きできるときは、1回ごとの結果の帯や「抽選結果」の箱を出さない（デザイン 2026-11-13）", async () => {
+    renderResult(drawWith(10), prizeClient({ listPrizes: vi.fn().mockResolvedValue(response({ items: [prize(0, 10)], next_cursor: null })) }));
+    await fulfillmentRegion();
+    expect(screen.getAllByRole("heading", { level: 1, name: "抽選結果" })).toHaveLength(1);
+    expect(screen.queryByRole("heading", { name: "抽選結果一覧" })).not.toBeInTheDocument();
+    expect(document.querySelectorAll(".draw-snapshot-card")).toHaveLength(0);
+    expect(document.body).not.toHaveTextContent(/DRAW|RESULT|実行回数|消費コイン|実行日時/);
   });
 
   it("権限や保管期限が違う景品を同じ行にまとめない", () => {
@@ -146,20 +137,21 @@ describe("抽選結果で、今回の獲得景品をそのまま交換・発送�
     expect(groupPrizes([a, b, c])).toHaveLength(3);
   });
 
-  it("1000回の結果でも横帯は先頭100件。同じ景品が100件を超えたら100件ずつの行に分け、選んで交換できる", async () => {
+  it("1000回の結果で同じ景品が100件を超えたら100件ずつの行に分け、選んで交換できる", async () => {
     const items = Array.from({ length: 250 }, (_, i) => prize(i, 10, { presentation: { ...base.presentation!, name: "まとめ景品", prize_id: "same" } }));
     expect(groupPrizes(items).map((group) => group.items.length)).toEqual([100, 100, 50]);
     renderResult(drawWith(1000), prizeClient({ listPrizes: vi.fn().mockResolvedValue(response({ items, next_cursor: null })) }));
     const list = await fulfillmentRegion();
     const boxes = within(list).getAllByRole("checkbox", { name: "まとめ景品を選択" });
     expect(boxes).toHaveLength(3);
+    fireEvent.click(screen.getByRole("button", { name: "選択を解除" }));
     boxes.forEach((box) => expect(box).toBeEnabled());
-    expect(document.querySelectorAll(".draw-snapshot-card")).toHaveLength(100);
-    fireEvent.click(screen.getByRole("button", { name: "全て選択" }));
+    expect(document.querySelectorAll(".draw-snapshot-card")).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: "すべて選択" }));
     const bar = screen.getByRole("complementary", { name: "選択した景品の操作" });
-    expect(bar).toHaveTextContent("100 点を選択中");
-    expect(bar).toHaveTextContent("コイン交換すると 1,000 コイン");
-    expect(within(bar).getByRole("button", { name: "コインに交換する" })).toBeEnabled();
+    expect(bar).toHaveTextContent("選択された100点の商品");
+    expect(bar).toHaveTextContent("1,000 コイン");
+    expect(within(bar).getByRole("button", { name: "コインに交換" })).toBeEnabled();
     expect(boxes[1]).toBeDisabled();
   });
 
@@ -169,39 +161,77 @@ describe("抽選結果で、今回の獲得景品をそのまま交換・発送�
     renderResult(drawWith(2), client);
     const list = await fulfillmentRegion();
     expect(within(list).getAllByRole("checkbox")).toHaveLength(2);
-    fireEvent.click(screen.getByRole("button", { name: "全て選択" }));
-    expect(screen.getByRole("complementary", { name: "選択した景品の操作" })).toHaveTextContent("コイン交換すると 30 コイン");
+    fireEvent.click(screen.getByRole("button", { name: "すべて選択" }));
+    expect(screen.getByRole("complementary", { name: "選択した景品の操作" })).toHaveTextContent("30 コイン");
   });
 
   it("認証エラー時は交換操作を表示せず再読込を案内する", async () => {
     renderResult(drawWith(1), prizeClient({ listPrizes: vi.fn().mockRejectedValue(new Error("unauthorized")) }));
     expect(await screen.findByRole("alert")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "コインに交換する" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "コインに交換" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "もう一度読み込む" })).toBeInTheDocument();
   });
-  it("今回の抽選の景品だけを、コインが高い順・未選択で並べ、全て選択で合計と発送の基準を出す", async () => {
+
+  it("コインが高い順に並べ、いちばん上を大きく、2番目を一回り大きく出す", async () => {
+    const ranked = (index: number, points: number, id: string, name: string) => prize(index, points, { presentation: { ...base.presentation!, name: `景品${index}`, prize_id: `m-${index}`, rank: { id, name } } });
+    const items = [ranked(0, 1000, "rank-c", "その他"), ranked(1, 8400, "rank-b", "3等"), ranked(2, 120000, "rank-a", "2等"), ranked(3, 5000, "rank-b", "3等")];
+    expect(displayedPrizes(items).map((item) => item.id)).toEqual(["prize-2", "prize-1", "prize-3", "prize-0"]);
+
+    renderResult(drawWith(4), prizeClient({ listPrizes: vi.fn().mockResolvedValue(response({ items, next_cursor: null })) }));
+    const list = await fulfillmentRegion();
+    const cards = Array.from(list.querySelectorAll(".result-prize"));
+    expect(cards.map((card) => card.querySelector("h3")!.textContent)).toEqual(["景品2", "景品1", "景品3", "景品0"]);
+    expect(cards.map((card) => card.className.match(/result-prize--(big|mid|normal)/)![1])).toEqual(["big", "mid", "normal", "normal"]);
+    expect(cards[1]).toHaveTextContent("3等");
+    expect(cards[1]).toHaveTextContent("8,400 コイン");
+    expect(cards[1]).toHaveTextContent(/発送依頼期限 \d{4}\/\d{2}\/\d{2}/);
+  });
+
+  it("1回だけ引いたときは、大きいカードだけを出す", async () => {
+    renderResult(drawWith(1), prizeClient({ listPrizes: vi.fn().mockResolvedValue(response({ items: [prize(0, 2000)], next_cursor: null })) }));
+    const list = await fulfillmentRegion();
+    expect(list.querySelectorAll(".result-prize--big")).toHaveLength(1);
+    expect(list.querySelector(".result-prizes__rows")).toBeNull();
+  });
+
+  it("今回の抽選の景品だけを並べ、最初はすべて選択済み。発送依頼は合計が基準に満たないあいだ押せない", async () => {
     const other = prize(99, 9999, { draw_result_id: "other-draw", id: "other" });
     const client = prizeClient({ listPrizes: vi.fn().mockResolvedValue(response({ items: [prize(0, 2), other, prize(1, 50)], next_cursor: null })) });
     renderResult(drawWith(2), client);
     const list = await fulfillmentRegion();
     const names = within(list).getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent);
     expect(names).toEqual(["景品1", "景品0"]);
-    expect(within(list).getByRole("checkbox", { name: "景品1を選択" })).not.toBeChecked();
+    expect(within(list).getByRole("checkbox", { name: "景品1を選択" })).toBeChecked();
+    expect(within(list).getByRole("checkbox", { name: "景品0を選択" })).toBeChecked();
     expect(within(list).queryByText("景品99")).not.toBeInTheDocument();
+    expect(within(list).queryByRole("button", { name: /コインが高い順|コインが低い順/ })).not.toBeInTheDocument();
     const bar = screen.getByRole("complementary", { name: "選択した景品の操作" });
-    expect(bar).toHaveTextContent("0 点を選択中");
-    expect(within(bar).getByRole("button", { name: "コインに交換する" })).toBeDisabled();
-    expect(await within(bar).findByText("発送依頼には合計1,500コイン以上の商品選択が必要です")).toBeInTheDocument();
-    fireEvent.click(within(bar).getByRole("button", { name: "全て選択" }));
-    expect(bar).toHaveTextContent("コイン交換すると 52 コイン");
+    expect(bar).toHaveTextContent("選択された2点の商品");
+    expect(bar).toHaveTextContent("52 コイン");
+    expect(within(bar).getByRole("button", { name: "コインに交換" })).toBeEnabled();
+    expect(await within(bar).findByText("発送依頼には合計1,500コイン以上の商品選択が必要です")).toHaveClass("result-pick__note--short");
+    expect(within(bar).getByRole("button", { name: "発送依頼" })).toBeDisabled();
     fireEvent.click(within(list).getByRole("checkbox", { name: "景品1を選択" }));
-    expect(bar).toHaveTextContent("コイン交換すると 2 コイン");
-    fireEvent.click(within(list).getByRole("button", { name: /コインが高い順/ }));
-    expect(within(list).getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent)).toEqual(["景品0", "景品1"]);
-    expect(bar).toHaveTextContent("0 点を選択中");
+    expect(bar).toHaveTextContent("選択された1点の商品");
+    expect(bar).toHaveTextContent("2 コイン");
+    fireEvent.click(within(bar).getByRole("button", { name: "選択を解除" }));
+    expect(bar).toHaveTextContent("選択された0点の商品");
+    expect(within(bar).getByRole("button", { name: "コインに交換" })).toBeDisabled();
+    fireEvent.click(within(bar).getByRole("button", { name: "すべて選択" }));
+    expect(bar).toHaveTextContent("52 コイン");
   });
 
-  it("交換した景品は一覧から消え、このあとの欄に「オリパに戻る」と次の操作を出す", async () => {
+  it("合計が基準以上なら、発送依頼を押せる", async () => {
+    renderResult(drawWith(2), prizeClient({ listPrizes: vi.fn().mockResolvedValue(response({ items: [prize(0, 1000), prize(1, 500)], next_cursor: null })) }));
+    await fulfillmentRegion();
+    const bar = screen.getByRole("complementary", { name: "選択した景品の操作" });
+    await within(bar).findByText("発送依頼には合計1,500コイン以上の商品選択が必要です");
+    expect(within(bar).getByRole("button", { name: "発送依頼" })).toBeEnabled();
+    fireEvent.click(screen.getByRole("checkbox", { name: "景品1を選択" }));
+    expect(within(bar).getByRole("button", { name: "発送依頼" })).toBeDisabled();
+  });
+
+  it("交換した景品は一覧から消える", async () => {
     const converted = (item: UserPrize): UserPrize => ({ ...item, status: "converted", allowed_actions: { point_exchange: { allowed: false, unavailable_reason: "status_not_actionable" }, selection: { allowed: false, unavailable_reason: "status_not_actionable" }, shipping: { allowed: false, unavailable_reason: "status_not_actionable" } } });
     const a = prize(0, 100);
     const b = prize(1, 200);
@@ -213,13 +243,11 @@ describe("抽選結果で、今回の獲得景品をそのまま交換・発送�
     });
     renderResult(drawWith(2), client);
     const list = await fulfillmentRegion();
-    expect(within(list).getByRole("link", { name: "オリパに戻る" })).toHaveAttribute("href", "/gachas");
-    const next = screen.getByRole("region", { name: "このあと" });
-    expect(within(next).getByRole("link", { name: "獲得景品を見る" })).toHaveAttribute("href", "/mypage/prizes");
-    expect(within(next).getByRole("link", { name: "トップに戻る" })).toHaveAttribute("href", "/");
+    expect(screen.queryByRole("region", { name: "このあと" })).not.toBeInTheDocument();
 
+    fireEvent.click(screen.getByRole("button", { name: "選択を解除" }));
     fireEvent.click(within(list).getByRole("checkbox", { name: "景品1を選択" }));
-    fireEvent.click(screen.getByRole("button", { name: "コインに交換する" }));
+    fireEvent.click(screen.getByRole("button", { name: "コインに交換" }));
     fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "コインに交換する" }));
     await waitFor(() => expect(client.exchangePrizes).toHaveBeenCalledWith(["prize-1"], { idempotency_key: expect.any(String) }));
     await waitFor(() => expect(within(list).queryByText("景品1")).not.toBeInTheDocument());
@@ -233,10 +261,14 @@ describe("抽選結果で、今回の獲得景品をそのまま交換・発送�
     const list = await fulfillmentRegion();
     expect(within(list).getAllByRole("checkbox")).toHaveLength(2);
     expect(within(list).getByRole("heading", { name: "10コイン× 3" })).toBeInTheDocument();
-    fireEvent.click(within(list).getByRole("checkbox", { name: "10コインを選択" }));
     const bar = screen.getByRole("complementary", { name: "選択した景品の操作" });
-    expect(bar).toHaveTextContent("3 点を選択中");
-    expect(bar).toHaveTextContent("コイン交換すると 30 コイン");
+    expect(bar).toHaveTextContent("選択された4点の商品");
+    expect(bar).toHaveTextContent("330 コイン");
+    fireEvent.click(within(list).getByRole("checkbox", { name: "景品3を選択" }));
+    expect(bar).toHaveTextContent("選択された3点の商品");
+    expect(bar).toHaveTextContent("30 コイン");
+    fireEvent.click(within(list).getByRole("checkbox", { name: "10コインを選択" }));
+    expect(bar).toHaveTextContent("選択された0点の商品");
   });
 
   it("大量の結果は全件を読んでから並べ替え、100件ずつ表示する（表示していない景品は選べない）", async () => {
@@ -268,7 +300,7 @@ describe("抽選結果で、今回の獲得景品をそのまま交換・発送�
     renderResult(drawWith(total), client);
     const list = await fulfillmentRegion();
     fireEvent.click(screen.getByRole("button", { name: /さらに表示/ }));
-    fireEvent.click(screen.getByRole("button", { name: "全て選択" }));
+    fireEvent.click(screen.getByRole("button", { name: "すべて選択" }));
     const checked = within(list).getAllByRole("checkbox").filter((box) => (box as HTMLInputElement).checked);
     expect(checked).toHaveLength(DRAW_FULFILLMENT_MAX_SELECTION);
     const bar = screen.getByRole("complementary", { name: "選択した景品の操作" });
@@ -300,10 +332,10 @@ it("preserves both exchange-only selections after successful mixed shipping", as
     getShippingRequest: vi.fn().mockResolvedValue(response({ id: "shipping" })),
   });
   const auth = { getCurrentSession: vi.fn().mockResolvedValue(response(PUBLIC_AUTH_FIXTURE.authenticated_session)), getSmsVerificationStatus: vi.fn().mockResolvedValue(response({ verified: true })) } as unknown as AuthClientAdapter;
-  render(<SessionProvider client={auth}><PrizeClientProvider client={api}><DrawResultFulfillment backHref="/gachas" onExchanged={vi.fn()} result={drawWith(3)} /></PrizeClientProvider></SessionProvider>);
+  render(<SessionProvider client={auth}><PrizeClientProvider client={api}><DrawResultFulfillment onExchanged={vi.fn()} result={drawWith(3)} /></PrizeClientProvider></SessionProvider>);
   await fulfillmentRegion();
-  fireEvent.click(screen.getByRole("button", { name: "全て選択" }));
-  fireEvent.click(screen.getByRole("button", { name: "発送を依頼する" }));
+  fireEvent.click(screen.getByRole("button", { name: "すべて選択" }));
+  fireEvent.click(screen.getByRole("button", { name: "発送依頼" }));
   const dialog = await screen.findByRole("dialog");
   await waitFor(() => expect(within(dialog).getByRole("button", { name: "発送を依頼する" })).toBeEnabled());
   fireEvent.click(within(dialog).getByRole("button", { name: "発送を依頼する" }));
@@ -311,6 +343,6 @@ it("preserves both exchange-only selections after successful mixed shipping", as
   expect(screen.getByRole("checkbox", { name: "景品0を選択" })).not.toBeChecked();
   expect(screen.getByRole("checkbox", { name: "景品1を選択" })).toBeChecked();
   expect(screen.getByRole("checkbox", { name: "景品2を選択" })).toBeChecked();
-  expect(screen.getByRole("button", { name: "発送を依頼する" })).toBeDisabled();
-  expect(screen.getByRole("button", { name: "コインに交換する" })).toBeEnabled();
+  expect(screen.getByRole("button", { name: "発送依頼" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "コインに交換" })).toBeEnabled();
 });

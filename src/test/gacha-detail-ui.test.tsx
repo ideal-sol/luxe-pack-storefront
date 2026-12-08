@@ -66,9 +66,9 @@ describe("gacha detail UI", () => {
     renderDetail();
     expect(await screen.findByRole("heading", { level: 1, name: detail.title })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "SMS認証へ" })).toBeInTheDocument();
-    expect(screen.queryByLabelText("日次抽選回数")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "1回抽選する" })).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "提供割合を見る" })).toBeInTheDocument();
+    expect(screen.queryByLabelText("抽選オプション")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "1回引く" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "提供割合（確率）を見る" })).toBeInTheDocument();
   });
   it("labels only the canonical shipping-only lineup prize", async () => {
     const lineup = detail.prizes![0]!;
@@ -87,27 +87,29 @@ describe("gacha detail UI", () => {
     renderDetail(publicClient({ getGachaPresentation }));
 
     expect(await screen.findByRole("heading", { level: 1, name: detail.title })).toBeInTheDocument();
-    expect(screen.getAllByText(`${detail.price_points} コイン`)).toHaveLength(2);
-    expect(screen.getByText(`${detail.remaining_count.toLocaleString()} / ${detail.total_count.toLocaleString()}`)).toBeInTheDocument();
+    // 単価・残り口数・メーターは、下に貼り付くエリアにだけ出す（サムネイルの下には出さない）。
+    const tray = screen.getByLabelText("抽選オプション");
+    expect(within(tray).getByText(detail.price_points.toLocaleString())).toBeInTheDocument();
+    expect(within(tray).getByRole("progressbar", { name: `残り${detail.remaining_count}口、全${detail.total_count}口` })).toBeInTheDocument();
+    expect(document.querySelectorAll('[role="progressbar"]')).toHaveLength(1);
     expect(screen.getByText(detail.category.name)).toBeInTheDocument();
-    expect(screen.getByText(`#${detail.tags[0]!.name}`)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: rank.rank_name })).toBeInTheDocument();
     expect(screen.getByRole("img", { name: rank.lineup_image.alt_text! }).getAttribute("src")
       ?.endsWith(rank.lineup_image.path)).toBe(true);
     expect(screen.queryByText(/設定総数/)).not.toBeInTheDocument();
     // 割合そのものは詳細に出さない（SITE-023）。出すのは提供割合ページへのリンクだけ。
-    expect(screen.getAllByText(/提供割合/).map((element) => element.textContent)).toEqual(["提供割合を見る"]);
+    expect(screen.getAllByText(/提供割合/).map((element) => element.textContent)).toEqual(["提供割合（確率）を見る ›"]);
     expect(screen.queryByText(rank.rank_id)).not.toBeInTheDocument();
-    expect(screen.getAllByText("販売中")).toHaveLength(2);
-    expect(screen.getByText("対象: 初回ユーザー")).toBeInTheDocument();
+    expect(screen.getAllByText("販売中")).toHaveLength(1);
     expect(getGachaPresentation).toHaveBeenCalledWith(detail.id);
   });
 
-  it("opens the notices and terms section from the start", async () => {
+  it("keeps the notices and terms section closed at first, with the red reminder", async () => {
     renderDetail(publicClient({ getGachaPresentation: presentationResponse(presentation) }));
     await screen.findByRole("heading", { level: 1, name: detail.title });
     const notices = screen.getByText("注意事項・ご利用条件").closest("details");
-    expect(notices).toHaveAttribute("open");
+    expect(notices).not.toHaveAttribute("open");
+    expect(notices).toHaveTextContent("※ご購入前に必ずご確認ください");
     expect(notices).toHaveTextContent(detail.notices!);
   });
 
@@ -118,7 +120,7 @@ describe("gacha detail UI", () => {
     }));
 
     expect(await screen.findByRole("heading", { name: rank.rank_name })).toBeInTheDocument();
-    expect(document.querySelectorAll(".prize-rank")).toHaveLength(1);
+    expect(document.querySelectorAll(".oripa-lineup__tier")).toHaveLength(1);
     expect(screen.queryByText("景品なしRank")).not.toBeInTheDocument();
   });
 
@@ -148,18 +150,18 @@ describe("gacha detail UI", () => {
   it("groups every prize in API order and shows its own total inventory only for opted-in ranks", async () => {
     renderDetail();
     await screen.findByRole("heading", { level: 1, name: detail.title });
-    const tiles = [...document.querySelectorAll(".prize-rank__prize")];
+    const tiles = [...document.querySelectorAll(".oripa-lineup__card")];
     expect(tiles).toHaveLength(detail.prizes!.length);
     expect(tiles.map((tile) => tile.getAttribute("aria-label"))).toEqual(detail.prizes!.map((prize) => prize.name));
     detail.prizes!.forEach((prize, index) => {
       const tile = tiles[index]! as HTMLElement;
-      expect(tile.closest(".prize-rank")).toHaveAttribute("aria-labelledby", `rank-${prize.rank_id}`);
+      expect(tile.closest(".oripa-lineup__tier")).toHaveAttribute("aria-labelledby", `rank-${prize.rank_id}`);
       if (index < 3) {
         expect(within(tile).getByText(`${prize.total_inventory}点`)).toBeInTheDocument();
         expect(tile.querySelector("img")).toHaveAttribute("src", expect.stringContaining(prize.presentation_asset!.path));
       } else {
-        expect(tile.querySelector(".prize-rank__stock")).toBeNull();
-        expect(within(tile).getByText("PRIZE IMAGE")).toBeInTheDocument();
+        expect(tile.querySelector(".oripa-lineup__stock")).toBeNull();
+        expect(within(tile).getByText("画像を準備中")).toBeInTheDocument();
       }
     });
     expect(screen.queryByText(/設定総数/)).not.toBeInTheDocument();
@@ -172,7 +174,7 @@ describe("gacha detail UI", () => {
     const changed = { ...detail, prizes, ranks: [{ ...rank, lineup_image: { ...rank.lineup_image, path: "" } }] } satisfies GachaDetail;
     renderDetail(publicClient({ getGachaBySlug: vi.fn().mockResolvedValue(response({ data: changed })) }));
     expect(await screen.findByText(rank.rank_name)).toBeInTheDocument();
-    const tiles = [...document.querySelectorAll(".prize-rank__prize")];
+    const tiles = [...document.querySelectorAll(".oripa-lineup__card")];
     expect(tiles.map((tile) => tile.getAttribute("aria-label"))).toEqual(prizes.filter((prize) => prize.rank_id === rank.rank_id).map((prize) => prize.name));
     expect(screen.getAllByText("0点")).toHaveLength(3);
   });
@@ -182,20 +184,20 @@ describe("gacha detail UI", () => {
     delete legacy.prizes;
     renderDetail(publicClient({ getGachaBySlug: vi.fn().mockResolvedValue(response({ data: legacy })) }));
     await screen.findByRole("heading", { level: 1, name: detail.title });
-    expect(document.querySelectorAll(".prize-rank__stock")).toHaveLength(0);
+    expect(document.querySelectorAll(".oripa-lineup__stock")).toHaveLength(0);
   });
 
-  it("moves the canonical description directly after the Prize lineup without duplication", async () => {
+  it("shows the canonical description once, beside the thumbnail and before the Prize lineup", async () => {
     const view = renderDetail();
-    expect(await screen.findByRole("heading", { name: "オリパ説明" })).toBeInTheDocument();
-    const summary = view.container.querySelector(".gacha-detail__summary");
+    expect(await screen.findByRole("heading", { name: "このオリパについて" })).toBeInTheDocument();
+    const info = view.container.querySelector(".oripa-detail__info");
     const prizes = screen.getByRole("region", { name: "景品ラインナップ" });
-    const description = screen.getByRole("region", { name: "オリパ説明" });
+    const description = screen.getByRole("region", { name: "このオリパについて" });
 
-    expect(summary).not.toHaveTextContent(detail.description!);
+    expect(info).toContainElement(description);
     expect(description).toHaveTextContent(detail.description!);
     expect(screen.getAllByText(detail.description!)).toHaveLength(1);
-    expect(prizes.compareDocumentPosition(description) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(description.compareDocumentPosition(prizes) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("does not add a description section when the canonical description is absent", async () => {
@@ -204,7 +206,7 @@ describe("gacha detail UI", () => {
       getGachaBySlug: vi.fn().mockResolvedValue(response({ data: withoutDescription })),
     }));
     expect(await screen.findByRole("heading", { level: 1, name: detail.title })).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "オリパ説明" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "このオリパについて" })).not.toBeInTheDocument();
   });
 
   it("distinguishes loading, configuration, not found, and typed errors", async () => {
@@ -250,21 +252,41 @@ describe("gacha detail UI", () => {
       presentation_asset: null,
     } satisfies GachaDetail;
     renderDetail(publicClient({ getGachaBySlug: vi.fn().mockResolvedValue(response({ data: missingAssets })) }));
-    expect(await screen.findByText("PACK IMAGE")).toBeInTheDocument();
+    expect((await screen.findAllByText("画像を準備中")).length).toBeGreaterThan(0);
+    expect(document.querySelector(".oripa-detail__visual img")).toBeNull();
     fireEvent.error(screen.getByRole("img", { name: rank.lineup_image.alt_text! }));
     expect(await screen.findByText(rank.rank_name)).toBeInTheDocument();
   });
 
-  it("renders only Backend-returned draw counts and opens the execution confirmation", async () => {
+  it("renders only Backend-returned draw counts and opens the confirmation straight from a count button", async () => {
     renderDetail();
-    const one = await screen.findByRole("button", { name: "1回" });
-    expect(screen.getByRole("button", { name: "5回" })).toBeEnabled();
-    expect(screen.getByRole("button", { name: "10回" })).toBeEnabled();
-    expect(screen.queryByRole("button", { name: "100回" })).not.toBeInTheDocument();
-    fireEvent.click(one);
-    expect(one).toHaveAttribute("aria-pressed", "true");
-    fireEvent.click(screen.getByRole("button", { name: "1回抽選する" }));
-    expect(screen.getByRole("dialog", { name: "抽選内容を確認" })).toBeInTheDocument();
+    const one = await screen.findByRole("button", { name: "1回引く" });
+    expect(screen.getByRole("button", { name: "5回引く" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "10回引く" })).toBeEnabled();
+    expect(screen.queryByRole("button", { name: "100回引く" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "10回引く" }));
+    const dialog = screen.getByRole("dialog", { name: "抽選内容を確認" });
+    expect(dialog).toHaveTextContent(`${detail.title} を${(detail.price_points * 10).toLocaleString()}コイン 消費して 10回 引きます。よろしいですか？`);
+    expect(within(dialog).getByRole("button", { name: "オリパを引く" })).toBeEnabled();
+    expect(within(dialog).queryByText("CONFIRM")).not.toBeInTheDocument();
+    // 注意事項へのリンクは、確認を閉じて注意事項を開く
+    fireEvent.click(within(dialog).getByRole("button", { name: "注意事項・ご利用条件" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByText("注意事項・ご利用条件").closest("details")).toHaveAttribute("open");
+    expect(one).toBeEnabled();
+  });
+
+  it("links to the published commerce page and omits the notices action when there are no notices", async () => {
+    renderDetail(publicClient({
+      getGachaBySlug: vi.fn().mockResolvedValue(response({ data: { ...detail, notices: null, prizes: [] } })),
+      listFooterPages: vi.fn().mockResolvedValue(response({ items: [{ slug: "commerce", title: "特定商取引法に基づく表記" }] })),
+    }));
+    fireEvent.click(await screen.findByRole("button", { name: "1回引く" }));
+    const dialog = within(screen.getByRole("dialog"));
+    expect(dialog.getByRole("link", { name: "特定商取引法に基づく表記" })).toHaveAttribute("href", "/pages/commerce");
+    expect(dialog.queryByRole("button", { name: "注意事項・ご利用条件" })).not.toBeInTheDocument();
+    fireEvent.click(dialog.getByRole("button", { name: "キャンセル" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("uses the canonical login CTA for an anonymous presentation", async () => {
@@ -277,8 +299,7 @@ describe("gacha detail UI", () => {
       user_state: "unauthenticated",
     };
     renderDetail(publicClient({ getGachaPresentation: presentationResponse(anonymous) }));
-    expect(await screen.findByRole("link", { name: "ログインして抽選する" })).toHaveAttribute("href", "/login");
-    expect(screen.getByText("抽選するにはログインが必要です。")).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "ログインして引く" })).toHaveAttribute("href", "/login");
   });
 
   it.each([
@@ -316,8 +337,7 @@ describe("gacha detail UI", () => {
     };
     renderDetail(publicClient({ getGachaPresentation: presentationResponse(limited) }));
     expect(await screen.findByText("本日の抽選上限に達しています。")).toBeInTheDocument();
-    expect(screen.getAllByText("10回", { selector: "dd" })).toHaveLength(2);
-    expect(screen.getByText("0回", { selector: "dd" })).toBeInTheDocument();
+    expect(screen.getByText(/お一人様 1日10口まで/)).toHaveTextContent("お一人様 1日10口まで（本日の残り 0口）");
     expect(screen.getByLabelText("抽選オプション")).toHaveAttribute("data-cta-state", "disabled");
   });
 
@@ -327,8 +347,8 @@ describe("gacha detail UI", () => {
       daily_limit: { ...presentation.daily_limit, limit: 0, remaining: null, unlimited: true, used: null },
     };
     renderDetail(publicClient({ getGachaPresentation: presentationResponse(unlimited) }));
-    expect(await screen.findByText("制限なし")).toBeInTheDocument();
-    expect(screen.getByText("このオリパの抽選対象です。")).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "1回引く" })).toBeEnabled();
+    expect(screen.queryByText(/お一人様/)).not.toBeInTheDocument();
   });
 });
 
@@ -342,9 +362,9 @@ it("resolves new detail, lineup and prize images through CloudFront", async () =
     };
     renderDetail(publicClient({ getGachaBySlug: vi.fn().mockResolvedValue(response({ data: next })) }));
     await screen.findByRole("heading", { level: 1, name: detail.title });
-    expect(document.querySelector(".gacha-detail__visual img")).toHaveAttribute("src", "https://cdn.example.test/gacha/detail.webp");
+    expect(document.querySelector(".oripa-detail__visual img")).toHaveAttribute("src", "https://cdn.example.test/gacha/detail.webp");
     expect(document.querySelector(".rank-lineup-image img")).toHaveAttribute("src", "https://cdn.example.test/rank-masters/lineup.webp");
-    expect(document.querySelector(".prize-rank__prize img")).toHaveAttribute("src", "https://cdn.example.test/gacha/prize.webp");
+    expect(document.querySelector(".oripa-lineup__card img")).toHaveAttribute("src", "https://cdn.example.test/gacha/prize.webp");
   } finally { vi.unstubAllEnvs(); }
 });
 
