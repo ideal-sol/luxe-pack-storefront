@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSession } from "@/components/auth/session-provider";
 import { SmsVerificationRequiredDialog } from "@/components/account/sms-verification-required-dialog";
@@ -8,9 +7,11 @@ import { CatalogLoading } from "@/components/catalog/catalog-message";
 import { useOptionalPrizeClient } from "@/components/prizes/prize-client-provider";
 import { PrizeFulfillmentDialog } from "@/components/prizes/prize-fulfillment";
 import { actionablePrizes, type FulfillmentAction, type FulfillmentCompletion, isExchangeOnly, retainedSelection } from "@/components/prizes/prize-actions";
-import { shippingRequirement } from "@/components/prizes/shipping-minimum";
+import { shippingRequirement, shippingTotal } from "@/components/prizes/shipping-minimum";
 import { presentPlatformProblem, presentSmsProblem, type DrawResponse, type UserPrize } from "@/lib/platform";
-import { PrizeRow } from "@/components/prizes/prize-row";
+import { formatPrizeDate, prizeName, prizeStatusBadge, prizeStatusFilter } from "@/components/prizes/prize-row";
+import { CatalogAsset } from "@/components/catalog/catalog-asset";
+import { RankLineupImage } from "@/components/catalog/rank-lineup-image";
 
 /**
  * 抽選結果の画面で、今回当たった景品をそのまま「コインに交換」「発送依頼」できる一覧（2026-10-31 要望。オリパワン寄せ）。
@@ -18,7 +19,12 @@ import { PrizeRow } from "@/components/prizes/prize-row";
  * - 景品は /me/prizes を新しい順に読み、今回の抽選結果（draw_result_id）に当たるものを**すべて**拾ってから並べる
  *   （並べ替えを今回の全件に効かせるため。1000連でも、表示していない景品に高いものが残らない）。
  * - 表示は DRAW_FULFILLMENT_PAGE_SIZE（100）件ずつ。「さらに表示」で続きを出す（読み込みは済んでいる）。
- * - 選択できるのは表示中の景品だけ。最初は何も選ばない。表示していない景品が勝手に交換・発送されることはない。
+ * - 選択できるのは表示中の景品だけ。表示していない景品が勝手に交換・発送されることはない。
+ *
+ * デザイン最終版 2026-11-13（抽選結果の作り直し）：
+ * - 並びは常にコインが高い順（並べ替えのボタンは置かない）。いちばん上を大きく、2番目を一回り大きい行、以降を通常の行で出す。
+ * - 最初はすべて選択済み（1回に手続きできる100件まで）。選択中は薄い緑の背景と右上のチェック。
+ * - 選択数・合計・「コインに交換」「発送依頼」の帯は、画面の下に貼り付ける。
  */
 export const DRAW_FULFILLMENT_PAGE_SIZE = 100;
 /** 交換・発送は1回に100件まで（Platform の INVALID_PRIZE_SELECTION）。選択もこの件数までにする */
@@ -27,8 +33,6 @@ export const DRAW_FULFILLMENT_MAX_SELECTION = 100;
 const MAX_REQUESTS_PER_LOAD = 150;
 /** 今回の抽選より、この時間以上古い景品だけのページが来たら、それ以上は探さない */
 const OLDER_THAN_DRAW_MS = 10 * 60 * 1000;
-
-type SortOrder = "desc" | "asc";
 
 type ListState =
   | { readonly status: "loading"; readonly loaded: number }
@@ -125,8 +129,77 @@ export function groupPrizes(items: readonly UserPrize[]): readonly PrizeGroup[] 
   });
 }
 
+/**
+ * 表示する景品（交換済みを除く）。並びは、コインが高い順。
+ * 「等賞の高い順」にするには等賞の順番が要るが、抽選結果と獲得景品のどちらにも入っていない
+ * （今のオリパの等賞の並びを読んで当てはめることは、過去の結果を今の設定で読み替えることになるので行わない）。
+ * Platform が等賞の順番を返すようになったら、ここで第1の並びに使う。
+ */
+export function displayedPrizes(items: readonly UserPrize[]): UserPrize[] {
+  // この画面でコインに交換した景品（交換処理中を含む）は、一覧から消す（2026-10-31 要望）。獲得景品の画面には今までどおり残る。
+  return items.filter((item) => item.status !== "converted" && item.status !== "exchange_processing")
+    .sort((a, b) => b.exchange_points - a.exchange_points);
+}
+
+/** 表示中の行のうち、選べるものを上から順に、1回に手続きできる件数まで選ぶ。 */
+function selectableIds(groups: readonly PrizeGroup[]): ReadonlySet<string> {
+  const next = new Set<string>();
+  for (const group of groups) {
+    if (!group.selectable || next.size + group.items.length > DRAW_FULFILLMENT_MAX_SELECTION) continue;
+    for (const item of group.items) next.add(item.id);
+  }
+  return next;
+}
+
+type PrizeCardSize = "big" | "mid" | "normal";
+
+/** 抽選結果の景品1行。大きさは3段階（いちばん上・2番目・それ以降）。 */
+function ResultPrizeCard({ checked, disabled, group, lineupImage, onToggle, size }: {
+  readonly checked: boolean;
+  readonly disabled: boolean;
+  readonly group: PrizeGroup;
+  readonly lineupImage: Parameters<typeof RankLineupImage>[0]["image"];
+  readonly onToggle: (checked: boolean) => void;
+  readonly size: PrizeCardSize;
+}) {
+  const prize = group.first;
+  const presentation = prize.presentation;
+  const image = presentation?.image?.media_type === "image" ? presentation.image : null;
+  const name = prizeName(prize);
+  const count = group.items.length;
+  const stored = prizeStatusFilter(prize) === "stored";
+  const rank = presentation?.rank ?? null;
+  return (
+    <label className={`result-prize result-prize--${size}${checked ? " result-prize--selected" : ""}${disabled && !checked ? " result-prize--off" : ""}`}>
+      <input
+        aria-label={`${name}を選択`}
+        checked={checked}
+        className="result-prize__input"
+        disabled={disabled}
+        onChange={(event) => onToggle(event.currentTarget.checked)}
+        type="checkbox"
+      />
+      <span aria-hidden="true" className="result-prize__check">✓</span>
+      {size === "big" && rank && (
+        <span className="result-prize__band"><RankLineupImage image={lineupImage} name={rank.name} /></span>
+      )}
+      <span className="result-prize__photo">
+        <CatalogAsset alt={image?.alt_text ?? name} fallbackLabel="画像を準備中" {...(image?.path ? { src: image.path } : {})} />
+      </span>
+      <span className="result-prize__body">
+        {size !== "big" && rank && <span className="result-prize__rank">{rank.name}</span>}
+        <h3 className="result-prize__name">{name}{count > 1 && <span className="result-prize__count">{" "}× {new Intl.NumberFormat("ja-JP").format(count)}</span>}</h3>
+        <span className="result-prize__coin"><i aria-hidden="true" />{new Intl.NumberFormat("ja-JP").format(group.points)} コイン</span>
+        {stored
+          ? <span className="result-prize__limit">発送依頼期限 <time dateTime={prize.storage_expires_at}>{formatPrizeDate(prize.storage_expires_at)}</time></span>
+          : <span className="result-prize__state">{prizeStatusBadge(prize).label}</span>}
+        {prize.shipping_only === true && <span className="result-prize__state">配送のみ・コイン交換不可</span>}
+      </span>
+    </label>
+  );
+}
+
 interface DrawResultFulfillmentProps {
-  readonly backHref: string;
   readonly onExchanged: () => void;
   readonly onRemainingChange?: (remaining: number) => void;
   readonly result: DrawResponse;
@@ -139,7 +212,6 @@ export function DrawResultFulfillment(props: DrawResultFulfillmentProps) {
 }
 
 function DrawResultFulfillmentContent({
-  backHref,
   onExchanged,
   onRemainingChange,
   result,
@@ -150,7 +222,6 @@ function DrawResultFulfillmentContent({
   const [state, setState] = useState<ListState>({ loaded: 0, status: "loading" });
   const [visibleCount, setVisibleCount] = useState(DRAW_FULFILLMENT_PAGE_SIZE);
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
-  const [sort, setSort] = useState<SortOrder>("desc");
   const [requestKey, setRequestKey] = useState(0);
   const [action, setAction] = useState<FulfillmentAction | null>(null);
   const [shippingChecking, setShippingChecking] = useState(false);
@@ -159,6 +230,15 @@ function DrawResultFulfillmentContent({
   const [requiredPoints, setRequiredPoints] = useState<bigint | null>(null);
   const actionRef = useRef<FulfillmentAction | null>(null);
   const userId = session.status === "authenticated" ? session.session.user?.id ?? null : null;
+
+  /** 等賞の id → 等賞の帯の画像（今回の抽選結果に入っているもの）。 */
+  const lineupImages = useMemo(() => {
+    const images = new Map<string, NonNullable<DrawResponse["results"]>[number]["rank_lineup_image"]>();
+    for (const item of result.results ?? []) {
+      if (item.rank && item.rank_lineup_image && !images.has(item.rank.id)) images.set(item.rank.id, item.rank_lineup_image);
+    }
+    return images;
+  }, [result.results]);
 
   const loadAll = useCallback(async (onProgress?: (matched: number) => void) => {
     if (!client || !resultIds) return [];
@@ -170,7 +250,12 @@ function DrawResultFulfillmentContent({
     if (!client || !userId || !resultIds || resultIds.size === 0) return;
     let active = true;
     void loadAll((loaded) => { if (active) setState({ loaded, status: "loading" }); })
-      .then((items) => { if (active) setState({ items, status: "ready" }); })
+      .then((items) => {
+        if (!active) return;
+        setState({ items, status: "ready" });
+        // 最初は、表示中の景品をすべて選択済みにする（1回に手続きできる100件まで）。
+        setSelected(selectableIds(groupPrizes(displayedPrizes(items)).slice(0, DRAW_FULFILLMENT_PAGE_SIZE)));
+      })
       .catch((error: unknown) => { if (active) setState({ message: presentPlatformProblem(error).message, status: "error" }); });
     return () => { active = false; };
   }, [client, loadAll, requestKey, resultIds, userId]);
@@ -192,20 +277,14 @@ function DrawResultFulfillmentContent({
     const retained = retainedSelection(items, completion.retainedIds);
     setSelected(retained);
     if (retained.size > 0) {
-      const ordered = items.filter((item) => item.status !== "converted" && item.status !== "exchange_processing")
-        .sort((a, b) => sort === "desc" ? b.exchange_points - a.exchange_points : a.exchange_points - b.exchange_points);
-      const groups = groupPrizes(ordered);
+      const groups = groupPrizes(displayedPrizes(items));
       const lastRetained = groups.reduce((last, group, index) => group.items.some((item) => retained.has(item.id)) ? index + 1 : last, 0);
       setVisibleCount((count) => Math.max(count, lastRetained));
     }
     if (actionRef.current === "point_exchange") onExchanged();
-  }, [loadAll, onExchanged, sort]);
+  }, [loadAll, onExchanged]);
 
-  const items = useMemo(() => {
-    if (state.status !== "ready") return [];
-    // この画面でコインに交換した景品（交換処理中を含む）は、一覧から消す（2026-10-31 要望）。獲得アイテムの画面には今までどおり残る。
-    return state.items.filter((item) => item.status !== "converted" && item.status !== "exchange_processing").sort((a, b) => sort === "desc" ? b.exchange_points - a.exchange_points : a.exchange_points - b.exchange_points);
-  }, [sort, state]);
+  const items = useMemo(() => state.status === "ready" ? displayedPrizes(state.items) : [], [state]);
   const groups = useMemo(() => groupPrizes(items), [items]);
   const visibleGroups = useMemo(() => groups.slice(0, visibleCount), [groups, visibleCount]);
   const visibleItems = useMemo(() => visibleGroups.flatMap((group) => group.items), [visibleGroups]);
@@ -218,6 +297,9 @@ function DrawResultFulfillmentContent({
   const selectedPoints = actionablePrizes(selectedItems, "point_exchange").reduce((sum, item) => sum + item.exchange_points, 0);
   const canExchange = actionablePrizes(selectedItems, "point_exchange").length > 0;
   const canShip = actionablePrizes(selectedItems, "shipping").length > 0;
+  // 発送依頼は、選んだ景品の合計が基準に満たないあいだは押せない見た目にする（最終の判定は Platform が行う）。
+  const shippingPoints = shippingTotal(selectedItems);
+  const belowShippingMinimum = requiredPoints !== null && shippingPoints !== null && shippingPoints < requiredPoints;
 
   const start = useCallback(async (next: FulfillmentAction) => {
     actionRef.current = next;
@@ -244,14 +326,7 @@ function DrawResultFulfillmentContent({
     for (const item of group.items) next.add(item.id);
     return next;
   });
-  const selectAll = () => {
-    const next = new Set<string>();
-    for (const group of visibleGroups) {
-      if (!group.selectable || next.size + group.items.length > DRAW_FULFILLMENT_MAX_SELECTION) continue;
-      for (const item of group.items) next.add(item.id);
-    }
-    setSelected(next);
-  };
+  const selectAll = () => setSelected(selectableIds(visibleGroups));
 
   if (!client || !resultIds || resultIds.size === 0 || session.status !== "authenticated") return null;
   if (state.status === "loading") {
@@ -262,47 +337,41 @@ function DrawResultFulfillmentContent({
   if (state.status === "error") {
     return (
       <section aria-labelledby="draw-fulfillment-heading" className="draw-fulfillment">
-        <h2 id="draw-fulfillment-heading">今回の獲得景品</h2>
+        <h2 className="visually-hidden" id="draw-fulfillment-heading">今回の獲得景品</h2>
         <p className="draw-fulfillment__problem" role="alert">{state.message}</p>
         <button className="button button--ghost" onClick={() => { setState({ loaded: 0, status: "loading" }); setRequestKey((key) => key + 1); }} type="button">もう一度読み込む</button>
       </section>
     );
   }
 
+  const cardSize = (index: number): PrizeCardSize => index === 0 ? "big" : index === 1 ? "mid" : "normal";
+  const renderCard = (group: PrizeGroup, index: number) => {
+    const checked = group.items.every((item) => selected.has(item.id));
+    const fits = selectedItems.length + group.items.filter((item) => !selected.has(item.id)).length <= DRAW_FULFILLMENT_MAX_SELECTION;
+    const rankId = group.first.presentation?.rank?.id;
+    return (
+      <ResultPrizeCard
+        checked={checked}
+        disabled={!group.selectable || (!checked && !fits)}
+        group={group}
+        key={group.key}
+        lineupImage={rankId !== undefined ? lineupImages.get(rankId) ?? null : null}
+        onToggle={(next) => toggleGroup(group, next)}
+        size={cardSize(index)}
+      />
+    );
+  };
+
   return (
-    <section aria-labelledby="draw-fulfillment-heading" className={`draw-fulfillment${remaining > 0 ? "" : " draw-fulfillment--done"}`}>
-      <div className="draw-fulfillment__head">
-        <div>
-          <h2 id="draw-fulfillment-heading">今回の獲得景品</h2>
-          <p className="draw-fulfillment__sub">この抽選で出た分だけを表示しています。ここでそのままお手続きいただけます。</p>
-        </div>
-        <div className="draw-fulfillment__tools">
-          <button aria-label={sort === "desc" ? "コインが高い順（押すと低い順）" : "コインが低い順（押すと高い順）"} className="draw-fulfillment__sort" onClick={() => { setSort((value) => value === "desc" ? "asc" : "desc"); setSelected(new Set()); }} type="button">
-            {sort === "desc" ? "コインが高い順" : "コインが低い順"}
-          </button>
-          <Link className="draw-fulfillment__back" href={backHref}>オリパに戻る</Link>
-        </div>
-      </div>
+    <section aria-labelledby="draw-fulfillment-heading" className={`result-prizes${remaining > 0 ? "" : " result-prizes--done"}`}>
+      <h2 className="visually-hidden" id="draw-fulfillment-heading">今回の獲得景品</h2>
       {groups.length === 0 ? (
         <p className="draw-fulfillment__empty">{state.items.length > 0 ? "今回の獲得景品は、すべてコインに交換しました。" : "今回の獲得景品を表示できませんでした。マイページの「獲得景品」をご確認ください。"}</p>
       ) : (
-        <div className="prize-rows">
-          {visibleGroups.map((group) => {
-            const checked = group.items.every((item) => selected.has(item.id));
-            const fits = selectedItems.length + group.items.filter((item) => !selected.has(item.id)).length <= DRAW_FULFILLMENT_MAX_SELECTION;
-            return (
-              <PrizeRow
-                checked={checked}
-                count={group.items.length}
-                disabled={!group.selectable || (!checked && !fits)}
-                key={group.key}
-                onToggle={(next) => toggleGroup(group, next)}
-                prize={group.first}
-                totalPoints={group.points}
-              />
-            );
-          })}
-        </div>
+        <>
+          <div className="result-prizes__top">{visibleGroups.slice(0, 1).map((group) => renderCard(group, 0))}</div>
+          {visibleGroups.length > 1 && <div className="result-prizes__rows">{visibleGroups.slice(1).map((group, index) => renderCard(group, index + 1))}</div>}
+        </>
       )}
       {groups.length > visibleGroups.length && (
         <button className="prize-rows__more" onClick={() => setVisibleCount((count) => count + DRAW_FULFILLMENT_PAGE_SIZE)} type="button">
@@ -311,24 +380,29 @@ function DrawResultFulfillmentContent({
       )}
 
       {remaining > 0 && (
-        <aside aria-label="選択した景品の操作" className="prize-tray">
-          <div className="prize-tray__inner">
-            <p className="prize-tray__count"><b>{number.format(selectedItems.length)}</b> 点を選択中</p>
-            <p className="prize-tray__amount">コイン交換すると <b>{number.format(selectedPoints)}</b> コイン</p>
-            <div className="prize-tray__actions">
-              <button className="prize-tray__clear" disabled={selectableItems.length === 0} onClick={selectAll} type="button">全て選択</button>
-              <button className="prize-tray__clear" disabled={selectedItems.length === 0} onClick={() => setSelected(new Set())} type="button">選択を解除</button>
-              <button className="prize-tray__ship" disabled={!canShip || shippingChecking} onClick={() => void start("shipping")} type="button">{shippingChecking ? "SMS認証を確認中…" : "発送を依頼する"}</button>
-              <button className="prize-tray__coin" disabled={!canExchange} onClick={() => void start("point_exchange")} type="button">コインに交換する</button>
+        <aside aria-label="選択した景品の操作" className="result-pick">
+          <div className="result-pick__inner">
+            <div className="result-pick__row">
+              <p className="result-pick__count">
+                選択された{number.format(selectedItems.length)}点の商品
+                <b><i aria-hidden="true" />{number.format(selectedPoints)} コイン</b>
+              </p>
+              <div className="result-pick__links">
+                <button disabled={selectableItems.length === 0} onClick={selectAll} type="button">すべて選択</button>
+                <button disabled={selectedItems.length === 0} onClick={() => setSelected(new Set())} type="button">選択を解除</button>
+              </div>
             </div>
-            {requiredPoints !== null && <small>発送依頼には合計{number.format(Number(requiredPoints))}コイン以上の商品選択が必要です</small>}
-            {selectedItems.length >= DRAW_FULFILLMENT_MAX_SELECTION && <small>一度に手続きできるのは{DRAW_FULFILLMENT_MAX_SELECTION}件までです。手続きのあと、残りを選んでください。</small>}
-            {groups.length > visibleGroups.length && <small>選択できるのは表示中の景品だけです。</small>}
-            {gateProblem && <small role="alert">{gateProblem}</small>}
+            <div className="result-pick__buttons">
+              <button className="result-pick__coin" disabled={!canExchange} onClick={() => void start("point_exchange")} type="button">コインに交換</button>
+              <button className="result-pick__ship" disabled={!canShip || belowShippingMinimum || shippingChecking} onClick={() => void start("shipping")} type="button">{shippingChecking ? "SMS認証を確認中…" : "発送依頼"}</button>
+            </div>
+            {requiredPoints !== null && <small className={belowShippingMinimum && canShip ? "result-pick__note result-pick__note--short" : "result-pick__note"}>発送依頼には合計{number.format(Number(requiredPoints))}コイン以上の商品選択が必要です</small>}
+            {selectedItems.length >= DRAW_FULFILLMENT_MAX_SELECTION && <small className="result-pick__note">一度に手続きできるのは{DRAW_FULFILLMENT_MAX_SELECTION}件までです。手続きのあと、残りを選んでください。</small>}
+            {groups.length > visibleGroups.length && <small className="result-pick__note">選択できるのは表示中の景品だけです。</small>}
+            {gateProblem && <small className="result-pick__note" role="alert">{gateProblem}</small>}
           </div>
         </aside>
       )}
-      <p className="prize-note">発送依頼とコイン交換は、<b>景品ごとに選んで</b>お手続きいただけます。お手続きをなさらない景品は、保管期限まで「獲得景品」に保管されます。</p>
 
       <PrizeFulfillmentDialog
         action={action}

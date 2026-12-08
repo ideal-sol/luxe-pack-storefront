@@ -164,13 +164,13 @@ function PrizeRateRequest({ slug }: { readonly slug: string }) {
 
   if (state.status === "loading") return <CatalogLoading label="提供割合を読み込み中" />;
   if (state.status === "configuration-unavailable") {
-    return <CatalogMessage description="現在、提供割合を表示できません" eyebrow="ERROR" title="提供割合を表示できません" tone="error" />;
+    return <CatalogMessage description="現在、提供割合を表示できません" title="提供割合を表示できません" tone="error" />;
   }
   if (state.status === "not-found") {
-    return <CatalogMessage description="指定されたオリパは公開されていないか、見つかりません。" eyebrow="NOT FOUND" title="オリパが見つかりません" />;
+    return <CatalogMessage description="指定されたオリパは公開されていないか、見つかりません。" title="オリパが見つかりません" />;
   }
   if (state.status === "error") {
-    return <CatalogMessage action={retry} description={state.problem.message} eyebrow="ERROR" title="提供割合を取得できませんでした" tone="error" />;
+    return <CatalogMessage action={retry} description={state.problem.message} title="提供割合を取得できませんでした" tone="error" />;
   }
   return <PrizeRateContent detail={state.detail} />;
 }

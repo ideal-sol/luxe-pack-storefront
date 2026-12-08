@@ -2435,3 +2435,11 @@ R3 / Strict Change / Application Runtime Activation deferred。既存の再認�
 Strict Change / R3 / Application Runtime Activation deferred。Issue #279。Storefront main `d7ce50dd624b0356f98534f1cee95a8301bdd847` を基点に専用Worktreeで隔離。提供ZIP（SHA-256 `91361814177c6c07a6afa8cfd0b521c0e271895e41a20ba535002e21d9a63757`）とパッチ（`c3393b6645a5c024a9a19a91467c5780d38698fd2b2d69fe085846921bb6615e`）を照合した。
 
 変更前Blob 74件と新規パス1件を確認し、パッチを競合なく適用。75件すべてが提供済みの変更後ファイルとバイト一致。通常見出し、帯の例外、会員状態別PCヘッダー、スマートフォンの5項目、固定パネルの余白、ユーザー向け表記を更新。適用時の artifact / policy / secret 検査はPASS。Client／Testkitは2.0.0-alpha.59。最終HEADの検証結果とSelf-reviewはDraft PRに記録する。実環境受入は後続のOLD Test工程で実施。Migration作成・適用0、Runtime Activation 0。
+
+## DESIGN-S23-20261208 — デザインリニューアル段階2・3・追加1
+
+Strict Change / R3 / Application Runtime Activation deferred。Issue #283。段階1のSquash後のStorefront main `6aa08c0aeaf49cf1071a9e8ef870682989cf7daf` から専用Worktreeで作業。統合ZIPのSHA-256 `a6234bfe7b361d451c00b20b99b699b3eec9acef6c14b1fb1c45e88f13f41b59` とパッチ `0b63ecbee01d41e1cbe1bcf4013bcc466d3b5fc61a4673a19ab0dcc1a921fbb7` を照合。既存31件の変更前Blobと新規3パスを確認。適用前検査と統合パッチ1回の適用に成功し、直後の34件すべてが納品ファイルとバイト一致。
+
+ホーム・一覧・詳細・抽選確認・結果・再抽選・景品選択を更新。新着順は取得済みの販売開始日時で決定する。LINE案内ページは公開し、ログイン後は完全一致のLINE設定画面へ戻す。共通レイアウトのクエリ参照も同ページで抑止。画像欠落時のバナー送り、注意事項が空の場合の確認画面、狭幅の抽選回数ボタンを補正。景品の権限・保管期限・選択上限・重複・認証エラーに関する回帰検証を維持し、100件取得後の追加読み込みを検証対象とした。
+
+Client／TestkitのPinは2.0.0-alpha.59。Source Inventoryを更新。固定HEADのCI・Self-review・ブラウザ検証範囲はDraft PRに記録する。実環境の受入は後続工程。Migration作成・適用0、Runtime Activation 0。

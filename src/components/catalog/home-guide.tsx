@@ -55,7 +55,7 @@ export function HomeGuide() {
     <>
       <section aria-labelledby="home-guide-flow" className="home-guide home-guide--flow">
         <div className="page-container">
-          <HomeSectionHeading id="home-guide-flow" lead="会員登録から、カードがお手元に届くまで。" title="ご利用の流れ" watermark="FLOW" />
+          <HomeSectionHeading id="home-guide-flow" lead="会員登録から、カードがお手元に届くまで。" title="ご利用の流れ" />
           <ol className="home-guide__flow">
             {flowSteps.map((step, index) => (
               <li key={step.title}>
@@ -74,7 +74,7 @@ export function HomeGuide() {
 
       <section aria-labelledby="home-guide-safe" className="home-guide home-guide--safe">
         <div className="page-container">
-          <HomeSectionHeading id="home-guide-safe" title="安心してご利用いただくために" watermark="SAFETY" />
+          <HomeSectionHeading id="home-guide-safe" title="安心してご利用いただくために" />
           <ul className="home-guide__safes">
             {assurances.map((item) => (
               <li key={item.title}>

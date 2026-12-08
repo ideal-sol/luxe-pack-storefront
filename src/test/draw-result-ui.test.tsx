@@ -120,8 +120,8 @@ describe("Draw Result recovery UI", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "抽選結果" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "トップに戻る" })).toHaveAttribute("href", "/");
     expect(screen.queryByRole("link", { name: "オリパ一覧へ" })).not.toBeInTheDocument();
-    expect(screen.getByText(`${result.executed_count.toLocaleString()}回`)).toBeInTheDocument();
-    expect(screen.getByText(`${result.point_cost_total.toLocaleString()} コイン`)).toBeInTheDocument();
+    // デザイン 2026-11-13：実行回数・消費コイン・コイン還元・実行日時の箱は出さない
+    expect(document.body).not.toHaveTextContent(/実行回数|消費コイン|実行日時|DRAW COMPLETED/);
     expect(screen.getByText(result.prize_counts[0]!.prize.name)).toBeInTheDocument();
     expect(screen.getByRole("img", { name: result.prize_counts[0]!.prize.presentation_asset!.alt_text! })).toBeInTheDocument();
     expect(getDrawRequest).toHaveBeenCalledWith(result.id);
@@ -177,7 +177,7 @@ describe("Draw Result recovery UI", () => {
     renderResult(drawClient({ getDrawRequest: vi.fn().mockResolvedValue(response({ ...snapshotResult, results: [noImages] })) }));
     expect(await screen.findByText(drawSnapshot.rank.name)).toBeInTheDocument();
     const card = document.querySelector<HTMLElement>(".draw-snapshot-card")!;
-    expect(within(card).getByText("PRIZE IMAGE")).toBeInTheDocument();
+    expect(within(card).getByText("画像を準備中")).toBeInTheDocument();
     expect(card.querySelector("img")).toBeNull();
   });
 
@@ -195,9 +195,7 @@ describe("Draw Result recovery UI", () => {
     );
 
     expect(await screen.findByRole("heading", { level: 1, name: "抽選結果" })).toBeInTheDocument();
-    expect(screen.getByText("選択回数").nextElementSibling).toHaveTextContent("1,000回");
-    expect(screen.getByText("実行回数").nextElementSibling).toHaveTextContent("900回");
-    expect(screen.getByText("900回の抽選が完了しました")).toBeInTheDocument();
+    expect(screen.getByText(/選択した1,000回のうち、900回を抽選しました/)).toHaveTextContent(`消費 ${partial.point_cost_total.toLocaleString()} コイン`);
     expect(getDrawRequest).toHaveBeenCalledWith(partial.id);
     expect(createDraw).not.toHaveBeenCalled();
   });
@@ -212,7 +210,7 @@ describe("Draw Result recovery UI", () => {
     renderResult(drawClient({ getDrawRequest: vi.fn().mockResolvedValue(response(multiple)) }));
     expect(await screen.findByText("Fixture A景品")).toBeInTheDocument();
     expect(screen.getByText(result.prize_counts[0]!.prize.name)).toBeInTheDocument();
-    expect(screen.getAllByText("PRIZE IMAGE")).toHaveLength(1);
+    expect(screen.getAllByText("画像を準備中")).toHaveLength(1);
   });
 
   it("distinguishes login, missing configuration, not found, and error states", async () => {
@@ -552,7 +550,6 @@ describe("CloudFront Draw presentation", () => {
       expect(card.querySelector(".rank-lineup-image img")).toHaveAttribute("src", `https://cdn.example.test/rank-masters/Rank_${index}.png`);
       expect(card.querySelector(".prize-tier")).toBeNull();
     });
-    expect(screen.getByText("消費コイン").nextElementSibling).toHaveTextContent(data.point_cost_total.toLocaleString("ja-JP"));
     expect(screen.getByRole("link", { name: "獲得景品を確認" })).toHaveAttribute("href", "/mypage/prizes");
     view.unmount();
     renderResult(client);

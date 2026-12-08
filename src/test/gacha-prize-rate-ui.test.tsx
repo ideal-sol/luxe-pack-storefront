@@ -103,7 +103,7 @@ describe("提供割合：表記と遷移先", () => {
 });
 
 describe("オリパ詳細：提供割合へのリンク", () => {
-  it("景品ラインナップの上に「提供割合を見る」を出す", async () => {
+  it("景品ラインナップの上に「提供割合（確率）を見る」を出す", async () => {
     const drawClient = { createDraw: vi.fn(), getDrawRequest: vi.fn(), listDrawHistory: vi.fn() } as DrawClientAdapter;
     render(
       <PublicClientProvider client={publicClient()}>
@@ -111,7 +111,7 @@ describe("オリパ詳細：提供割合へのリンク", () => {
       </PublicClientProvider>,
     );
 
-    const link = await screen.findByRole("link", { name: "提供割合を見る" });
+    const link = await screen.findByRole("link", { name: "提供割合（確率）を見る" });
     expect(link).toHaveAttribute("href", "/gachas/pikachu-chance/prize-rate");
     const lineup = screen.getByRole("region", { name: "景品ラインナップ" });
     expect(link.compareDocumentPosition(lineup) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

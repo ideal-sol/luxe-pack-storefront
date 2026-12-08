@@ -1,5 +1,4 @@
 import { GachaCatalog } from "@/components/catalog/gacha-catalog";
-import { PageTitle } from "@/components/common/page-title";
 import { PageContainer } from "@/components/layout/page-container";
 
 export default async function GachasPage({
@@ -10,7 +9,7 @@ export default async function GachasPage({
   const { category } = await searchParams;
   return (
     <PageContainer className="route-page catalog-page">
-      <PageTitle title="オリパ一覧" />
+      <h1 className="visually-hidden">オリパ一覧</h1>
       <GachaCatalog {...(category ? { initialCategory: category } : {})} key={category ?? "all"} />
     </PageContainer>
   );

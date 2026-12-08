@@ -2,35 +2,21 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ConfirmationDialog } from "@/components/common/confirmation-dialog";
 import { usePointClient } from "@/components/points/point-client-provider";
 import type { GachaDetail, GachaPresentationState, StorefrontDrawCount } from "@/lib/platform";
 import { createIdempotencyKey, presentDrawProblem } from "@/lib/platform";
 import { drawResultRoute } from "@/lib/routes/navigation";
 import { useDrawClient } from "./draw-client-provider";
+import { useOptionalPublicClient } from "@/components/catalog/public-client-provider";
+import { staticPageRoute } from "@/lib/routes/navigation";
 import {
   gachaPresentationReasonButtonLabels,
   gachaPresentationReasonLabels,
-  gachaSaleStateLabels,
 } from "@/components/catalog/gacha-presentation";
 
 const number = new Intl.NumberFormat("ja-JP");
-const audienceLabels = {
-  all_users: "すべてのユーザー",
-  first_time_users: "初回ユーザー",
-  line_users: "LINE連携ユーザー",
-} as const satisfies Readonly<Record<GachaPresentationState["audience"], string>>;
-
-function formatDateTime(value: string | null) {
-  if (!value) return null;
-  return new Intl.DateTimeFormat("ja-JP", {
-    dateStyle: "medium",
-    timeStyle: "short",
-    timeZone: "Asia/Tokyo",
-  }).format(new Date(value));
-}
-
 function remainingPercentage(detail: GachaDetail) {
   if (detail.total_count <= 0) return 0;
   return Math.min(100, Math.max(0, (detail.remaining_count / detail.total_count) * 100));
@@ -47,21 +33,36 @@ function disabledActionLabel(presentation: GachaPresentationState) {
   return reason ? gachaPresentationReasonButtonLabels[reason] : "現在は抽選できません";
 }
 
-function DailyLimit({ dailyLimit }: { readonly dailyLimit: GachaPresentationState["daily_limit"] }) {
-  return (
-    <dl className="gacha-daily-limit" aria-label="日次抽選回数">
-      {dailyLimit.unlimited ? (
-        <div><dt>日次回数</dt><dd>制限なし</dd></div>
-      ) : (
-        <>
-          <div><dt>上限</dt><dd>{number.format(dailyLimit.limit)}回</dd></div>
-          <div><dt>利用済み</dt><dd>{dailyLimit.used === null ? "--" : `${number.format(dailyLimit.used)}回`}</dd></div>
-          <div><dt>残り</dt><dd>{dailyLimit.remaining === null ? "--" : `${number.format(dailyLimit.remaining)}回`}</dd></div>
-        </>
-      )}
-      <div><dt>更新予定</dt><dd>{formatDateTime(dailyLimit.resets_at) ?? "--"}</dd></div>
-    </dl>
-  );
+/** オリパ詳細の「注意事項・ご利用条件」の id。確認の画面のリンクから開く。 */
+export const gachaNoticesId = "gacha-notices";
+
+/**
+ * 特定商取引法に基づく表記のページ。固定ページの一覧（フッターと同じ取得）から、題名で探す。
+ * 見つからない・取得できないときは、リンクを出さない。
+ */
+function useCommerceDisclosureHref(): string | null {
+  const client = useOptionalPublicClient();
+  const [href, setHref] = useState<string | null>(null);
+  useEffect(() => {
+    if (!client) return;
+    let active = true;
+    // 固定ページの一覧を持たない接続（テスト用など）でも、抽選の画面は止めない。
+    void Promise.resolve().then(() => client.listFooterPages())
+      .then(({ data }) => {
+        const page = data.items.find((item) => item.title.includes("特定商取引"));
+        if (active && page) setHref(staticPageRoute(page.slug));
+      })
+      .catch(() => undefined);
+    return () => { active = false; };
+  }, [client]);
+  return href;
+}
+
+function openGachaNotices() {
+  const notices = document.getElementById(gachaNoticesId);
+  if (!notices) return;
+  if (notices instanceof HTMLDetailsElement) notices.open = true;
+  notices.scrollIntoView?.({ behavior: "smooth", block: "center" });
 }
 
 interface PendingOperation {
@@ -71,12 +72,14 @@ interface PendingOperation {
 
 export function GachaDrawPanel({
   detail,
+  hasNotices = false,
   presentation,
   variant = "page",
 }: {
   readonly detail: GachaDetail;
+  readonly hasNotices?: boolean;
   readonly presentation: GachaPresentationState;
-  /** "inline" は抽選結果の「もう一回挑戦しますか？」用。画面下に固定せず、抽選状態の欄も出さない。 */
+  /** "inline" は抽選結果の「同じオリパをもう一度引く」用。画面下に固定せず、回数ごとのボタンにコイン数を併記する。 */
   readonly variant?: "page" | "inline";
 }) {
   const router = useRouter();
@@ -91,13 +94,17 @@ export function GachaDrawPanel({
   const [recoveryId, setRecoveryId] = useState<string | null>(null);
   const pendingOperation = useRef<PendingOperation | null>(null);
   const submittingRef = useRef(false);
+  const commerceHref = useCommerceDisclosureHref();
   const enabled = presentation.cta.state === "enabled";
   const drawEnabled = enabled && presentation.cta.action === "draw";
 
-  function selectCount(count: StorefrontDrawCount) {
-    pendingOperation.current = null;
+  /** 回数のボタンから、直接、確認の画面へ進む。 */
+  function confirmCount(count: StorefrontDrawCount) {
+    // 同じ回数をもう一度押したときは、前回の操作のキーを保つ（通信の失敗後のやり直しで、二重に抽選しないため）。
+    if (pendingOperation.current?.count !== count) pendingOperation.current = null;
     setProblem(null);
     setSelectedCount(count);
+    setConfirming(true);
   }
 
   async function executeDraw() {
@@ -128,66 +135,98 @@ export function GachaDrawPanel({
     }
   }
 
-  const confirmation = selectedCount
-    ? `${detail.title}を${number.format(selectedCount)}回抽選します。表示上の合計は${number.format(detail.price_points * selectedCount)}コインです。`
-    : "抽選回数を選択してください。";
+  const confirmation = !selectedCount
+    ? "抽選回数を選択してください。"
+    : (
+      <>
+        {detail.title} を<br />
+        <b>{number.format(detail.price_points * selectedCount)}コイン</b> 消費して <b>{number.format(selectedCount)}回</b> 引きます。<br />
+        よろしいですか？
+      </>
+    );
+
+  const dailyLimit = presentation.daily_limit;
+  const tray = variant === "inline" ? (
+    // 抽選結果の「同じオリパをもう一度引く」。回数ごとのボタンにコイン数を併記し、押すと確認へ進む。
+    <div aria-label="抽選オプション" className="result-again__panel" data-cta-state={presentation.cta.state} role="group">
+      {drawEnabled ? (
+        <div aria-label="抽選回数" className="result-again__buttons" role="group">
+          {presentation.allowed_draw_counts.map((count) => (
+            <button aria-label={`${number.format(count)}回引く`} disabled={!configurationAvailable || submitting} key={count} onClick={() => confirmCount(count)} type="button">
+              {number.format(count)}回引く
+              <b>{number.format(detail.price_points * count)}コイン</b>
+            </button>
+          ))}
+        </div>
+      ) : presentation.cta.action === "login" && enabled ? (
+        <Link className="result-again__link" href="/login">ログインして引く</Link>
+      ) : (
+        <p className="result-again__status">{statusMessage(presentation)}</p>
+      )}
+      {submitting && <p className="result-again__status" role="status">抽選結果を確認中…</p>}
+      {!configurationAvailable && <p className="result-again__status">エラーが発生しました、運営までお問い合わせください</p>}
+      {problem && <p className="result-again__error" role="alert">{problem}</p>}
+      {recoveryId && <Link className="result-again__link" href={drawResultRoute(recoveryId)}>取得済みの結果を表示する</Link>}
+    </div>
+  ) : (
+    // デザイン最終版 2026-11-13：画面の下に貼り付くエリア。単価・残り・メーター・上限をまとめ、その下に回数のボタンを並べる。
+    <aside aria-label="抽選オプション" className="oripa-draw" data-cta-state={presentation.cta.state}>
+      <div className="oripa-draw__inner">
+        <div className="oripa-draw__row">
+          <p className="oripa-draw__price">{number.format(detail.price_points)}<small>コイン / 1回</small></p>
+          <p className="oripa-draw__rest">残り {number.format(detail.remaining_count)}<small>/</small>{number.format(detail.total_count)}</p>
+        </div>
+        <div aria-label={`残り${detail.remaining_count}口、全${detail.total_count}口`} className="oripa-draw__meter" role="progressbar" aria-valuemax={detail.total_count} aria-valuemin={0} aria-valuenow={detail.remaining_count}>
+          <span style={{ width: `${remainingPercentage(detail)}%` }} />
+        </div>
+        {!dailyLimit.unlimited && (
+          <p className="oripa-draw__limit">
+            お一人様 1日{number.format(dailyLimit.limit)}口まで
+            {dailyLimit.remaining !== null && <>（本日の残り {number.format(dailyLimit.remaining)}口）</>}
+          </p>
+        )}
+        {drawEnabled ? (
+          <div aria-label="抽選回数" className="oripa-draw__buttons" role="group">
+            {presentation.allowed_draw_counts.map((count) => (
+              <button disabled={!configurationAvailable || submitting} key={count} onClick={() => confirmCount(count)} type="button">
+                {number.format(count)}回引く
+              </button>
+            ))}
+          </div>
+        ) : (
+          <div className="oripa-draw__buttons">
+            {presentation.cta.action === "login" && enabled
+              ? <Link href="/login">ログインして引く</Link>
+              : <button disabled type="button">{disabledActionLabel(presentation)}</button>}
+          </div>
+        )}
+        {!drawEnabled && !(presentation.cta.action === "login" && enabled) && <p className="oripa-draw__status">{statusMessage(presentation)}</p>}
+        {submitting && <p className="oripa-draw__status" role="status">抽選結果を確認中…</p>}
+        {!configurationAvailable && <p className="oripa-draw__status">エラーが発生しました、運営までお問い合わせください</p>}
+        {problem && <p className="oripa-draw__error" role="alert">{problem}</p>}
+        {recoveryId && <Link className="oripa-draw__recovery" href={drawResultRoute(recoveryId)}>取得済みの結果を表示する</Link>}
+      </div>
+    </aside>
+  );
 
   return (
     <>
-      {variant === "page" && <section aria-label="抽選状態" className={`gacha-eligibility gacha-eligibility--${presentation.sale_state}`}>
-        <div>
-          <span>{gachaSaleStateLabels[presentation.sale_state]}</span>
-          <strong>{statusMessage(presentation)}</strong>
-          <small>対象: {audienceLabels[presentation.audience]}</small>
-        </div>
-        <DailyLimit dailyLimit={presentation.daily_limit} />
-      </section>}
-      <aside aria-label="抽選オプション" className={`gacha-draw-tray gacha-draw-tray--${presentation.cta.state}${variant === "inline" ? " gacha-draw-tray--inline" : ""}`} data-cta-state={presentation.cta.state}>
-        <div className="gacha-draw-tray__inner">
-          <div className="gacha-draw-tray__summary">
-            <p><span>1回</span><strong>{number.format(detail.price_points)} コイン</strong></p>
-            <p><span>残り</span><strong>{number.format(detail.remaining_count)}</strong><small>/ {number.format(detail.total_count)}</small></p>
-            <div aria-label={`残り${detail.remaining_count}口、全${detail.total_count}口`} className="gacha-progress gacha-progress--compact" role="progressbar" aria-valuemax={detail.total_count} aria-valuemin={0} aria-valuenow={detail.remaining_count}>
-              <span style={{ width: `${remainingPercentage(detail)}%` }} />
-            </div>
-          </div>
-          {drawEnabled && (
-            <div className="gacha-draw-tray__options" aria-label="抽選回数">
-              {presentation.allowed_draw_counts.map((count) => (
-                <button aria-pressed={selectedCount === count} disabled={submitting} key={count} onClick={() => selectCount(count)} type="button">
-                  {number.format(count)}回
-                </button>
-              ))}
-            </div>
-          )}
-          <div className="gacha-draw-tray__action">
-            {presentation.cta.action === "login" && enabled ? (
-              <Link className="button button--accent" href="/login">ログインして抽選する</Link>
-            ) : drawEnabled ? (
-              <button
-                aria-describedby={!configurationAvailable ? "draw-boundary-note" : undefined}
-                className="button button--accent"
-                disabled={!selectedCount || !configurationAvailable || submitting}
-                onClick={() => setConfirming(true)}
-                type="button"
-              >
-                {submitting ? "抽選結果を確認中…" : selectedCount ? `${number.format(selectedCount)}回抽選する` : "抽選を利用できません"}
-              </button>
-            ) : (
-              <button className="button button--accent" disabled type="button">
-                {disabledActionLabel(presentation)}
-              </button>
-            )}
-            {!configurationAvailable && <small id="draw-boundary-note">エラーが発生しました、運営までお問い合わせください</small>}
-            {problem && <p className="gacha-draw-tray__error" role="alert">{problem}</p>}
-            {recoveryId && <Link className="gacha-draw-tray__recovery" href={drawResultRoute(recoveryId)}>取得済みの結果を表示する</Link>}
-          </div>
-        </div>
-      </aside>
+      {tray}
       <ConfirmationDialog
         confirmDisabled={submitting}
-        confirmLabel={submitting ? "処理中…" : "抽選を実行する"}
+        confirmLabel={submitting ? "処理中…" : "オリパを引く"}
         description={confirmation}
+        {...(!hasNotices && !commerceHref ? {} : {
+          footer: (
+            <>
+              {commerceHref && <Link href={commerceHref} rel="noopener" target="_blank">特定商取引法に基づく表記</Link>}
+              {commerceHref && hasNotices && " ／ "}
+              {/* 注意事項は、オリパ詳細の画面にあるときだけ開ける */}
+              {hasNotices && <button onClick={() => { if (!submitting) { setConfirming(false); openGachaNotices(); } }} type="button">注意事項・ご利用条件</button>}
+            </>
+          ),
+        })}
+        hideTitle
         onCancel={() => { if (!submitting) setConfirming(false); }}
         onConfirm={() => { void executeDraw(); }}
         open={confirming}

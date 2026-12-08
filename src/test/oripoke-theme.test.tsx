@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { HomeAssist } from "@/components/catalog/home-assist";
 import { HomeBannerCarousel, homeBannerAutoplayIntervalMs } from "@/components/catalog/home-banner-carousel";
 import { HomeGuide, homeGuideContent } from "@/components/catalog/home-guide";
-import { GachaCard, gachaPriceTier } from "@/components/catalog/gacha-card";
+import { GachaCard } from "@/components/catalog/gacha-card";
 import { sortGachas } from "@/components/catalog/gacha-sort";
 import { homeLiveBandEnabled } from "@/components/catalog/home-live-band";
 import { StrictMode } from "react";
@@ -112,7 +112,7 @@ describe("オリポケ animations", () => {
     expect(screen.getByText("ポケモンカード専門のオンラインオリパ").querySelectorAll("b[aria-hidden='true']")).toHaveLength(2);
   });
 
-  it("advances the banner carousel automatically, loops, and can be paused", () => {
+  it("advances the banner carousel automatically and loops", () => {
     stubReducedMotion(false);
     vi.useFakeTimers();
     render(<HomeBannerCarousel banners={banners()} />);
@@ -121,10 +121,8 @@ describe("オリポケ animations", () => {
     expect(screen.getByRole("button", { name: "2件目のバナーを表示" })).toHaveAttribute("aria-current", "true");
     act(() => { vi.advanceTimersByTime(homeBannerAutoplayIntervalMs * 2); });
     expect(screen.getByRole("button", { name: "1件目のバナーを表示" })).toHaveAttribute("aria-current", "true");
-    fireEvent.click(screen.getByRole("button", { name: "自動再生を停止" }));
-    act(() => { vi.advanceTimersByTime(homeBannerAutoplayIntervalMs * 3); });
-    expect(screen.getByRole("button", { name: "1件目のバナーを表示" })).toHaveAttribute("aria-current", "true");
-    expect(screen.getByRole("button", { name: "自動再生を開始" })).toHaveAttribute("aria-pressed", "true");
+    // デザイン最終版：停止のボタンは置かない（ポインターが乗っている間・操作中は止まる）
+    expect(screen.queryByRole("button", { name: /自動再生/ })).not.toBeInTheDocument();
   });
 
   it("does not autoplay the carousel when the visitor prefers reduced motion", () => {
@@ -167,7 +165,7 @@ describe("オリポケ animations", () => {
   it("uses instant manual scrolling when the visitor prefers reduced motion", () => {
     stubReducedMotion(true);
     const view = render(<HomeBannerCarousel banners={banners()} />);
-    const rail = view.container.querySelector<HTMLDivElement>(".home-banners__rail")!;
+    const rail = view.container.querySelector<HTMLDivElement>(".campaign-carousel__rail")!;
     rail.scrollTo = vi.fn();
     fireEvent.click(screen.getByRole("button", { name: "次のバナー" }));
     expect(rail.scrollTo).toHaveBeenCalledWith(expect.objectContaining({ behavior: "instant" }));
@@ -180,13 +178,13 @@ describe("オリポケ animations", () => {
     expect(screen.queryByRole("complementary", { name: "ご案内" })).not.toBeInTheDocument();
   });
 
-  it("derives the card frame tier from the unit price only", () => {
-    expect(gachaPriceTier(9000)).toBe("hi");
-    expect(gachaPriceTier(1000)).toBe("hi");
-    expect(gachaPriceTier(500)).toBe("mid");
-    expect(gachaPriceTier(300)).toBe("mid");
-    expect(gachaPriceTier(150)).toBe("lo");
-    expect(gachaPriceTier(0)).toBe("lo");
+  it("shows a banner at its own aspect ratio and drops one whose image fails", () => {
+    const view = render(<HomeBannerCarousel banners={banners()} />);
+    const images = view.container.querySelectorAll<HTMLImageElement>(".campaign-banner img");
+    expect(images).toHaveLength(banners().length);
+    fireEvent.error(images[0]!);
+    expect(view.container.querySelectorAll(".campaign-banner img")).toHaveLength(banners().length - 1);
+    expect(view.container.querySelectorAll(".campaign-carousel__slide")).toHaveLength(banners().length - 1);
   });
 });
 
@@ -225,11 +223,10 @@ describe("HomeGuide", () => {
 describe("オリポケ 作り込み (2026-09-30)", () => {
   const base = PUBLIC_CATALOG_FIXTURE.data;
 
-  it("uses the gold frame for the featured card and the top-priced catalog card only", () => {
+  it("highlights only the card it is told to, and finds the top-priced catalog card", () => {
     const cheap = { ...base, id: "c", price_points: 50 };
-    const view = render(<><GachaCard frame="gold" gacha={cheap} /><GachaCard frame="plain" gacha={{ ...base, id: "p", price_points: 9000 }} /><GachaCard gacha={{ ...base, id: "d", price_points: 9000 }} /></>);
-    const tiers = Array.from(view.container.querySelectorAll(".gacha-card")).map((card) => card.getAttribute("data-price-tier"));
-    expect(tiers).toEqual(["hi", "plain", "hi"]);
+    const view = render(<><GachaCard gacha={cheap} highlight /><GachaCard gacha={{ ...base, id: "p", price_points: 9000 }} /></>);
+    expect(Array.from(view.container.querySelectorAll(".oripa-card")).map((card) => card.getAttribute("data-highlight"))).toEqual(["true", null]);
     expect(topPriceIndex([{ price_points: 500 }, { price_points: 9000 }, { price_points: 9000 }])).toBe(1);
     expect(topPriceIndex([])).toBe(-1);
   });
@@ -288,13 +285,18 @@ describe("オリポケ 作り込み (2026-09-30)", () => {
     expect(ids("total-desc")).toEqual(["c", "a", "b"]);
   });
 
-  it("marks only running-low cards and renders final numbers before any motion", () => {
-    const low = { ...base, id: "low", remaining_count: 30, total_count: 100 };
-    const plenty = { ...base, id: "plenty", remaining_count: 90, total_count: 100 };
-    const soldOut = { ...base, id: "sold", remaining_count: 0, total_count: 100 };
-    const view = render(<><GachaCard gacha={low} /><GachaCard gacha={plenty} /><GachaCard gacha={soldOut} /></>);
-    expect(view.getAllByText("残りわずか")).toHaveLength(1);
-    expect(view.container.querySelectorAll(".count-up")[0]).toHaveTextContent(new Intl.NumberFormat("ja-JP").format(low.price_points));
+  it("shows only the thumbnail, tags, the price-and-remaining line and the meter on a card (design 2026-11-13)", () => {
+    const gacha = { ...base, id: "card", remaining_count: 30, total_count: 100 };
+    const view = render(<GachaCard gacha={gacha} />);
+    const card = view.container.querySelector<HTMLElement>(".oripa-card")!;
+    expect(within(card).getByRole("link", { name: `${gacha.title}の詳細を見る` })).toHaveAttribute("href", `/gachas/${gacha.slug}`);
+    expect(card.querySelectorAll("a")).toHaveLength(1);
+    expect(card).not.toHaveTextContent(gacha.title);
+    expect(card).not.toHaveTextContent("詳細を見る");
+    expect(card).not.toHaveTextContent("残りわずか");
+    expect(card.querySelector(".oripa-card__price")).toHaveTextContent(`${new Intl.NumberFormat("ja-JP").format(gacha.price_points)}コイン / 1回`);
+    expect(card.querySelector(".oripa-card__rest")).toHaveTextContent("残り 30/100");
+    expect(card.querySelector<HTMLElement>(".oripa-card__meter span")!.style.width).toBe("30%");
   });
 
   it("decorates page titles without exposing decoration to assistive technology", () => {

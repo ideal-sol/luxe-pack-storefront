@@ -4,7 +4,6 @@ import { FirstBuyLayoutNotice } from "@/components/points/first-buy-layout-previ
 import { firstBuyLayoutOffer, readFirstBuyLayoutState } from "@/lib/presentation/first-buy-layout";
 import type { Metadata } from "next";
 import { HomeAssist } from "@/components/catalog/home-assist";
-import { HomeHero } from "@/components/catalog/home-hero";
 import { PublicHome } from "@/components/catalog/public-home";
 import { CardRegistrationReturnRouter } from "@/components/payment/card-registration-return-router";
 
@@ -27,7 +26,6 @@ export default async function HomePage({
   const layoutState = readFirstBuyLayoutState(query?.first_buy, process.env.STOREFRONT_FIRST_BUY_LAYOUT_PREVIEW === "1");
   return (
     <>
-      <HomeHero />
       {!layoutState && <ConnectedFirstBuyHome />}
       {layoutState && <HomeFirstBuy key={`${layoutState}-${query?.popup === "1"}`} offer={firstBuyLayoutOffer(layoutState)} showPopup={query?.popup === "1"} />}
       {layoutState && <FirstBuyLayoutNotice path="/" state={layoutState} />}

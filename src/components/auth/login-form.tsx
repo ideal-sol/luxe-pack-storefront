@@ -5,7 +5,7 @@ import { useHydrated } from "./use-hydrated";
 import { useRouter } from "next/navigation";
 import { useLayoutEffect, useState } from "react";
 import { presentAuthProblem, type AuthProblemPresentation } from "@/lib/platform";
-import { contactLoginReturn } from "@/lib/contact-return";
+import { contactLoginReturn, lineLinkLoginReturn } from "@/lib/contact-return";
 import { smsVerificationRoute } from "@/lib/routes/navigation";
 import { isPreRegisterReturn, preRegisterRoute, preRegisterSmsRoute } from "@/lib/pre-register";
 import { AuthProblem, FieldProblem } from "./auth-problem";
@@ -39,7 +39,8 @@ export function LoginForm({ passwordUpdated = false, returnTo }: {
       });
       form.reset();
       const destination = contactLoginReturn(returnTo);
-      if (destination === "/contact" || destination.startsWith("/contact?")) {
+      // LINE連携の画面は SMS 認証を必須にしていないので、お問い合わせと同じく、そのまま戻る。
+      if (destination === "/contact" || destination.startsWith("/contact?") || destination === lineLinkLoginReturn) {
         router.replace(destination);
       } else {
         const bonus = await getPreRegistrationBonus();

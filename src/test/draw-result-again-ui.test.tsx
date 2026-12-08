@@ -38,15 +38,15 @@ function catalog(remaining: number, saleState: GachaPresentationState["sale_stat
   } as unknown as Partial<PublicCatalogAdapter>;
 }
 
-describe("抽選結果の「もう一回挑戦しますか？」", () => {
-  it("販売中なら、詳細画面へ移動せずにバナーと抽選ボタンをこの画面に出す", async () => {
+describe("抽選結果の「同じオリパをもう一度引く」", () => {
+  it("販売中なら、詳細画面へ移動せずに、回数とコイン数のボタンをこの画面に出す", async () => {
     const client = catalog(10, "on_sale");
     renderWith(client);
-    const block = await screen.findByRole("region", { name: "もう一回挑戦しますか？" });
+    const block = await screen.findByRole("region", { name: "同じオリパをもう一度引く" });
     expect(client.getGacha).toHaveBeenCalledWith(result.gacha_id);
-    expect(within(block).getByRole("complementary", { name: "抽選オプション" })).toHaveClass("gacha-draw-tray--inline");
     for (const count of presentation.allowed_draw_counts) {
-      expect(within(block).getByRole("button", { name: `${count.toLocaleString()}回` })).toBeInTheDocument();
+      expect(within(block).getByRole("button", { name: `${count.toLocaleString()}回引く` }))
+        .toHaveTextContent(`${(gacha.price_points * count).toLocaleString()}コイン`);
     }
     expect(within(block).queryByRole("region", { name: "抽選状態" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /もう一度このオリパを引く/ })).not.toBeInTheDocument();
@@ -55,10 +55,10 @@ describe("抽選結果の「もう一回挑戦しますか？」", () => {
   it("確認して引くと、同じオリパで新しい抽選を行い次の結果へ進む", async () => {
     const createDraw = vi.fn().mockResolvedValue(response({ ...result, id: "next-draw" }));
     renderWith(catalog(10, "on_sale"), createDraw);
-    const block = await screen.findByRole("region", { name: "もう一回挑戦しますか？" });
+    const block = await screen.findByRole("region", { name: "同じオリパをもう一度引く" });
     const count = presentation.allowed_draw_counts[0]!;
-    fireEvent.click(within(block).getByRole("button", { name: `${count.toLocaleString()}回抽選する` }));
-    fireEvent.click(await screen.findByRole("button", { name: "抽選を実行する" }));
+    fireEvent.click(within(block).getByRole("button", { name: `${count.toLocaleString()}回引く` }));
+    fireEvent.click(await screen.findByRole("button", { name: "オリパを引く" }));
     await waitFor(() => expect(createDraw).toHaveBeenCalledWith(gacha.id, count, expect.objectContaining({ idempotency_key: expect.any(String) })));
     await waitFor(() => expect(push).toHaveBeenCalledWith("/draws/next-draw/result"));
   });
@@ -66,7 +66,7 @@ describe("抽選結果の「もう一回挑戦しますか？」", () => {
   it("完売なら抽選ボタンは出さず、完売とほかのオリパへの導線を出す", async () => {
     renderWith(catalog(0, "on_sale"));
     expect(await screen.findByText(`「${gacha.title}」は完売しました。`)).toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "もう一回挑戦しますか？" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "同じオリパをもう一度引く" })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "ほかのオリパを探す" })).toHaveAttribute("href", "/gachas");
   });
 
@@ -76,6 +76,6 @@ describe("抽選結果の「もう一回挑戦しますか？」", () => {
     cleanup();
     renderWith({ getGacha: vi.fn().mockRejectedValue(new Error("404")), getGachaPresentation: vi.fn().mockRejectedValue(new Error("404")) });
     expect(await screen.findByRole("link", { name: "ほかのオリパを探す" })).toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "もう一回挑戦しますか？" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "同じオリパをもう一度引く" })).not.toBeInTheDocument();
   });
 });

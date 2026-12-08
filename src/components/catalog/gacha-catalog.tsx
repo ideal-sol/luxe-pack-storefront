@@ -5,14 +5,16 @@ import { useEffect, useState } from "react";
 import type {
   GachaCategory,
   GachaSummaryCollection,
+  LoginGachaSummary,
   PlatformProblemPresentation,
 } from "@/lib/platform";
 import { presentPlatformProblem } from "@/lib/platform";
 import { usePublicClient } from "./public-client-provider";
 import { CatalogLoading, CatalogMessage } from "./catalog-message";
-import { GachaCard } from "./gacha-card";
+import { GachaCard, LoginGachaCard } from "./gacha-card";
+import { gachaSortFetchLimit, sortGachas } from "./gacha-sort";
 
-/** いちばん単価が高い1枚の位置（同額なら先の1枚）。デザインの「いちばん単価が高い1枚は金箔の縁」。見た目だけで販売判断には使わない。 */
+/** いちばん単価が高い1枚の位置（同額なら先の1枚）。黄色の枠で目立たせる。見た目だけで販売判断には使わない。 */
 export function topPriceIndex(gachas: readonly { readonly price_points: number }[]): number {
   let best = -1;
   gachas.forEach((gacha, index) => {
@@ -33,6 +35,7 @@ export function GachaCatalog({ initialCategory }: { readonly initialCategory?: s
   const [category, setCategory] = useState(initialCategory ?? "");
   const [categories, setCategories] = useState<readonly GachaCategory[]>([]);
   const [categoriesFailed, setCategoriesFailed] = useState(false);
+  const [loginGachas, setLoginGachas] = useState<readonly LoginGachaSummary[]>([]);
   const [requestKey, setRequestKey] = useState(0);
   const [loadingMore, setLoadingMore] = useState(false);
   const [state, setState] = useState<CatalogState>(
@@ -45,13 +48,17 @@ export function GachaCatalog({ initialCategory }: { readonly initialCategory?: s
     void client.listGachaCategories()
       .then(({ data }) => { if (active) setCategories(data.data); })
       .catch(() => { if (active) setCategoriesFailed(true); });
+    // ログインボーナス・新規登録限定のオリパも一覧に出す。取得できなくても通常のオリパの表示は止めない。
+    void client.listLoginGachas()
+      .then(({ data }) => { if (active) setLoginGachas(data.items); })
+      .catch(() => { if (active) setLoginGachas([]); });
     return () => { active = false; };
   }, [client]);
 
   useEffect(() => {
     if (!client) return;
     let active = true;
-    void client.listGachas({ limit: 20, ...(category ? { category } : {}) })
+    void client.listGachas({ limit: gachaSortFetchLimit, ...(category ? { category } : {}) })
       .then(({ data }) => { if (active) setState({ status: "ready", collection: data }); })
       .catch((error: unknown) => { if (active) setState({ status: "error", problem: presentPlatformProblem(error) }); });
     return () => { active = false; };
@@ -77,7 +84,7 @@ export function GachaCatalog({ initialCategory }: { readonly initialCategory?: s
     if (!state.collection.meta.has_more || !cursor) return;
     setLoadingMore(true);
     try {
-      const { data } = await client.listGachas({ cursor, limit: 20, ...(category ? { category } : {}) });
+      const { data } = await client.listGachas({ cursor, limit: gachaSortFetchLimit, ...(category ? { category } : {}) });
       setState({
         status: "ready",
         collection: {
@@ -93,23 +100,31 @@ export function GachaCatalog({ initialCategory }: { readonly initialCategory?: s
   }
 
   if (state.status === "configuration-unavailable") {
-    return <CatalogMessage description="この環境では公開Catalog接続が設定されていません。" eyebrow="CONFIGURATION" title="オリパ一覧を表示できません" />;
+    return <CatalogMessage description="現在、オリパ情報を表示できません" title="オリパ一覧を表示できません" tone="error" />;
   }
 
+  // ログインボーナスのオリパにはカテゴリーが無いので、「すべて」のときだけ、通常のオリパを最後まで出した後ろに並べる。
+  // 並びは新着順（販売開始が新しい順）。読み込み済みの分を、この画面の中で並べる。
+  const gachas = state.status === "ready" ? sortGachas(state.collection.data, "newest") : [];
+  const allLoaded = state.status === "ready" && !state.collection.meta.has_more;
+  const bonus = category === "" && allLoaded ? loginGachas : [];
+  const top = topPriceIndex(gachas);
   return (
     <div className="catalog-browser">
-      <nav aria-label="オリパカテゴリー絞り込み" className="catalog-tabs">
+      <nav aria-label="オリパの絞り込み" className="segment-tabs">
         <button aria-pressed={category === ""} disabled={loadingMore} onClick={() => selectCategory("")} type="button">すべて</button>
         {categories.map((item) => <button aria-pressed={category === item.slug} disabled={loadingMore} key={item.id} onClick={() => selectCategory(item.slug)} type="button">{item.name}</button>)}
       </nav>
       {categoriesFailed && <p className="catalog-browser__filter-note">カテゴリー選択肢を表示できませんでした。</p>}
       {state.status === "loading" && <CatalogLoading label="オリパを読み込み中" />}
-      {state.status === "error" && <CatalogMessage action={retry} description={state.problem.message} eyebrow="ERROR" title="オリパを取得できませんでした" tone="error" />}
-      {state.status === "ready" && state.collection.data.length === 0 && <CatalogMessage description="選択した条件で表示できるオリパはありません。" eyebrow="EMPTY" title="オリパがありません" />}
-      {state.status === "ready" && state.collection.data.length > 0 && (
+      {state.status === "error" && <CatalogMessage action={retry} description={state.problem.message} title="オリパを取得できませんでした" tone="error" />}
+      {state.status === "ready" && gachas.length + bonus.length === 0 && <CatalogMessage description="選択した条件で表示できるオリパはありません。" title="オリパがありません" />}
+      {state.status === "ready" && gachas.length + bonus.length > 0 && (
         <>
-          <p className="catalog-browser__count">{state.collection.data.length} PACKS</p>
-          <div className="gacha-grid gacha-grid--catalog">{((top) => state.collection.data.map((gacha, index) => <GachaCard frame={index === top ? "gold" : "plain"} gacha={gacha} key={`${gacha.id}-${index}`} priority={index < 4} />))(topPriceIndex(state.collection.data))}</div>
+          <div className="oripa-grid">
+            {gachas.map((gacha, index) => <GachaCard gacha={gacha} highlight={index === top} key={`${gacha.id}-${index}`} priority={index < 3} />)}
+            {bonus.map((gacha) => <LoginGachaCard gacha={gacha} key={`login-${gacha.id}`} />)}
+          </div>
           {state.collection.meta.has_more && state.collection.meta.next_cursor && (
             <div className="catalog-browser__more"><button className="button button--dark" disabled={loadingMore} onClick={loadMore} type="button">{loadingMore ? "読み込み中…" : "さらに表示"}</button></div>
           )}

@@ -1,41 +1,85 @@
 import Link from "next/link";
-import type { GachaSummary } from "@/lib/platform";
-import { CountUp } from "@/components/common/count-up";
+import type { ReactNode } from "react";
+import type { GachaSummary, LoginGachaSummary } from "@/lib/platform";
 import { CatalogAsset } from "./catalog-asset";
-import { gachaPresentationReasonLabels, gachaSaleStateLabels } from "./gacha-presentation";
+import { gachaSaleStateLabels } from "./gacha-presentation";
 
 const points = new Intl.NumberFormat("ja-JP");
 
 /**
- * 単価による枠の強さ（デザインの gcard.hi / mid / lo）。見た目だけの区分で、販売・抽選の判断には使わない。
- * 1,000コイン以上を hi（金枠が光る）、300コイン以上を mid、それ未満を lo とする。
+ * オリパのカード（デザイン最終版 2026-11-13）。
+ * 出すのは「サムネイル・タグ・単価と残りの1行・残りメーター」の4点だけ。
+ * タイトルの文字と「詳細を見る」のボタンは出さず、カード全体を押すと詳細へ進む。
+ * 表示だけの部品で、販売・抽選の判断はしない。
  */
-export function gachaPriceTier(pricePoints: number): "hi" | "mid" | "lo" {
-  if (pricePoints >= 1000) return "hi";
-  if (pricePoints >= 300) return "mid";
-  return "lo";
+export interface OripaCardTag {
+  readonly label: string;
+  readonly tone: "sale" | "category" | "free" | "muted";
 }
 
-/** 残り口数の割合がこの値以下なら「残りわずか」を出す（デザインの作り込み。見た目だけの表示で販売判断には使わない）。 */
-export const gachaFewLeftRatio = 0.35;
+export function OripaCard({
+  highlight = false,
+  href,
+  imageAlt,
+  imageSrc,
+  meterRatio,
+  price,
+  priority = false,
+  rest,
+  restBoxed = false,
+  tags,
+  title,
+}: {
+  /** 黄色の枠で目立たせる（ホームの先頭、一覧でいちばん単価が高い1枚） */
+  readonly highlight?: boolean;
+  readonly href: string;
+  readonly imageAlt: string;
+  readonly imageSrc?: string | null;
+  /** 残りメーターの割合（0〜1）。null はメーターを出さない */
+  readonly meterRatio: number | null;
+  readonly price: ReactNode;
+  readonly priority?: boolean;
+  readonly rest: ReactNode;
+  /** 残りの欄を「1日1回」のような小さな札の形にする */
+  readonly restBoxed?: boolean;
+  readonly tags: readonly OripaCardTag[];
+  readonly title: string;
+}) {
+  return (
+    <article className="oripa-card" data-highlight={highlight ? "true" : undefined}>
+      <Link aria-label={`${title}の詳細を見る`} className="oripa-card__link" href={href}>
+        <div className="oripa-card__thumb">
+          <CatalogAsset alt={imageAlt} fallbackLabel="画像を準備中" priority={priority} src={imageSrc ?? null} />
+        </div>
+        {tags.length > 0 && (
+          <div className="oripa-card__tags">
+            {tags.map((tag) => <span className={`oripa-tag oripa-tag--${tag.tone}`} key={`${tag.tone}-${tag.label}`}>{tag.label}</span>)}
+          </div>
+        )}
+        <div className="oripa-card__row">
+          <div className="oripa-card__price">{price}</div>
+          <div className={restBoxed ? "oripa-card__rest oripa-card__rest--boxed" : "oripa-card__rest"}>{rest}</div>
+        </div>
+        {meterRatio === null
+          ? <div aria-hidden="true" className="oripa-card__pad" />
+          : (
+            <div aria-hidden="true" className="oripa-card__meter">
+              <span style={{ width: `${Math.min(100, Math.max(0, meterRatio * 100))}%` }} />
+            </div>
+          )}
+      </Link>
+    </article>
+  );
+}
 
-/**
- * 枠の見せ方。
- * - "price"（既定）：単価による hi / mid / lo（トップのガチャ一覧。デザインの gcard）
- * - "gold"：金箔の縁が回る（トップの目玉の企画、一覧ページでいちばん単価が高い1枚。デザインの feature / card2.top1）
- * - "plain"：枠なし（一覧ページの通常のカード。デザインの card2）
- */
-export type GachaCardFrame = "price" | "gold" | "plain";
-
+/** 通常のオリパ。単価・残り口数・総口数を出すかどうかは Platform の表示設定に従う。 */
 export function GachaCard({
-  featured = false,
-  frame = "price",
   gacha,
+  highlight = false,
   priority = false,
 }: {
-  readonly featured?: boolean;
-  readonly frame?: GachaCardFrame;
   readonly gacha: GachaSummary;
+  readonly highlight?: boolean;
   readonly priority?: boolean;
 }) {
   const asset = gacha.presentation_asset?.media_type === "image" ? gacha.presentation_asset : null;
@@ -43,56 +87,49 @@ export function GachaCard({
   const display = presentation?.display;
   const showPricePoints = display?.show_price_points ?? true;
   const showTotalCount = display?.show_total_count ?? true;
-  const showDrawnCount = display?.show_drawn_count === true && gacha.drawn_count !== undefined;
-  const remainingRatio = gacha.total_count > 0 ? gacha.remaining_count / gacha.total_count : 1;
-  const fewLeft = showTotalCount && remainingRatio > 0 && remainingRatio <= gachaFewLeftRatio;
+  const saleState = presentation?.sale_state;
+  const tags: OripaCardTag[] = [
+    ...(saleState ? [{ label: gachaSaleStateLabels[saleState], tone: saleState === "on_sale" ? "sale" as const : "muted" as const }] : []),
+    { label: gacha.category.name, tone: "category" },
+  ];
   return (
-    <article className={featured ? "gacha-card gacha-card--featured" : "gacha-card"} data-price-tier={frame === "gold" ? "hi" : frame === "plain" ? "plain" : gachaPriceTier(gacha.price_points)}>
-      <Link aria-label={`${gacha.title}の詳細を見る`} className="gacha-card__image" href={`/gachas/${gacha.slug}`}>
-        <CatalogAsset alt={asset?.alt_text ?? gacha.title} priority={priority} {...(asset?.path ? { src: asset.path } : {})} />
-        <span className="gacha-card__category">{gacha.category.name}</span>
-        <span aria-hidden="true" className="gacha-card__streak" />
-        {fewLeft && <span className="gacha-card__few-left">残りわずか</span>}
-      </Link>
-      <div className="gacha-card__body">
-        <div className="gacha-card__tags" aria-label="タグ">
-          {gacha.tags.slice(0, 2).map((tag) => <span key={tag.id}>{tag.name}</span>)}
-        </div>
-        <h3><Link href={`/gachas/${gacha.slug}`}>{gacha.title}</Link></h3>
-        {presentation && (
-          <div
-            aria-label="販売・対象状態"
-            className="gacha-card__presentation"
-            data-cta-action={presentation.cta.action ?? "none"}
-            data-cta-state={presentation.cta.state}
-          >
-            <span className={`gacha-card__sale-state gacha-card__sale-state--${presentation.sale_state}`}>
-              {gachaSaleStateLabels[presentation.sale_state]}
-            </span>
-            <span>
-              {presentation.eligible
-                ? "抽選対象"
-                : presentation.ineligible_reason
-                  ? gachaPresentationReasonLabels[presentation.ineligible_reason]
-                  : "現在は抽選を利用できません"}
-            </span>
-          </div>
-        )}
-        <div className="gacha-card__meta">
-          {showPricePoints && <p><strong><CountUp value={gacha.price_points} /></strong><span>コイン / 1回</span></p>}
-          <p aria-label={showTotalCount ? `残り${gacha.remaining_count}口、全${gacha.total_count}口` : `残り${gacha.remaining_count}口`}>
-            <span>残り</span><strong><CountUp value={gacha.remaining_count} /></strong>
-            {showTotalCount && <small>/ {points.format(gacha.total_count)}</small>}
-          </p>
-          {showDrawnCount && <p aria-label={`抽選済み${gacha.drawn_count}回`}><span>抽選済み</span><strong>{points.format(gacha.drawn_count!)}</strong><small>回</small></p>}
-        </div>
-        {showTotalCount && gacha.total_count > 0 && (
-          <div aria-hidden="true" className="gacha-card__progress">
-            <span style={{ width: `${Math.min(100, Math.max(0, (gacha.remaining_count / gacha.total_count) * 100))}%` }} />
-          </div>
-        )}
-        <Link aria-hidden="true" className="gacha-card__cta" href={`/gachas/${gacha.slug}`} tabIndex={-1}>詳細を見る</Link>
-      </div>
-    </article>
+    <OripaCard
+      highlight={highlight}
+      href={`/gachas/${gacha.slug}`}
+      imageAlt={asset?.alt_text ?? gacha.title}
+      imageSrc={asset?.path ?? null}
+      meterRatio={showTotalCount && gacha.total_count > 0 ? gacha.remaining_count / gacha.total_count : null}
+      price={showPricePoints ? <>{points.format(gacha.price_points)}<small>コイン / 1回</small></> : null}
+      priority={priority}
+      rest={(
+        <span aria-label={showTotalCount ? `残り${gacha.remaining_count}口、全${gacha.total_count}口` : `残り${gacha.remaining_count}口`}>
+          残り {points.format(gacha.remaining_count)}
+          {showTotalCount && <><small>/</small>{points.format(gacha.total_count)}</>}
+        </span>
+      )}
+      tags={tags}
+      title={gacha.title}
+    />
+  );
+}
+
+/** ログインボーナス・新規登録限定のオリパ。口数が無いので、残りの代わりに回数の条件を出す。 */
+export function LoginGachaCard({ gacha, priority = false }: { readonly gacha: LoginGachaSummary; readonly priority?: boolean }) {
+  const signupOnce = gacha.gacha_type === "signup_once";
+  const free = signupOnce || gacha.price_points <= 0;
+  const image = gacha.thumbnail?.media_type === "image" ? gacha.thumbnail : null;
+  return (
+    <OripaCard
+      href={`/login-gachas/${encodeURIComponent(gacha.id)}`}
+      imageAlt={image?.alt_text ?? gacha.title}
+      imageSrc={image?.path ?? null}
+      meterRatio={null}
+      price={free ? "無料" : <>{points.format(gacha.price_points)}<small>コイン / 1回</small></>}
+      priority={priority}
+      rest={signupOnce ? "1人1回" : "1日1回"}
+      restBoxed
+      tags={[{ label: signupOnce ? "新規登録限定" : "ログインボーナス", tone: "free" }]}
+      title={gacha.title}
+    />
   );
 }

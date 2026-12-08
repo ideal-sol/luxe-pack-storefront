@@ -17,6 +17,7 @@ import { CatalogLoading, CatalogMessage } from "./catalog-message";
 import { gachaSaleStateLabels } from "./gacha-presentation";
 import { usePublicClient } from "./public-client-provider";
 import { GachaDrawPanel } from "@/components/draw/gacha-draw-panel";
+import { gachaNoticesId } from "@/components/draw/gacha-draw-panel";
 import { gachaPrizeRateRoute } from "@/lib/routes/navigation";
 
 type DetailState =
@@ -40,40 +41,38 @@ function formatDateTime(value: string | null) {
   }).format(new Date(value));
 }
 
-function remainingPercentage(detail: GachaDetail) {
-  if (detail.total_count <= 0) return 0;
-  return Math.min(100, Math.max(0, (detail.remaining_count / detail.total_count) * 100));
-}
+/**
+ * 景品ラインナップ（デザイン最終版 2026-11-13）。
+ * 見出しは置かず、等賞の帯の画像を中央に出す。カードは白地で、1点だけの賞は1枚を大きく、複数ある賞は2列（PC は4列）。
+ */
 function PrizeSections({ detail }: { readonly detail: GachaDetail }) {
   const ranks = [...detail.ranks].sort((left, right) =>
     left.display_order - right.display_order || left.rank_id.localeCompare(right.rank_id));
 
   return (
-    <section aria-labelledby="gacha-prizes" className="gacha-prizes">
-      <header className="gacha-section-heading">
-        <p>PRIZE LINEUP</p>
-        <h2 id="gacha-prizes">景品ラインナップ</h2>
-      </header>
+    <section aria-labelledby="gacha-prizes" className="oripa-lineup">
+      <h2 className="visually-hidden" id="gacha-prizes">景品ラインナップ</h2>
       {ranks.length === 0 ? (
         <p className="gacha-detail__neutral">公開中の景品情報はありません。</p>
       ) : ranks.map((rank) => {
         const prizes = (detail.prizes ?? []).filter((prize) => prize.rank_id === rank.rank_id);
         return (
-          <section aria-labelledby={`rank-${rank.rank_id}`} className="prize-rank" key={rank.rank_id}>
-            <header>
-              <h3 aria-label={rank.rank_name} id={`rank-${rank.rank_id}`}>
-                <RankLineupImage image={rank.lineup_image} name={rank.rank_name} />
-              </h3>
-            </header>
-            <div className="prize-rank__grid">
+          <section aria-labelledby={`rank-${rank.rank_id}`} className="oripa-lineup__tier" key={rank.rank_id}>
+            <h3 aria-label={rank.rank_name} className="oripa-lineup__cap" id={`rank-${rank.rank_id}`}>
+              <RankLineupImage image={rank.lineup_image} name={rank.rank_name} />
+            </h3>
+            <div className="oripa-lineup__cards" data-single={prizes.length === 1 ? "true" : undefined}>
               {prizes.map((prize) => {
                 const asset = prize.presentation_asset?.media_type === "image" ? prize.presentation_asset : null;
                 return (
-                  <div aria-label={prize.name} className="prize-rank__prize" key={prize.id}>
-                    <CatalogAsset alt={asset?.alt_text ?? prize.name} fallbackLabel="PRIZE IMAGE" {...(asset?.path ? { src: asset.path } : {})} />
-                    {prize.shipping_only === true && <div className="inventory-card__badges"><span>配送のみ・コイン交換不可</span></div>}
+                  <div aria-label={prize.name} className="oripa-lineup__card" key={prize.id} role="group">
+                    <div className="oripa-lineup__photo">
+                      <CatalogAsset alt={asset?.alt_text ?? prize.name} fallbackLabel="画像を準備中" {...(asset?.path ? { src: asset.path } : {})} />
+                    </div>
+                    <p className="oripa-lineup__name">{prize.name}</p>
+                    {prize.shipping_only === true && <p className="oripa-lineup__badge">配送のみ・コイン交換不可</p>}
                     {rank.show_total_stock === true && prize.total_inventory != null && (
-                      <span className="prize-rank__stock">{number.format(prize.total_inventory)}点</span>
+                      <p className="oripa-lineup__stock">{number.format(prize.total_inventory)}点</p>
                     )}
                   </div>
                 );
@@ -86,54 +85,63 @@ function PrizeSections({ detail }: { readonly detail: GachaDetail }) {
   );
 }
 
+/**
+ * オリパ詳細（デザイン最終版 2026-11-13）。
+ * サムネイルの下のタイトル・単価・残り口数・メーターは出さず、画面の下に貼り付くエリア（GachaDrawPanel）にまとめる。
+ * 注意事項・ご利用条件は、最初は閉じた状態。PC はサムネイルと説明を左右に並べる。
+ */
 function DetailContent({ detail, presentation }: { readonly detail: GachaDetail; readonly presentation: GachaPresentationState }) {
   const asset = detail.presentation_asset?.media_type === "image" ? detail.presentation_asset : null;
   const publishEnd = formatDateTime(detail.publish_end_at);
+  // ログイン前かどうかは、Platform が返す表示状態（user_state）で見る。Storefront 側のセッションからは判定しない。
+  const guest = presentation.user_state === "unauthenticated";
+  const exchangeOnlyNames = (detail.prizes ?? []).filter((prize) => prize.exchange_only === true).map((prize) => prize.name);
+  const hasNotices = Boolean(detail.notices || exchangeOnlyNames.length);
+  const panel = <GachaDrawPanel detail={detail} hasNotices={hasNotices} presentation={presentation} />;
   return (
-    <article className="gacha-detail">
-      <nav aria-label="パンくず" className="gacha-detail__breadcrumb">
-        <Link href="/">ホーム</Link><span aria-hidden="true">/</span><Link href="/gachas">オリパ</Link><span aria-hidden="true">/</span><span aria-current="page">{detail.title}</span>
+    <article className="oripa-detail">
+      <nav aria-label="パンくず" className="oripa-detail__crumb">
+        <Link href="/">ホーム</Link><span aria-hidden="true">/</span><Link href="/gachas">オリパ</Link><span aria-hidden="true">/</span><b aria-current="page">{detail.title}</b>
       </nav>
-      <section className="gacha-detail__hero">
-        <div className="gacha-detail__visual">
-          <CatalogAsset alt={asset?.alt_text ?? detail.title} fallbackLabel="PACK IMAGE" priority {...(asset?.path ? { src: asset.path } : {})} />
+      <div className="oripa-detail__layout">
+        <div className="oripa-detail__visual">
+          <CatalogAsset alt={asset?.alt_text ?? detail.title} fallbackLabel="画像を準備中" priority {...(asset?.path ? { src: asset.path } : {})} />
         </div>
-        <div className="gacha-detail__summary">
-          <div className="gacha-detail__badges"><span>{gachaSaleStateLabels[presentation.sale_state]}</span><span>{detail.category.name}</span></div>
-          <h1>{detail.title}</h1>
-          <div className="gacha-detail__tags">{detail.tags.map((tag) => <span key={tag.id}>#{tag.name}</span>)}</div>
-          <dl className="gacha-detail__facts">
-            <div><dt>1回</dt><dd>{number.format(detail.price_points)} コイン</dd></div>
-            <div><dt>残り口数</dt><dd>{number.format(detail.remaining_count)} / {number.format(detail.total_count)}</dd></div>
-            <div><dt>販売開始</dt><dd>{formatDateTime(detail.publish_start_at)}</dd></div>
-            {publishEnd && <div><dt>販売終了予定</dt><dd>{publishEnd}</dd></div>}
-          </dl>
-          <div aria-label={`残り${detail.remaining_count}口、全${detail.total_count}口`} className="gacha-progress" role="progressbar" aria-valuemax={detail.total_count} aria-valuemin={0} aria-valuenow={detail.remaining_count}>
-            <span style={{ width: `${remainingPercentage(detail)}%` }} />
+        <div className="oripa-detail__info">
+          <h1 className="visually-hidden">{detail.title}</h1>
+          <div className="oripa-detail__tags">
+            <span className={`oripa-tag oripa-tag--${presentation.sale_state === "on_sale" ? "sale" : "muted"}`}>{gachaSaleStateLabels[presentation.sale_state]}</span>
+            <span className="oripa-tag oripa-tag--category">{detail.category.name}</span>
+            <span className="oripa-tag oripa-tag--free">販売開始 {formatDateTime(detail.publish_start_at)}</span>
+            {publishEnd && <span className="oripa-tag oripa-tag--free">販売終了予定 {publishEnd}</span>}
           </div>
+          <Link className="oripa-detail__rate" href={gachaPrizeRateRoute(detail.slug)}>
+            提供割合（確率）を見る <span aria-hidden="true">›</span>
+          </Link>
+          {hasNotices && (
+            <details className="oripa-accordion" id={gachaNoticesId}>
+              <summary>
+                <span className="oripa-accordion__title">注意事項・ご利用条件</span>
+                <span aria-hidden="true" className="oripa-accordion__chevron">▼</span>
+                <span className="oripa-accordion__note">※ご購入前に必ずご確認ください</span>
+              </summary>
+              <div className="oripa-accordion__body">
+                {detail.notices && <p>{detail.notices}</p>}
+                <ExchangeOnlyNotice names={exchangeOnlyNames} />
+              </div>
+            </details>
+          )}
+          {detail.description && (
+            <section aria-labelledby="gacha-description" className="oripa-detail__about">
+              <h2 id="gacha-description">このオリパについて</h2>
+              <p>{detail.description}</p>
+            </section>
+          )}
+          {/* ログイン前は、単価・残りと「ログインして引く」を出す（押せる内容は Platform の返す値のまま）。ログイン後は SMS 認証などの確認を通す。 */}
+          {guest ? panel : <MemberAccess>{panel}</MemberAccess>}
         </div>
-      </section>
-      {(detail.notices || (detail.prizes ?? []).some((prize) => prize.exchange_only === true)) && (
-        <details className="gacha-notices" open>
-          <summary>注意事項・ご利用条件</summary>
-          <p>{detail.notices}</p><ExchangeOnlyNotice names={(detail.prizes ?? []).filter((prize) => prize.exchange_only === true).map((prize) => prize.name)} />
-        </details>
-      )}
-      <Link className="gacha-rate-link" href={gachaPrizeRateRoute(detail.slug)}>
-        <span>提供割合を見る</span>
-        <span aria-hidden="true" className="gacha-rate-link__chevron">›</span>
-      </Link>
+      </div>
       <PrizeSections detail={detail} />
-      {detail.description && (
-        <section aria-labelledby="gacha-description" className="gacha-description">
-          <header className="gacha-section-heading">
-            <p>ABOUT THIS GACHA</p>
-            <h2 id="gacha-description">オリパ説明</h2>
-          </header>
-          <p>{detail.description}</p>
-        </section>
-      )}
-      <MemberAccess><GachaDrawPanel detail={detail} presentation={presentation} /></MemberAccess>
     </article>
   );
 }
@@ -173,13 +181,13 @@ function GachaDetailReader({ slug }: { readonly slug: string }) {
 
   if (state.status === "loading") return <CatalogLoading label="オリパ詳細を読み込み中" />;
   if (state.status === "configuration-unavailable") {
-    return <CatalogMessage description="現在、オリパ詳細を表示できません" eyebrow="ERROR" title="オリパ詳細を表示できません" tone="error" />;
+    return <CatalogMessage description="現在、オリパ詳細を表示できません" title="オリパ詳細を表示できません" tone="error" />;
   }
   if (state.status === "not-found") {
-    return <CatalogMessage description="指定されたオリパは公開されていないか、見つかりません。" eyebrow="NOT FOUND" title="オリパが見つかりません" />;
+    return <CatalogMessage description="指定されたオリパは公開されていないか、見つかりません。" title="オリパが見つかりません" />;
   }
   if (state.status === "error") {
-    return <CatalogMessage action={retry} description={state.problem.message} eyebrow="ERROR" title="オリパ詳細を取得できませんでした" tone="error" />;
+    return <CatalogMessage action={retry} description={state.problem.message} title="オリパ詳細を取得できませんでした" tone="error" />;
   }
   return <DetailContent detail={state.detail} presentation={state.presentation} />;
 }

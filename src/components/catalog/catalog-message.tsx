@@ -7,13 +7,14 @@ export function CatalogMessage({
 }: {
   readonly action?: () => void;
   readonly description: string;
-  readonly eyebrow: string;
+  /** 見出しの上の小さな英字。デザイン最終版では使わない（残っている画面のためだけに受け取る）。 */
+  readonly eyebrow?: string;
   readonly title: string;
   readonly tone?: "default" | "error";
 }) {
   return (
     <section className={`catalog-message catalog-message--${tone}`}>
-      <p>{eyebrow}</p>
+      {eyebrow ? <p>{eyebrow}</p> : null}
       <h2>{title}</h2>
       <span>{description}</span>
       {action && <button className="button button--ghost" onClick={action} type="button">再読み込み</button>}
