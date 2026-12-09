@@ -1,3 +1,4 @@
+import { PUBLIC_EXTERNAL_IDENTITY_FIXTURE } from "@oripa/storefront-testkit";
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { LineLinkRetry } from "@/components/account/line-link-retry";
@@ -13,6 +14,10 @@ describe("LINE連携の失敗の案内", () => {
 
   it("is a public route that Platform can send a visitor to", () => {
     expect(lineLinkRetryRoute).toBe("/line-link/retry");
+    expect(PUBLIC_EXTERNAL_IDENTITY_FIXTURE.line_browser_retry).toEqual({
+      status: 303,
+      location: lineLinkRetryRoute,
+    });
     expect(publicRoutes).toContain("/line-link/retry");
   });
 

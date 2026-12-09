@@ -7,16 +7,38 @@ import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 
 const root = process.cwd();
-const vendor = path.join(root, "vendor/oripa/LINESUB-20261204");
+const vendor = path.join(root, "vendor/oripa/GUIDE-20261208");
 const alpha52Vendor = path.join(root, "vendor/oripa/LINE-ALPHA52-20261110");
 const retainedVendor = path.join(root, "vendor/oripa/SHIPONLY-20260926");
 const schemaVendor = path.join(root, "vendor/oripa/MIG-063B");
-const bundleVersion = "2.0.0-alpha.59";
-const predecessorBundleVersion = "2.0.0-alpha.58";
-const publicApiVersion = "2.0.0-alpha.53";
+const bundleVersion = "2.0.0-alpha.60";
+const predecessorBundleVersion = "2.0.0-alpha.59";
+const publicApiVersion = "2.0.0-alpha.54";
 const siteSchemaVersion = "2.0.0-alpha.23";
-const sourceCommit = "45539dd8e1f156d04a81560acdcc4d3d3fc9edb9";
+const sourceCommit = "570f13cae4e57df4466a69af3842cee406ef6af6";
 const expected = new Map([
+  [
+    "SHA256SUMS",
+    "d1a657b56e9bae70dfa389f68346fede2b69ec6c7e943073e78349ce2710e524"
+  ],
+  [
+    "artifact-manifest.json",
+    "3ed4d1a9479176fd326871ad9da14ccbd72d5373e4ff6e32f6c1ec6a993e7dea"
+  ],
+  [
+    "oripa-storefront-client-2.0.0-alpha.60.tgz",
+    "41cf36136a05c02f01a4bd56b64292fd173854a6bd6d6b5832b847cc7a43194a"
+  ],
+  [
+    "oripa-storefront-testkit-2.0.0-alpha.60.tgz",
+    "6f88ea66cabfada500e6781ef6a2dcd94219d918f280304d8e9395b24f9ec6ff"
+  ],
+  [
+    "public.openapi.json",
+    "7bbc4a3a04f144bf00959709230151195230379e406e63e7a0c3bb76df7eb5bd"
+  ]
+]);
+const alpha59Expected = new Map([
   [
     "SHA256SUMS",
     "97d809a23339dada4b05b953d9b23e05dc6a664b1c1ca8eede7b1a626774a6ce"
@@ -38,6 +60,13 @@ const expected = new Map([
     "99e9bea0900edd062cea1a1017274002357ca73dfddc104f419585bb49817cc6"
   ]
 ]);
+const alpha59Vendor = path.join(root, "vendor/oripa/LINESUB-20261204");
+for (const [file, digest] of alpha59Expected) {
+  if (sha256(path.join(alpha59Vendor, file)) !== digest) throw new Error(`Retained alpha.59 digest mismatch: ${file}`);
+}
+if (!isDeepStrictEqual(readdirSync(alpha59Vendor).sort(), [...alpha59Expected.keys(), "PROVENANCE.md"].sort())) {
+  throw new Error("Retained alpha.59 inventory mismatch");
+}
 const alpha57Expected = new Map([
   [
     "SHA256SUMS",
@@ -337,11 +366,11 @@ const retainedExpected = new Map([
 ]);
 const publishedPackages = new Map([
   ["@oripa/storefront-client", {
-    file: "oripa-storefront-client-2.0.0-alpha.59.tgz",
+    file: "oripa-storefront-client-2.0.0-alpha.60.tgz",
     version: bundleVersion,
   }],
   ["@oripa/storefront-testkit", {
-    file: "oripa-storefront-testkit-2.0.0-alpha.59.tgz",
+    file: "oripa-storefront-testkit-2.0.0-alpha.60.tgz",
     version: bundleVersion,
   }],
 ]);
@@ -449,8 +478,8 @@ const sums = new Map(
     }),
 );
 for (const file of [
-  "oripa-storefront-client-2.0.0-alpha.59.tgz",
-  "oripa-storefront-testkit-2.0.0-alpha.59.tgz",
+  "oripa-storefront-client-2.0.0-alpha.60.tgz",
+  "oripa-storefront-testkit-2.0.0-alpha.60.tgz",
   "public.openapi.json",
 ]) {
   if (sums.get(file) !== expected.get(file)) throw new Error(`SHA256SUMS mismatch: ${file}`);
@@ -458,12 +487,12 @@ for (const file of [
 if (sums.size !== 3) throw new Error("SHA256SUMS entry set is invalid");
 
 const manifest = JSON.parse(readFileSync(path.join(vendor, "artifact-manifest.json"), "utf8"));
-if (manifest.task_id !== "LINESUB-20261204" || manifest.source_commit !== sourceCommit) {
+if (manifest.task_id !== "GUIDE-20261208" || manifest.source_commit !== sourceCommit) {
   throw new Error("Artifact provenance mismatch");
 }
 if (manifest.bundle?.version !== bundleVersion || manifest.bundle?.predecessor !== predecessorBundleVersion ||
     manifest.bundle?.release_mode !== "contract-additive" || manifest.bundle?.immutable !== true) {
-  throw new Error("Package-only bundle declaration mismatch");
+  throw new Error("Contract bundle declaration mismatch");
 }
 if (manifest.public_openapi?.file !== "public.openapi.json" ||
     manifest.public_openapi?.version !== publicApiVersion ||
@@ -491,7 +520,7 @@ if (schemaEntry?.disposition !== "referenced" || schemaEntry.file !== undefined 
 if (manifestPackages.size !== 3 || manifest.packages?.length !== 3) throw new Error("Package manifest is incomplete");
 
 const provenance = readFileSync(path.join(vendor, "PROVENANCE.md"), "utf8");
-for (const value of [bundleVersion, publicApiVersion, siteSchemaVersion, sourceCommit, "LINESUB-20261204", "47308922243", "15827601978", "82b8908259b5acf61f81a768a40f9cfd32b858cb46c80a40e3dbef6f21d03657", ...expected.values(), referencedSiteSchema.sha256]) {
+for (const value of [bundleVersion, publicApiVersion, siteSchemaVersion, sourceCommit, "GUIDE-20261208", "48200965510", "16235794306", "80f7b5264c99fb3ff6ef45119865e1af5ed173bd7d36da15c1f1744de51d54f6", ...expected.values(), referencedSiteSchema.sha256]) {
   if (!provenance.includes(value)) throw new Error(`Artifact provenance is incomplete: ${value}`);
 }
 if (/\/(?:var\/(?:www|lib)|home)\//.test(provenance)) {
@@ -1121,8 +1150,8 @@ for (const content of [packageJsonText, lockfileText]) {
     throw new Error("Server-specific file dependency");
   }
   for (const required of [
-    "vendor/oripa/LINESUB-20261204/oripa-storefront-client-2.0.0-alpha.59.tgz",
-    "vendor/oripa/LINESUB-20261204/oripa-storefront-testkit-2.0.0-alpha.59.tgz",
+    "vendor/oripa/GUIDE-20261208/oripa-storefront-client-2.0.0-alpha.60.tgz",
+    "vendor/oripa/GUIDE-20261208/oripa-storefront-testkit-2.0.0-alpha.60.tgz",
     "vendor/oripa/MIG-063B/oripa-site-schema-2.0.0-alpha.23.tgz",
   ]) {
     if (!content.includes(required)) throw new Error(`Canonical package pin is missing: ${required}`);
@@ -1134,6 +1163,8 @@ if (JSON.parse(packageJsonText).dependencies?.["@fincode/js"] !== "1.1.0" ||
   throw new Error("Canonical fincode SDK dependency is not exactly pinned");
 }
 for (const obsolete of [
+  "oripa-storefront-client-2.0.0-alpha.59.tgz",
+  "oripa-storefront-testkit-2.0.0-alpha.59.tgz",
   "oripa-storefront-client-2.0.0-alpha.57.tgz",
   "oripa-storefront-testkit-2.0.0-alpha.57.tgz",
   "oripa-storefront-client-2.0.0-alpha.56.tgz",
@@ -1285,7 +1316,20 @@ if (!isDeepStrictEqual(cvNormalized, alpha53)) throw new Error("Contract changed
 // Compare the 97 published operations and their paths to the exact predecessor.
 const alpha55 = JSON.parse(readFileSync(path.join(alpha55Vendor, "public.openapi.json"), "utf8"));
 const alpha57 = JSON.parse(readFileSync(path.join(alpha57Vendor, "public.openapi.json"), "utf8"));
-const recoveryNormalized = structuredClone(openApi);
+const alpha59 = JSON.parse(readFileSync(path.join(alpha59Vendor, "public.openapi.json"), "utf8"));
+const callbackPath = "/auth/external/line/callback";
+const guidanceNormalized = structuredClone(openApi);
+const redirect = guidanceNormalized.paths[callbackPath].get.responses["303"];
+const previousRedirect = alpha59.paths[callbackPath].get.responses["303"];
+if (!isDeepStrictEqual(redirect.headers.Location.schema, { type: "string", enum: ["/mypage/line", "/line-link/retry"] }) ||
+    !generatedTypes.includes('Location?: "/mypage/line" | "/line-link/retry"')) {
+  throw new Error("LINE callback guidance Location mismatch");
+}
+redirect.headers.Location.schema = previousRedirect.headers.Location.schema;
+redirect.description = previousRedirect.description;
+guidanceNormalized.info.version = alpha59.info.version;
+if (!isDeepStrictEqual(guidanceNormalized, alpha59)) throw new Error("Contract changed outside the LINE callback guidance");
+const recoveryNormalized = structuredClone(alpha59);
 const presentation = recoveryNormalized.components.schemas.LineFriendStatePresentation;
 const action = presentation.properties.identity_recovery_action;
 if (presentation.required.includes("identity_recovery_action") ||
@@ -1364,13 +1408,13 @@ delete lineNormalized.paths["/auth/external/line/callback"].get.responses["303"]
 if (!isDeepStrictEqual(lineNormalized, alpha51)) throw new Error("Contract changed outside the published LINE alpha.52 delta");
 const sourcePackage = JSON.parse(packageJsonText);
 for (const [name, section] of [["@oripa/storefront-client", "dependencies"], ["@oripa/storefront-testkit", "devDependencies"]]) {
-  const pin = `file:vendor/oripa/LINESUB-20261204/${publishedPackages.get(name).file}`;
+  const pin = `file:vendor/oripa/GUIDE-20261208/${publishedPackages.get(name).file}`;
   if (sourcePackage[section]?.[name] !== pin ||
       !lockfileText.includes(`      '${name}':\n        specifier: ${pin}\n        version: ${pin}\n`)) {
     throw new Error(`Source package/lock exact pin mismatch: ${name}`);
   }
 }
-if (sourcePackage.pnpm?.overrides?.["@oripa/storefront-client@2.0.0-alpha.59"] !== sourcePackage.dependencies["@oripa/storefront-client"]) {
+if (sourcePackage.pnpm?.overrides?.["@oripa/storefront-client@2.0.0-alpha.60"] !== sourcePackage.dependencies["@oripa/storefront-client"]) {
   throw new Error("Client override version mismatch");
 }
 console.log("artifact-check: passed");

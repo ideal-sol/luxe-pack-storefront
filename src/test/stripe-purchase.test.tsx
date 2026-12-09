@@ -260,7 +260,7 @@ it.each(["pagehide", "unmount", "method change"])("sends one prepared keepalive 
   await waitFor(() => expect(send).toHaveBeenCalledTimes(1));
   expect(send).toHaveBeenCalledWith(origin+"/platform/payments/"+pid+"/stripe-checkout-cancellations", expect.objectContaining({
     method: "POST", keepalive: true, credentials: "include", body: JSON.stringify({ trigger: "leave" }),
-    headers: expect.objectContaining({ "Idempotency-Key": cancelKey, [XSRF_TOKEN_HEADER]: "a".repeat(64), "X-Oripa-Client-Version": "2.0.0-alpha.59", "X-Oripa-Site-Version": "0.1.0" }),
+    headers: expect.objectContaining({ "Idempotency-Key": cancelKey, [XSRF_TOKEN_HEADER]: "a".repeat(64), "X-Oripa-Client-Version": "2.0.0-alpha.60", "X-Oripa-Site-Version": "0.1.0" }),
   }));
 });
 

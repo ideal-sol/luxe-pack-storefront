@@ -7,7 +7,7 @@ settings:
 overrides:
   vite: 8.2.4
   '@oripa/site-schema@2.0.0-alpha.23': file:vendor/oripa/MIG-063B/oripa-site-schema-2.0.0-alpha.23.tgz
-  '@oripa/storefront-client@2.0.0-alpha.59': file:vendor/oripa/LINESUB-20261204/oripa-storefront-client-2.0.0-alpha.59.tgz
+  '@oripa/storefront-client@2.0.0-alpha.60': file:vendor/oripa/GUIDE-20261208/oripa-storefront-client-2.0.0-alpha.60.tgz
   fast-uri@<3.1.7: 3.1.7
   undici@>=8.0.0 <8.12.2: 8.12.2
   nanoid@<3.3.18: 3.3.18
@@ -26,8 +26,8 @@ importers:
         specifier: 1.1.0
         version: 1.1.0
       '@oripa/storefront-client':
-        specifier: file:vendor/oripa/LINESUB-20261204/oripa-storefront-client-2.0.0-alpha.59.tgz
-        version: file:vendor/oripa/LINESUB-20261204/oripa-storefront-client-2.0.0-alpha.59.tgz
+        specifier: file:vendor/oripa/GUIDE-20261208/oripa-storefront-client-2.0.0-alpha.60.tgz
+        version: file:vendor/oripa/GUIDE-20261208/oripa-storefront-client-2.0.0-alpha.60.tgz
       '@stripe/react-stripe-js':
         specifier: 7.1.0
         version: 7.1.0(@stripe/stripe-js@10.4.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
@@ -51,8 +51,8 @@ importers:
         specifier: file:vendor/oripa/MIG-063B/oripa-site-schema-2.0.0-alpha.23.tgz
         version: file:vendor/oripa/MIG-063B/oripa-site-schema-2.0.0-alpha.23.tgz
       '@oripa/storefront-testkit':
-        specifier: file:vendor/oripa/LINESUB-20261204/oripa-storefront-testkit-2.0.0-alpha.59.tgz
-        version: file:vendor/oripa/LINESUB-20261204/oripa-storefront-testkit-2.0.0-alpha.59.tgz
+        specifier: file:vendor/oripa/GUIDE-20261208/oripa-storefront-testkit-2.0.0-alpha.60.tgz
+        version: file:vendor/oripa/GUIDE-20261208/oripa-storefront-testkit-2.0.0-alpha.60.tgz
       '@tailwindcss/postcss':
         specifier: 4.3.3
         version: 4.3.3
@@ -556,14 +556,14 @@ packages:
     version: 2.0.0-alpha.23
     engines: {node: 22.22.3, pnpm: 10.12.1}
 
-  '@oripa/storefront-client@file:vendor/oripa/LINESUB-20261204/oripa-storefront-client-2.0.0-alpha.59.tgz':
-    resolution: {integrity: sha512-EW6YSonb6KoS13QFXFJmw4qWWhF0op13lRyqm1a3Jj6yk7O18yVgFxqW+phfyHEtQloSARJTyB+YkoSbA31H9A==, tarball: file:vendor/oripa/LINESUB-20261204/oripa-storefront-client-2.0.0-alpha.59.tgz}
-    version: 2.0.0-alpha.59
+  '@oripa/storefront-client@file:vendor/oripa/GUIDE-20261208/oripa-storefront-client-2.0.0-alpha.60.tgz':
+    resolution: {integrity: sha512-2i8Sawk2PxAe+kD98Ngj/03oR/bHb7p9tPKjAbB72MDfQwhnVTSVrj2AOQKptrfkl/7oozdX9sk06q7TBd2rGg==, tarball: file:vendor/oripa/GUIDE-20261208/oripa-storefront-client-2.0.0-alpha.60.tgz}
+    version: 2.0.0-alpha.60
     engines: {node: 22.22.3, pnpm: 10.12.1}
 
-  '@oripa/storefront-testkit@file:vendor/oripa/LINESUB-20261204/oripa-storefront-testkit-2.0.0-alpha.59.tgz':
-    resolution: {integrity: sha512-iwNm7CFypW5VjKcRGwNzdrkCN/2d2KR3WPuAvuTeaBj8RlwKIC/vuUz8mkirQm1GkOCzRWpmzGs0BXV1CEsKNA==, tarball: file:vendor/oripa/LINESUB-20261204/oripa-storefront-testkit-2.0.0-alpha.59.tgz}
-    version: 2.0.0-alpha.59
+  '@oripa/storefront-testkit@file:vendor/oripa/GUIDE-20261208/oripa-storefront-testkit-2.0.0-alpha.60.tgz':
+    resolution: {integrity: sha512-ZhgQer1rkIYMf+Q/+LMhhMgMr0aFlTZ2sg7VmXbCFgvA+nZBoGVDX9e50GsgcpODTqsz4yT6Bn9ClACRs8tgCg==, tarball: file:vendor/oripa/GUIDE-20261208/oripa-storefront-testkit-2.0.0-alpha.60.tgz}
+    version: 2.0.0-alpha.60
     engines: {node: 22.22.3, pnpm: 10.12.1}
 
   '@oxc-project/types@0.154.0':
@@ -3154,12 +3154,12 @@ snapshots:
       ajv: 8.20.0
       semver: 7.8.5
 
-  '@oripa/storefront-client@file:vendor/oripa/LINESUB-20261204/oripa-storefront-client-2.0.0-alpha.59.tgz': {}
+  '@oripa/storefront-client@file:vendor/oripa/GUIDE-20261208/oripa-storefront-client-2.0.0-alpha.60.tgz': {}
 
-  '@oripa/storefront-testkit@file:vendor/oripa/LINESUB-20261204/oripa-storefront-testkit-2.0.0-alpha.59.tgz':
+  '@oripa/storefront-testkit@file:vendor/oripa/GUIDE-20261208/oripa-storefront-testkit-2.0.0-alpha.60.tgz':
     dependencies:
       '@oripa/site-schema': file:vendor/oripa/MIG-063B/oripa-site-schema-2.0.0-alpha.23.tgz
-      '@oripa/storefront-client': file:vendor/oripa/LINESUB-20261204/oripa-storefront-client-2.0.0-alpha.59.tgz
+      '@oripa/storefront-client': file:vendor/oripa/GUIDE-20261208/oripa-storefront-client-2.0.0-alpha.60.tgz
 
   '@oxc-project/types@0.154.0': {}
 
