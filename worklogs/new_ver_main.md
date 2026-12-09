@@ -2443,3 +2443,7 @@ Strict Change / R3 / Application Runtime Activation deferred。Issue #283。段�
 ホーム・一覧・詳細・抽選確認・結果・再抽選・景品選択を更新。新着順は取得済みの販売開始日時で決定する。LINE案内ページは公開し、ログイン後は完全一致のLINE設定画面へ戻す。共通レイアウトのクエリ参照も同ページで抑止。画像欠落時のバナー送り、注意事項が空の場合の確認画面、狭幅の抽選回数ボタンを補正。景品の権限・保管期限・選択上限・重複・認証エラーに関する回帰検証を維持し、100件取得後の追加読み込みを検証対象とした。
 
 Client／TestkitのPinは2.0.0-alpha.59。Source Inventoryを更新。固定HEADのCI・Self-review・ブラウザ検証範囲はDraft PRに記録する。実環境の受入は後続工程。Migration作成・適用0、Runtime Activation 0。
+
+## LINE-ADOPT-20261209 — LINE連携改修1の正式Contract採用
+
+Strict Change / R3 / Application Runtime Activation deferred。PR #284のSquashを基点に、Client／Testkitをalpha.59からalpha.60へfile依存で固定。Public alpha.54ではLINEコールバックの303 Locationに `/line-link/retry` が加わる。Stripe離脱時の既存リクエストはVersion Headerのみ更新。正式Artifact ID 16235794306を独立取得し、外側Digest・5ファイル・確定台帳を照合した。Site Schemaはalpha.23。各環境では新303有効化前に案内画面を確認し、採用済みStorefront起動前にPublic alpha.54との互換性を確認する。固定HEADのテスト・CI・Self-reviewは採用PRに記録。 [正式Artifact](../vendor/oripa/GUIDE-20261208/PROVENANCE.md)
