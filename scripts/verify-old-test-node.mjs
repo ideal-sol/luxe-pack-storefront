@@ -5,11 +5,11 @@ import { pathToFileURL } from "node:url";
 
 export function verifyRuntime({ executable, actualExecutable, nodeVersion, packageJson, nvmrc, versions, manifest }) {
   if (!isAbsolute(executable) || executable !== actualExecutable) throw new Error("node_executable_mismatch");
-  if (nodeVersion !== "v22.23.5" || packageJson.engines.node !== "22.23.5" || nvmrc.trim() !== "22.23.5") {
+  if (nodeVersion !== "v22.24.0" || packageJson.engines.node !== "22.24.0" || nvmrc.trim() !== "22.24.0") {
     throw new Error("node_version_mismatch");
   }
   if (packageJson.packageManager !== "pnpm@10.12.1" || packageJson.engines.pnpm !== "10.12.1"
-      || versions.next !== "16.4.5" || versions.client !== "2.0.0-alpha.52" || versions.testkit !== "2.0.0-alpha.52") {
+      || versions.next !== "16.4.5" || versions.client !== "2.0.0-alpha.60" || versions.testkit !== "2.0.0-alpha.60") {
     throw new Error("dependency_version_mismatch");
   }
   if (manifest && (manifest.target !== "old-test" || manifest.node_version !== nodeVersion

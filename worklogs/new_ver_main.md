@@ -1,3 +1,8 @@
+## NODESEC-20261210 — Node.js 22.24.0 security maintenance
+
+R3 / Strict Change / Application Runtime Activation deferred. Dedicated worktree, Draft only.
+Update CI, build and OLD Test Node identity checks. Align the verifier with the installed alpha.60 Client/Testkit. Production build requires the selected source engine to match the toolchain. The previous exact Production authority needs separate review before building new source. External dependency locks, runtime and deployment are unchanged. See the Draft PR for current audit and exact-head check results.
+
 ## NEWPROD-20261208-LINE — Storefront Production Authority preparation
 
 R3 / Strict Change / Application Runtime Activation deferred. Workflow base #280, runtime #278 at d7ce50dd624b0356f98534f1cee95a8301bdd847. The accepted card-brand assets and approved public build inputs carry forward. OLD Test reached Technical PASS with Platform #762. The receipt records real LINE browser acceptance as pending.

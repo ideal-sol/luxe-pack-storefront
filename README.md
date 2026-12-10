@@ -11,7 +11,7 @@ pnpm dev
 pnpm validate
 ```
 
-Required runtime versions are Node `22.23.5` and pnpm `10.12.1`.
+Required runtime versions are Node `22.24.0` and pnpm `10.12.1`.
 
 Set `NEXT_PUBLIC_APP_NAME=OripaZ` in the existing environment used to start
 development and to build the Storefront. Header and Footer use this public name
@@ -125,8 +125,8 @@ handoff summary records `NEXT_PUBLIC_APP_NAME`. Artifact creation does not activ
 Production; activation requires a separate Human-authorized operation.
 # OLD Test Node security maintenance
 
-Node is pinned to 22.23.5; pnpm 10.12.1, Next.js 16.4.2 and the formal
-alpha.52 vendor packages remain unchanged. This Source update does not replace
+Node is pinned to 22.24.0 with pnpm 10.12.1, Next.js 16.4.5 and the formal
+alpha.60 Client/Testkit. This Source update does not replace
 the shared host Node or authorize any Runtime activation.
 
 After Source Merge and OLD Test Source Authority approval, reuse the existing
@@ -143,9 +143,9 @@ isolated Build PATH (including pnpm child processes). Before Build, run:
 ```
 
 After Build, pass the new private manifest as the third argument. Its
-`node_version` must be `v22.23.5`, dependency versions must match and GTM must
+`node_version` must be `v22.24.0`, dependency versions must match and GTM must
 remain disabled. The existing Canonical verifier still validates Source, Tree,
-Build ID, file digests and formal alpha.52 provenance; this check supplements it.
+Build ID, file digests and formal package provenance; this check supplements it.
 
 Prepare systemd ExecStart using that same absolute binary (not an `env node`
 lookup). Bind the executable's SHA256 and resolved path into the private exact
