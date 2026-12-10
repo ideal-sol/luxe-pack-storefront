@@ -2488,51 +2488,54 @@ body:has(.oripa-draw) .site-footer { padding-bottom: calc(var(--mobile-navigatio
    （枠・見出し・絞り込み・ボタンを、デザインの部品にそろえる。画面の動きは変えない）
    ========================================================================== */
 
-/* 通常ログインも共用するシェルのため、事前登録ページと専用認証カードを境界にする。 */
-@scope (:root) to (.pre-register-page, .pre-register-shell .verification-card, .pre-register-shell .sms-verification-card) {
-  /* ---------- 枠：デザインの枠（2px の線・角丸14px・影なし）にそろえる ---------- */
-  .auth-form, .contact-panel, .contact-receipt, .verification-card, .content-document, .mypage-menu nav, .home-guide__paybox,
-  .state-panel, .catalog-message, .sms-verification-card, .beginners-panel, .point-history__list, .inventory-card,
-  .shipping-address-form, .shipping-address-list, .shipping-address-card, .payment-result, .payment-unpaid-guide, .line-link-retry, .draw-history-card {
-    border: 2px solid var(--line);
-    border-radius: 14px;
-    box-shadow: none;
-  }
-  .auth-form::before, .contact-panel::before, .verification-card::before, .content-document::before, .mypage-menu nav::before, .home-guide__paybox::before { content: none; }
-  .state-panel--error, .catalog-message--error { border-color: #f3d6d2; }
-
-  /* ---------- 英語の小見出し：固定ファイル（SMS認証・購入完了）に残る分は表示だけ消す ---------- */
-  .state-panel__eyebrow,
-  .sms-verification-card > div > p:has(+ h2),
-  .payment-result > p:has(+ h1),
-  .payment-unpaid-guide header > p:has(+ h1) { display: none; }
-
-  /* ---------- 画面の見出しと重なる欄の見出しは、見た目から外す（読み上げには残す） ---------- */
-  .point-history > header, .draw-history > header {
-    border: 0; clip: rect(0 0 0 0); height: 1px; margin: -1px; overflow: hidden; padding: 0; position: absolute; white-space: nowrap; width: 1px;
-  }
-
-  /* ---------- 絞り込み（獲得景品の「保管中／発送依頼済み」）：オリパ一覧の絞り込みと同じ形 ---------- */
-  .prize-filters { gap: 8px; }
-  .prize-filters button {
-    background: var(--white); border: 2px solid var(--line); border-radius: 11px; color: var(--muted); font-size: 14px; font-weight: 900;
-    justify-content: center; min-height: 46px; min-width: 104px; padding: 8px 16px;
-  }
-  .prize-filters button[aria-pressed="true"] { background: linear-gradient(180deg, var(--teal-lt), var(--teal)); border-color: var(--teal); color: var(--white); }
-  .prize-filters button:focus-visible { outline: 3px solid rgba(0, 190, 177, .5); outline-offset: 2px; }
-
-  /* ---------- 獲得景品の一括選択のボタン ---------- */
-  .inventory__selection-actions button {
-    background: var(--white); border: 2px solid var(--line); border-radius: 999px; color: var(--teal-dd); font-size: 12.5px; font-weight: 900; min-height: 40px; padding: 7px 14px;
-  }
-  .inventory__selection-actions button:disabled { color: #9fbdbd; opacity: 1; }
-  .inventory__selection-actions button:focus-visible { outline: 3px solid rgba(0, 190, 177, .5); outline-offset: 2px; }
-
-  /* ---------- 画像が無いときの表示（旧名称の印を外したあとの体裁） ---------- */
-  .prize-row__image .catalog-asset__fallback, .prize-rank__prize .catalog-asset__fallback { min-height: 0; text-align: center; }
-  .catalog-asset__fallback small { color: var(--muted); font-size: 12px; font-weight: 800; letter-spacing: normal; }
-
-  /* ---------- 獲得景品：画面の見出しと重なる「保有景品」は見た目から外し、説明を通常の文字にする ---------- */
-  .inventory__toolbar h2 { border: 0; clip: rect(0 0 0 0); height: 1px; margin: -1px; overflow: hidden; padding: 0; position: absolute; white-space: nowrap; width: 1px; }
-  .inventory__toolbar .inventory__status-note { color: var(--muted); font-size: 12.5px; font-weight: 700; letter-spacing: normal; line-height: 1.7; margin: 0; text-transform: none; }
+/* 通常ログインは共用シェル内でも対象。事前登録ページと専用認証カードは従来の表示を保つ。 */
+/* ---------- 枠：デザインの枠（2px の線・角丸14px・影なし）にそろえる ---------- */
+:is(.auth-form, .contact-panel, .contact-receipt, .verification-card, .content-document, .home-guide__paybox,
+    .state-panel, .catalog-message, .sms-verification-card, .beginners-panel, .point-history__list, .inventory-card,
+    .shipping-address-form, .shipping-address-list, .shipping-address-card, .payment-result, .payment-unpaid-guide,
+    .line-link-retry, .draw-history-card):where(:not(.pre-register-page *, .pre-register-shell .verification-card,
+    .pre-register-shell .sms-verification-card, .pre-register-shell :is(.verification-card, .sms-verification-card) *)),
+.mypage-menu nav {
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  box-shadow: none;
 }
+:is(.auth-form, .contact-panel, .verification-card, .content-document, .home-guide__paybox):where(:not(
+    .pre-register-page *, .pre-register-shell .verification-card, .pre-register-shell :is(.verification-card, .sms-verification-card) *))::before,
+.mypage-menu nav::before { content: none; }
+:is(.state-panel--error, .catalog-message--error):where(:not(.pre-register-page *, .pre-register-shell :is(.verification-card, .sms-verification-card) *)) { border-color: #f3d6d2; }
+
+/* ---------- 英語の小見出し：固定ファイル（SMS認証・購入完了）に残る分は表示だけ消す ---------- */
+.state-panel__eyebrow:where(:not(.pre-register-page *, .pre-register-shell :is(.verification-card, .sms-verification-card) *)),
+.sms-verification-card:where(:not(.pre-register-page *, .pre-register-shell *)) > div:not([class]) > p:first-child,
+.payment-result--error > p:first-child,
+.payment-unpaid-guide header > p:first-child { display: none; }
+
+/* ---------- 画面の見出しと重なる欄の見出しは、見た目から外す（読み上げには残す） ---------- */
+.point-history > header, .draw-history > header {
+  border: 0; clip: rect(0 0 0 0); height: 1px; margin: -1px; overflow: hidden; padding: 0; position: absolute; white-space: nowrap; width: 1px;
+}
+
+/* ---------- 絞り込み（獲得景品の「保管中／発送依頼済み」）：オリパ一覧の絞り込みと同じ形 ---------- */
+.prize-filters { gap: 8px; }
+.prize-filters button {
+  background: var(--white); border: 2px solid var(--line); border-radius: 11px; color: var(--muted); font-size: 14px; font-weight: 900;
+  justify-content: center; min-height: 46px; min-width: 104px; padding: 8px 16px;
+}
+.prize-filters button[aria-pressed="true"] { background: linear-gradient(180deg, var(--teal-lt), var(--teal)); border-color: var(--teal); color: var(--white); }
+.prize-filters button:focus-visible { outline: 3px solid rgba(0, 190, 177, .5); outline-offset: 2px; }
+
+/* ---------- 獲得景品の一括選択のボタン ---------- */
+.inventory__selection-actions button {
+  background: var(--white); border: 2px solid var(--line); border-radius: 999px; color: var(--teal-dd); font-size: 12.5px; font-weight: 900; min-height: 40px; padding: 7px 14px;
+}
+.inventory__selection-actions button:disabled { color: #9fbdbd; opacity: 1; }
+.inventory__selection-actions button:focus-visible { outline: 3px solid rgba(0, 190, 177, .5); outline-offset: 2px; }
+
+/* ---------- 画像が無いときの表示（旧名称の印を外したあとの体裁） ---------- */
+.prize-row__image .catalog-asset__fallback, .prize-rank__prize .catalog-asset__fallback { min-height: 0; text-align: center; }
+.catalog-asset__fallback small { color: var(--muted); font-size: 12px; font-weight: 800; letter-spacing: normal; }
+
+/* ---------- 獲得景品：画面の見出しと重なる「保有景品」は見た目から外し、説明を通常の文字にする ---------- */
+.inventory__toolbar h2 { border: 0; clip: rect(0 0 0 0); height: 1px; margin: -1px; overflow: hidden; padding: 0; position: absolute; white-space: nowrap; width: 1px; }
+.inventory__toolbar .inventory__status-note { color: var(--muted); font-size: 12.5px; font-weight: 700; letter-spacing: normal; line-height: 1.7; margin: 0; text-transform: none; }

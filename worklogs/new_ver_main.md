@@ -2453,3 +2453,5 @@ Strict Change / R3 / Application Runtime Activation deferred。PR #284のSquash�
 Strict Change / R3 / Application Runtime Activation deferred。Storefront main `525a07fe5051a12bd0ad4230ad821adbbff6ce33` に統合。提供ZIPとパッチのSHA-256、納品18ファイルの変更後Blobを照合した。変更前Blobが一致した17件は適用前検査後に1回適用。CSSは現行の末尾に段階5のブロックだけを追加した。
 
 景品の絞り込み・一括選択、画像なし表示、履歴・お届け先・LINE連携・コンテンツ・共通状態の見た目を更新。小さい景品サムネイル内でも代替文が収まるよう高さを補正した。事前登録の枠・SMS表示を保護し、StatePanelの英字は通常画面でのみ非表示とする。CatalogMessageの既存呼び出し型、日本語の説明と再試行操作、読み上げ用見出しを維持。固定ファイルと関連ルートのハッシュ、320・390・1280pxの隔離Chromium検証、最終HEADのCI・Self-reviewはDraft PRに記録する。Client／Testkitはalpha.60、Site Schemaはalpha.23。実環境への反映は後続工程。
+
+固定済みのCSS処理系では段階5の `@scope` が出力に残るため、Chrome 111・Safari 16.4を含む既存対象で使える通常セレクタに変更した。共用パネルには事前登録の除外条件を付け、SMS・購入結果の英字は固定マークアップの見出し位置で判別する。表示検証と新HEADの証跡はPR #288に記録する。
