@@ -140,13 +140,13 @@ export function LineAccountLink({
   if (session.status === "loading") return <CatalogLoading label="LINE連携状態を確認中" />;
   if (session.status === "unauthenticated") return <LoginRequiredState />;
   if (session.status === "session-expired") {
-    return <CatalogMessage description="LINE連携を確認できませんでした、時間をおいて再度お試しください" eyebrow="ERROR" title="LINE連携を確認できませんでした" tone="error" />;
+    return <CatalogMessage description="LINE連携を確認できませんでした、時間をおいて再度お試しください" title="LINE連携を確認できませんでした" tone="error" />;
   }
   if (session.status === "configuration-unavailable" || !configurationAvailable) {
-    return <CatalogMessage description="LINE連携を確認できませんでした" eyebrow="ERROR" title="LINE連携を表示できません" tone="error" />;
+    return <CatalogMessage description="LINE連携を確認できませんでした" title="LINE連携を表示できません" tone="error" />;
   }
   if (session.status === "error") {
-    return <CatalogMessage description="LINE連携を確認できませんでした、時間をおいて再度お試しください" eyebrow="ERROR" title="LINE連携を表示できません" tone="error" />;
+    return <CatalogMessage description="LINE連携を確認できませんでした、時間をおいて再度お試しください" title="LINE連携を表示できません" tone="error" />;
   }
   if (
     identityState.status === "idle"
@@ -157,7 +157,7 @@ export function LineAccountLink({
   }
   if (identityState.status === "error") {
     if (identityState.problem.sessionExpired) {
-      return <CatalogMessage description="LINE連携を確認できませんでした、時間をおいて再度お試しください" eyebrow="ERROR" title="LINE連携を確認できませんでした" tone="error" />;
+      return <CatalogMessage description="LINE連携を確認できませんでした、時間をおいて再度お試しください" title="LINE連携を確認できませんでした" tone="error" />;
     }
     if (identityState.problem.authenticationRequired) return <LoginRequiredState />;
     return (
@@ -167,7 +167,6 @@ export function LineAccountLink({
           setRequestKey((value) => value + 1);
         }}
         description={identityState.problem.message}
-        eyebrow="ERROR"
         title="LINE連携状態を取得できませんでした"
         tone="error"
       />
@@ -180,7 +179,6 @@ export function LineAccountLink({
     return (
       <CatalogMessage
         description="LINE連携を確認できませんでした"
-        eyebrow="ERROR"
         title="LINE連携を確認できませんでした"
         tone="error"
       />
@@ -211,7 +209,6 @@ export function LineAccountLink({
       >
         <div aria-hidden="true" className="line-account__mark">LINE</div>
         <div className="line-account__copy">
-          <p>LINE FRIEND STATE</p>
           <h2 id="line-account-heading">{friendState.status.label}</h2>
           {rewardCopy && <span>{rewardCopy}</span>}
         </div>

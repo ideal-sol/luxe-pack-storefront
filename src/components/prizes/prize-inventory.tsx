@@ -245,10 +245,10 @@ function PrizeInventoryContent({ loadGroup }: InventoryProps) {
   }
   if (session.status === "unauthenticated" || session.status === "session-expired") return <LoginRequiredState />;
   if (session.status === "configuration-unavailable" || !configurationAvailable) {
-    return <CatalogMessage description="この環境では景品情報への接続が設定されていません。" eyebrow="CONFIGURATION" title="獲得景品を表示できません" />;
+    return <CatalogMessage description="この環境では景品情報への接続が設定されていません。" title="獲得景品を表示できません" />;
   }
   if (session.status === "error") {
-    return <CatalogMessage description="Sessionを確認できませんでした。時間をおいて再度お試しください。" eyebrow="ERROR" title="獲得景品を表示できません" tone="error" />;
+    return <CatalogMessage description="Sessionを確認できませんでした。時間をおいて再度お試しください。" title="獲得景品を表示できません" tone="error" />;
   }
   if (state.status === "loading" || state.status === "idle" || state.status === "ready" && state.sessionUserId !== sessionUserId) {
     return <CatalogLoading label="獲得景品を読み込み中" />;
@@ -258,7 +258,7 @@ function PrizeInventoryContent({ loadGroup }: InventoryProps) {
       setSelected(new Set());
       setState({ status: "loading" });
       setRequestKey((value) => value + 1);
-    }} description={state.problem.message} eyebrow="ERROR" title="獲得景品を取得できませんでした" tone="error" />;
+    }} description={state.problem.message} title="獲得景品を取得できませんでした" tone="error" />;
   }
 
 
@@ -266,7 +266,6 @@ function PrizeInventoryContent({ loadGroup }: InventoryProps) {
     <section aria-labelledby="inventory-heading" className="inventory">
       <div className="inventory__toolbar">
         <div>
-          <p>PRIZE INVENTORY</p>
           <h2 id="inventory-heading">保有景品</h2>
           <p className="inventory__status-note">各景品の状態は、最新の受付状況を表示しています。</p>
         </div>

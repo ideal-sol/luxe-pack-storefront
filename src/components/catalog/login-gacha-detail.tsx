@@ -30,7 +30,7 @@ export function LoginGachaDetailView({ gachaId }: { readonly gachaId: string }) 
     if (state.status === "unauthenticated" || state.status === "session-expired") router.replace(loginGachaLoginRoute(gachaId));
   }, [gachaId, router, state.status]);
   if (state.status === "error" || state.status === "configuration-unavailable") {
-    return <CatalogMessage description="セッションを確認できません。再度お試しください。" eyebrow="ERROR" title="認証情報を取得できませんでした" tone="error" />;
+    return <CatalogMessage description="セッションを確認できません。再度お試しください。" title="認証情報を取得できませんでした" tone="error" />;
   }
   if (state.status !== "authenticated") return <CatalogLoading label="ログイン情報を確認中" />;
   // Session changes unmount all personal data and pending operations; there is no shared eligibility cache.
@@ -56,9 +56,9 @@ function AuthenticatedDetail({ gachaId }: { readonly gachaId: string }) {
     });
     return () => { active = false; };
   }, [client, gachaId, requestKey, router]);
-  if (!client) return <CatalogMessage description="現在、オリパ詳細を表示できません" eyebrow="ERROR" title="オリパ詳細を表示できません" tone="error" />;
-  if (state.status === "error") return <CatalogMessage action={() => { setState({ status: "loading" }); setRequestKey((key) => key + 1); }} description={state.problem.message} eyebrow="ERROR" title="オリパ詳細を取得できませんでした" tone="error" />;
-  if (state.status === "not-found") return <CatalogMessage description="指定されたオリパは公開されていないか、見つかりません。" eyebrow="NOT FOUND" title="オリパが見つかりません" />;
+  if (!client) return <CatalogMessage description="現在、オリパ詳細を表示できません" title="オリパ詳細を表示できません" tone="error" />;
+  if (state.status === "error") return <CatalogMessage action={() => { setState({ status: "loading" }); setRequestKey((key) => key + 1); }} description={state.problem.message} title="オリパ詳細を取得できませんでした" tone="error" />;
+  if (state.status === "not-found") return <CatalogMessage description="指定されたオリパは公開されていないか、見つかりません。" title="オリパが見つかりません" />;
   if (state.status !== "ready") return <CatalogLoading label="オリパ詳細を読み込み中" />;
   const detail = state.detail;
   const signup = detail.gacha_type === "signup_once";
@@ -66,7 +66,7 @@ function AuthenticatedDetail({ gachaId }: { readonly gachaId: string }) {
   return <article className="gacha-detail">
     <nav aria-label="パンくず" className="gacha-detail__breadcrumb"><Link href="/">ホーム</Link><span aria-hidden="true">/</span><span aria-current="page">{detail.title}</span></nav>
     <section className="gacha-detail__hero">
-      <div className="gacha-detail__visual"><CatalogAsset alt={thumbnail?.alt_text ?? detail.title} fallbackLabel="PACK IMAGE" priority src={thumbnail?.path ?? null} /></div>
+      <div className="gacha-detail__visual"><CatalogAsset alt={thumbnail?.alt_text ?? detail.title} fallbackLabel="画像を準備中" priority src={thumbnail?.path ?? null} /></div>
       <div className="gacha-detail__summary">
         <div className="gacha-detail__badges"><span>{signup ? "新規登録限定" : "ログインボーナス"}</span><span>{signup ? "1ユーザー1回" : "1日1回"}</span></div>
         <h1>{detail.title}</h1>
@@ -75,13 +75,13 @@ function AuthenticatedDetail({ gachaId }: { readonly gachaId: string }) {
     </section>
     {(detail.notices || (detail.prizes ?? []).some((prize) => prize.exchange_only === true)) && <details className="gacha-notices" open><summary>注意事項・ご利用条件</summary><p>{detail.notices}</p><ExchangeOnlyNotice names={(detail.prizes ?? []).filter((prize) => prize.exchange_only === true).map((prize) => prize.name)} /></details>}
     <section aria-labelledby="gacha-prizes" className="gacha-prizes">
-      <header className="gacha-section-heading"><p>PRIZE LINEUP</p><h2 id="gacha-prizes">景品ラインナップ</h2></header>
+      <header className="gacha-section-heading"><h2 id="gacha-prizes">景品ラインナップ</h2></header>
       {detail.ranks.map((rank) => <section aria-labelledby={`rank-${rank.id}`} className="prize-rank" key={rank.id}>
         <header><h3 aria-label={rank.name} id={`rank-${rank.id}`}><RankLineupImage image={rank.lineup_image} name={rank.name} /></h3></header>
-        <div className="prize-rank__grid">{detail.prizes.filter((prize) => prize.rank_id === rank.id).map((prize) => <div aria-label={prize.name} className="prize-rank__prize" key={prize.id}><CatalogAsset alt={prize.asset?.alt_text ?? prize.name} fallbackLabel="PRIZE IMAGE" src={prize.asset?.media_type === "image" ? prize.asset.path : null} /></div>)}</div>
+        <div className="prize-rank__grid">{detail.prizes.filter((prize) => prize.rank_id === rank.id).map((prize) => <div aria-label={prize.name} className="prize-rank__prize" key={prize.id}><CatalogAsset alt={prize.asset?.alt_text ?? prize.name} fallbackLabel="画像を準備中" src={prize.asset?.media_type === "image" ? prize.asset.path : null} /></div>)}</div>
       </section>)}
     </section>
-    {detail.description && <section aria-labelledby="gacha-description" className="gacha-description"><header className="gacha-section-heading"><p>ABOUT THIS GACHA</p><h2 id="gacha-description">オリパ説明</h2></header><p>{detail.description}</p></section>}
+    {detail.description && <section aria-labelledby="gacha-description" className="gacha-description"><header className="gacha-section-heading"><h2 id="gacha-description">オリパ説明</h2></header><p>{detail.description}</p></section>}
     <LoginGachaDrawPanel detail={detail} />
   </article>;
 }

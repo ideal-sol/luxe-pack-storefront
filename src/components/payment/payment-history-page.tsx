@@ -116,10 +116,10 @@ export function PaymentHistoryPage() {
   if (session.status === "loading") return <CatalogLoading label="購入履歴を読み込み中" />;
   if (session.status === "unauthenticated" || session.status === "session-expired") return <LoginRequiredState />;
   if (session.status === "configuration-unavailable" || !client?.listPayments) {
-    return <CatalogMessage description="この環境では購入履歴への接続が設定されていません。" eyebrow="CONFIGURATION" title="購入履歴を表示できません" />;
+    return <CatalogMessage description="この環境では購入履歴への接続が設定されていません。" title="購入履歴を表示できません" />;
   }
   if (session.status === "error") {
-    return <CatalogMessage description="Sessionを確認できませんでした。時間をおいて再度お試しください。" eyebrow="ERROR" title="購入履歴を表示できません" tone="error" />;
+    return <CatalogMessage description="Sessionを確認できませんでした。時間をおいて再度お試しください。" title="購入履歴を表示できません" tone="error" />;
   }
   if (state.status === "idle" || state.status === "loading") {
     return <CatalogLoading label="購入履歴を読み込み中" />;
@@ -129,7 +129,7 @@ export function PaymentHistoryPage() {
   }
   if (state.status === "error") {
     if (state.problem.sessionExpired) return <LoginRequiredState />;
-    return <CatalogMessage action={() => setRequestKey((value) => value + 1)} description="エラーが発生しました。" eyebrow="ERROR" title="購入履歴を取得できませんでした" tone="error" />;
+    return <CatalogMessage action={() => setRequestKey((value) => value + 1)} description="エラーが発生しました。" title="購入履歴を取得できませんでした" tone="error" />;
   }
 
   const activeTab = tabs.find((tab) => tab.view === view)!;
@@ -157,7 +157,6 @@ export function PaymentHistoryPage() {
         {state.items.length === 0 ? (
           <CatalogMessage
             description={view === "succeeded" ? "現在表示できる購入履歴はありません。" : "現在お支払い可能な履歴はありません。"}
-            eyebrow="EMPTY"
             title={view === "succeeded" ? "購入履歴はありません" : "未払いはありません"}
           />
         ) : (
