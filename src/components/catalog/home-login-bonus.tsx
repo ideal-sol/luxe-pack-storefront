@@ -179,7 +179,7 @@ export function HomeLoginBonus({ items = homeLoginBonusSampleItems, state, retry
           <img alt="" aria-hidden="true" className="home-peek home-peek--left" height={220} src={brandAssetUrl("sd_pokezou_ooatari.webp")} width={164} />
         </HomeSectionHeading>
         {state?.status === "loading" && <CatalogLoading label="ログインボーナスを読み込み中" />}
-        {state?.status === "error" && <CatalogMessage {...(retry ? { action: retry } : {})} description={state.problem.message} eyebrow="ERROR" title="ログインボーナスを取得できませんでした" tone="error" />}
+        {state?.status === "error" && <CatalogMessage {...(retry ? { action: retry } : {})} description={state.problem.message} title="ログインボーナスを取得できませんでした" tone="error" />}
         {(!state || state.status === "ready") && <div className="gacha-grid gacha-grid--bonus">
           {items.map((item) => <LoginBonusCard item={item} key={item.href ?? item.title} />)}
         </div>}

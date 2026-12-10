@@ -222,23 +222,23 @@ export function ShippingAddressManager() {
   if (session.status === "loading") return <CatalogLoading label="お届け先を読み込み中" />;
   if (session.status === "unauthenticated" || session.status === "session-expired") return <LoginRequiredState />;
   if (session.status === "configuration-unavailable" || !configurationAvailable) {
-    return <CatalogMessage description="この環境ではお届け先情報への接続が設定されていません。" eyebrow="CONFIGURATION" title="お届け先を表示できません" />;
+    return <CatalogMessage description="この環境ではお届け先情報への接続が設定されていません。" title="お届け先を表示できません" />;
   }
   if (session.status === "error") {
-    return <CatalogMessage description="Sessionを確認できませんでした。時間をおいて再度お試しください。" eyebrow="ERROR" title="お届け先を表示できません" tone="error" />;
+    return <CatalogMessage description="Sessionを確認できませんでした。時間をおいて再度お試しください。" title="お届け先を表示できません" tone="error" />;
   }
   if (!sessionUserId) return <LoginRequiredState />;
   if (smsGate === "checking") return <CatalogLoading label="SMS認証状態を確認中" />;
   if (smsGate === "required") {
     return (
       <>
-        <CatalogMessage description="お届け先の登録・変更・削除にはSMS認証が必要です。" eyebrow="SMS VERIFICATION" title="SMS認証を完了してください" />
+        <CatalogMessage description="お届け先の登録・変更・削除にはSMS認証が必要です。" title="SMS認証を完了してください" />
         <SmsVerificationRequiredDialog context="address" onCancel={() => setSmsDialogOpen(false)} open={smsDialogOpen} />
       </>
     );
   }
   if (smsGate === "error") {
-    return <CatalogMessage action={() => setRequestKey((value) => value + 1)} description="SMS認証状態を確認できませんでした。時間をおいて再度お試しください。" eyebrow="ERROR" title="お届け先を表示できません" tone="error" />;
+    return <CatalogMessage action={() => setRequestKey((value) => value + 1)} description="SMS認証状態を確認できませんでした。時間をおいて再度お試しください。" title="お届け先を表示できません" tone="error" />;
   }
   if (state.status === "idle" || state.status === "loading") {
     return <CatalogLoading label="お届け先を読み込み中" />;
@@ -247,7 +247,7 @@ export function ShippingAddressManager() {
     return <CatalogMessage action={() => {
       setState({ status: "loading" });
       setRequestKey((value) => value + 1);
-    }} description={state.message} eyebrow="ERROR" title="お届け先を取得できませんでした" tone="error" />;
+    }} description={state.message} title="お届け先を取得できませんでした" tone="error" />;
   }
   if (state.status !== "ready") return <CatalogLoading label="お届け先を読み込み中" />;
   if (state.sessionUserId !== sessionUserId) return <CatalogLoading label="お届け先を読み込み中" />;
@@ -259,7 +259,6 @@ export function ShippingAddressManager() {
         <form className="shipping-address-form" onSubmit={(event) => { event.preventDefault(); void saveAddress(); }}>
           <div className="shipping-address-manager__heading">
             <div>
-              <p>SHIPPING ADDRESS</p>
               <h2 id="shipping-address-heading">{mode.kind === "create" ? "新しいお届け先" : "お届け先を編集"}</h2>
             </div>
           </div>
@@ -274,7 +273,6 @@ export function ShippingAddressManager() {
         <div className="shipping-address-list">
           <div className="shipping-address-manager__heading">
             <div>
-              <p>REGISTERED ADDRESSES</p>
               <h2 id="shipping-address-heading">登録済み住所</h2>
             </div>
             <button className="button button--dark button--compact" disabled={submitting} onClick={startCreate} type="button">新しいお届け先を登録</button>

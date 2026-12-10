@@ -331,7 +331,6 @@ function FulfillmentDialog({
   return (
     <div className="dialog-backdrop fulfillment-dialog" role="presentation">
       <section aria-labelledby={titleId} aria-modal="true" className="dialog-card fulfillment-dialog__card" role="dialog">
-        <p className="dialog-card__eyebrow">FULFILLMENT</p>
         <h2 id={titleId}>{action === "shipping" ? "発送内容を確認" : "コイン交換を確認"}</h2>
         <p>選択した景品: {number.format(completedCount ?? actionItems.length)}件</p>
         {!success && selectedItems.length !== actionItems.length && <p>選択{number.format(selectedItems.length)}件のうち、対象外{number.format(selectedItems.length - actionItems.length)}件は処理しません。</p>}

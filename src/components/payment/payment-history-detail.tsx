@@ -48,14 +48,14 @@ export function PaymentHistoryDetail({ paymentId }: { readonly paymentId: string
   if (session.status === "loading") return <CatalogLoading label="購入詳細を読み込み中" />;
   if (session.status === "unauthenticated" || session.status === "session-expired") return <LoginRequiredState />;
   if (session.status === "configuration-unavailable" || !client) {
-    return <CatalogMessage description="エラーが発生しました。" eyebrow="ERROR" title="購入詳細を表示できません" tone="error" />;
+    return <CatalogMessage description="エラーが発生しました。" title="購入詳細を表示できません" tone="error" />;
   }
   if (session.status === "error") {
-    return <CatalogMessage description="エラーが発生しました。" eyebrow="ERROR" title="購入詳細を表示できません" tone="error" />;
+    return <CatalogMessage description="エラーが発生しました。" title="購入詳細を表示できません" tone="error" />;
   }
   if (state.status === "error" && state.paymentId === paymentId && state.sessionUserId === sessionUserId) {
     if (state.problem.sessionExpired) return <LoginRequiredState />;
-    return <CatalogMessage description="エラーが発生しました。" eyebrow="ERROR" title="購入詳細を表示できません" tone="error" />;
+    return <CatalogMessage description="エラーが発生しました。" title="購入詳細を表示できません" tone="error" />;
   }
   if (state.status !== "ready" || state.paymentId !== paymentId || state.sessionUserId !== sessionUserId) {
     return <CatalogLoading label="購入詳細を読み込み中" />;
