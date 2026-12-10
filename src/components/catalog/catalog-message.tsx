@@ -1,7 +1,6 @@
 export function CatalogMessage({
   action,
   description,
-  eyebrow,
   title,
   tone = "default",
 }: {
@@ -14,7 +13,6 @@ export function CatalogMessage({
 }) {
   return (
     <section className={`catalog-message catalog-message--${tone}`}>
-      {eyebrow ? <p>{eyebrow}</p> : null}
       <h2>{title}</h2>
       <span>{description}</span>
       {action && <button className="button button--ghost" onClick={action} type="button">再読み込み</button>}

@@ -2447,3 +2447,9 @@ Client／TestkitのPinは2.0.0-alpha.59。Source Inventoryを更新。固定HEAD
 ## LINE-ADOPT-20261209 — LINE連携改修1の正式Contract採用
 
 Strict Change / R3 / Application Runtime Activation deferred。PR #284のSquashを基点に、Client／Testkitをalpha.59からalpha.60へfile依存で固定。Public alpha.54ではLINEコールバックの303 Locationに `/line-link/retry` が加わる。Stripe離脱時の既存リクエストはVersion Headerのみ更新。正式Artifact ID 16235794306を独立取得し、外側Digest・5ファイル・確定台帳を照合した。Site Schemaはalpha.23。各環境では新303有効化前に案内画面を確認し、採用済みStorefront起動前にPublic alpha.54との互換性を確認する。固定HEADのテスト・CI・Self-reviewは採用PRに記録。 [正式Artifact](../vendor/oripa/GUIDE-20261208/PROVENANCE.md)
+
+## DESIGN-S5-20261210 — デザインリニューアル段階5
+
+Strict Change / R3 / Application Runtime Activation deferred。Storefront main `525a07fe5051a12bd0ad4230ad821adbbff6ce33` に統合。提供ZIPとパッチのSHA-256、納品18ファイルの変更後Blobを照合した。変更前Blobが一致した17件は適用前検査後に1回適用。CSSは現行の末尾に段階5のブロックだけを追加した。
+
+景品の絞り込み・一括選択、画像なし表示、履歴・お届け先・LINE連携・コンテンツ・共通状態の見た目を更新。小さい景品サムネイル内でも代替文が収まるよう高さを補正した。事前登録の枠・SMS表示を保護し、StatePanelの英字は通常画面でのみ非表示とする。CatalogMessageの既存呼び出し型、日本語の説明と再試行操作、読み上げ用見出しを維持。固定ファイルと関連ルートのハッシュ、320・390・1280pxの隔離Chromium検証、最終HEADのCI・Self-reviewはDraft PRに記録する。Client／Testkitはalpha.60、Site Schemaはalpha.23。実環境への反映は後続工程。

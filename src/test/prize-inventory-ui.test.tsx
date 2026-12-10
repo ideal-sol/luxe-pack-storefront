@@ -312,7 +312,7 @@ describe("prize inventory UI", () => {
     expect(within(list).getAllByText(base.presentation!.rank.name)).toHaveLength(3);
     expect(within(list).getAllByText(base.exchange_points.toLocaleString("ja-JP"))).toHaveLength(3);
     expect(within(list).getAllByText("コイン交換")).toHaveLength(3);
-    expect(within(list).getAllByText("PRIZE IMAGE")).toHaveLength(3);
+    expect(within(list).getAllByText("画像を準備中")).toHaveLength(3);
     // 状態で絞り込む（デザイン 2026-10-31）
     expect(screen.getByRole("button", { name: "保管中" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("button", { name: "保管中" })).toBeInTheDocument();

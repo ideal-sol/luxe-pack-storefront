@@ -55,14 +55,13 @@ function HistoryCard({ entry }: { readonly entry: DrawHistoryEntry }) {
         <div className="draw-history-card__image">
           <CatalogAsset
             alt={asset?.alt_text ?? entry.gacha.title}
-            fallbackLabel="GACHA IMAGE"
+            fallbackLabel="画像を準備中"
             {...(asset?.path ? { src: asset.path } : {})}
           />
         </div>
         <div className="draw-history-card__body">
           <div className="draw-history-card__heading">
             <div>
-              <p>HISTORICAL GACHA</p>
               <h2>{entry.gacha.title}</h2>
             </div>
             <span data-status-code={entry.status.code}>{entry.status.label}</span>
@@ -141,10 +140,10 @@ export function DrawHistoryPage() {
   }
   if (session.status === "unauthenticated" || session.status === "session-expired") return <LoginRequiredState />;
   if (session.status === "configuration-unavailable" || !configurationAvailable) {
-    return <CatalogMessage description="オリパ履歴を確認できませんでした、時間をおいて再度お試しください" eyebrow="ERROR" title="オリパ履歴を表示できません" tone="error" />;
+    return <CatalogMessage description="オリパ履歴を確認できませんでした、時間をおいて再度お試しください" title="オリパ履歴を表示できません" tone="error" />;
   }
   if (session.status === "error") {
-    return <CatalogMessage description="現在、オリパ履歴を表示できません、時間をおいて再度お試しください" eyebrow="ERROR" title="オリパ履歴を表示できません" tone="error" />;
+    return <CatalogMessage description="現在、オリパ履歴を表示できません、時間をおいて再度お試しください" title="オリパ履歴を表示できません" tone="error" />;
   }
   if (state.status === "loading" || state.status === "idle" || state.sessionUserId !== sessionUserId) {
     return <CatalogLoading label="オリパ履歴を読み込み中" />;
@@ -158,7 +157,6 @@ export function DrawHistoryPage() {
           setRequestKey((value) => value + 1);
         }}
         description={state.problem.message}
-        eyebrow="ERROR"
         title="オリパ履歴を取得できませんでした"
         tone="error"
       />
@@ -166,13 +164,12 @@ export function DrawHistoryPage() {
   }
 
   if (state.items.length === 0) {
-    return <CatalogMessage description="現在表示できるオリパ履歴はありません。" eyebrow="EMPTY" title="オリパ履歴はありません" />;
+    return <CatalogMessage description="現在表示できるオリパ履歴はありません。" title="オリパ履歴はありません" />;
   }
 
   return (
     <section aria-labelledby="draw-history-heading" className="draw-history">
       <header>
-        <p>DRAW HISTORY</p>
         <h2 id="draw-history-heading">利用履歴</h2>
       </header>
       <ol className="draw-history__list">

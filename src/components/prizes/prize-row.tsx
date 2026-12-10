@@ -112,7 +112,7 @@ export function PrizeRow({
         <span aria-hidden="true" className="prize-row__tick" />
       </label>
       <div className="prize-row__image">
-        <CatalogAsset alt={image?.alt_text ?? name} fallbackLabel="PRIZE IMAGE" {...(image?.path ? { src: image.path } : {})} />
+        <CatalogAsset alt={image?.alt_text ?? name} fallbackLabel="画像を準備中" {...(image?.path ? { src: image.path } : {})} />
       </div>
       <div className="prize-row__body">
         <div className="prize-row__badges">

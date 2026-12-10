@@ -52,13 +52,13 @@ export function NoticeDetail({ noticeId }: { readonly noticeId: string }) {
 
   if (state.status === "loading") return <CatalogLoading label="お知らせ本文を読み込み中" />;
   if (state.status === "configuration-unavailable") {
-    return <CatalogMessage description="この環境では公開Content接続が設定されていません。" eyebrow="CONFIGURATION" title="お知らせを表示できません" />;
+    return <CatalogMessage description="この環境では公開Content接続が設定されていません。" title="お知らせを表示できません" />;
   }
   if (state.status === "not-found") {
-    return <CatalogMessage description="指定されたお知らせは公開されていないか、見つかりません。" eyebrow="NOT FOUND" title="お知らせが見つかりません" />;
+    return <CatalogMessage description="指定されたお知らせは公開されていないか、見つかりません。" title="お知らせが見つかりません" />;
   }
   if (state.status === "error") {
-    return <CatalogMessage action={retry} description={state.problem.message} eyebrow="ERROR" title="お知らせを取得できませんでした" tone="error" />;
+    return <CatalogMessage action={retry} description={state.problem.message} title="お知らせを取得できませんでした" tone="error" />;
   }
 
   return (
