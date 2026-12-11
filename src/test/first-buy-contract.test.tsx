@@ -60,7 +60,7 @@ describe("first-user canonical product presentation", () => {
     vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "performance"] });
     connected.client.listPointProducts.mockResolvedValue({ data: collection() });
     await act(async () => { render(<PointPurchasePage />); });
-    expect(await screen.findByRole("tab", { name: "初回ユーザー（24時間限定）" })).toHaveAttribute("aria-selected", "true");
+    expect(await screen.findByRole("tab", { name: "初回課金の方はこちら（24時間限定）" })).toHaveAttribute("aria-selected", "true");
     const panel = screen.getByRole("tabpanel");
     expect(within(panel).getAllByRole("article")).toHaveLength(3);
     expect(panel.querySelector(".fb-strip")).toBeInTheDocument();
@@ -75,12 +75,12 @@ describe("first-user canonical product presentation", () => {
     });
     render(<PointPurchasePage />);
     await act(async () => {});
-    expect(screen.getByRole("tab", { name: "初回ユーザー（24時間限定）" })).toHaveAttribute("aria-selected", "true");
-    fireEvent.click(screen.getByRole("tab", { name: "すべてのユーザー" }));
+    expect(screen.getByRole("tab", { name: "初回課金の方はこちら（24時間限定）" })).toHaveAttribute("aria-selected", "true");
+    fireEvent.click(screen.getByRole("tab", { name: "すべてのお客様" }));
     await act(async () => vi.advanceTimersByTime(2000));
     expect(connected.client.listPointProducts).toHaveBeenCalledTimes(2);
-    expect(screen.getByRole("tab", { name: "すべてのユーザー" })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("tab", { name: state === "active" ? "初回ユーザー（24時間限定）" : "初回ユーザー" })).toHaveAttribute("aria-selected", "false");
+    expect(screen.getByRole("tab", { name: "すべてのお客様" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: state === "active" ? "初回課金の方はこちら（24時間限定）" : "初回課金の方はこちら" })).toHaveAttribute("aria-selected", "false");
     expect(document.querySelector(".fb-strip")).not.toBeInTheDocument();
   });
 
@@ -92,19 +92,19 @@ describe("first-user canonical product presentation", () => {
     render(<PointPurchasePage />);
     await act(async () => {});
     expect(connected.client.listPointProducts).toHaveBeenCalledOnce();
-    expect(screen.getByRole("tab", { name: "すべてのユーザー" })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("tab", { name: "初回ユーザー" })).toHaveAttribute("aria-selected", "false");
+    expect(screen.getByRole("tab", { name: "すべてのお客様" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: "初回課金の方はこちら" })).toHaveAttribute("aria-selected", "false");
     expect(document.querySelector(".fb-strip")).not.toBeInTheDocument();
   });
 
   it("initializes again for a different Session identity", async () => {
     connected.client.listPointProducts.mockResolvedValue({ data: collection() });
     const view = render(<PointPurchasePage />);
-    await screen.findByRole("tab", { name: "初回ユーザー（24時間限定）" });
-    fireEvent.click(screen.getByRole("tab", { name: "すべてのユーザー" }));
+    await screen.findByRole("tab", { name: "初回課金の方はこちら（24時間限定）" });
+    fireEvent.click(screen.getByRole("tab", { name: "すべてのお客様" }));
     connected.state = { status: "authenticated", session: { user: { id: "another-synthetic-user" } } };
     view.rerender(<PointPurchasePage />);
-    expect(await screen.findByRole("tab", { name: "初回ユーザー（24時間限定）" })).toHaveAttribute("aria-selected", "true");
+    expect(await screen.findByRole("tab", { name: "初回課金の方はこちら（24時間限定）" })).toHaveAttribute("aria-selected", "true");
     expect(connected.client.listPointProducts).toHaveBeenCalledTimes(2);
   });
 

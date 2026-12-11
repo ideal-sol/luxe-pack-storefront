@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 const reviewed = new Map([
   ["src/components/payment/payment-attempt.ts", "18df99153ac02c89b07ae8b77ad8faae59cd7935f2cef54903f2d77df1685d44"],
   ["src/test/payment-provider-actions.test.ts", "b07a0873695f60b006c7ae570d9d8b863b0885caf9605aa753024aeec39c1639"],
-  ["src/test/payment-provider-ui.test.tsx", "fa6dcd48e2f6c3ae59e4589cab1ed864dd4c625acecb9f586ed653f770140d2e"],
+  ["src/test/payment-provider-ui.test.tsx", "d92d500e9ad34192d929f36395b7f924549592d48a964e9d8ce6ce25369ed8ee"],
 ]);
 
 export function reviewedPaymentStorage(file, content) {

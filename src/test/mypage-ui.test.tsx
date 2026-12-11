@@ -12,7 +12,7 @@ import {
   createMyPageSupportNavigation,
   lineAccountRoute,
   myPageAccountNavigation,
-  myPageShortcutNavigation,
+  myPageMainNavigation,
   publicRoutes,
   smsVerificationRoute,
 } from "@/lib/routes/navigation";
@@ -113,10 +113,11 @@ describe("my page top", () => {
   });
   it("renders only the canonical Session summary for an authenticated member", async () => {
     renderMyPage(client());
-    expect(await screen.findByRole("heading", { name: "会員メニュー" })).toBeInTheDocument();
-    const mark = document.querySelector(".mypage-summary__mark");
-    expect(mark).not.toHaveTextContent("OZ");
-    expect(mark?.querySelector("img")).toHaveAttribute("src", expect.stringContaining("mark.svg"));
+    expect(await screen.findByRole("navigation", { name: "マイページのメニュー" })).toBeInTheDocument();
+    // デザイン 10：「会員メニュー」の面、マーク、英語の小見出しは出さない
+    expect(screen.queryByRole("heading", { name: "会員メニュー" })).not.toBeInTheDocument();
+    expect(document.querySelector("img")).not.toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent(/MEMBER ACCOUNT|PURCHASES|COINS|DRAW HISTORY|PRIZES|MEMBER RANK/);
     expect(screen.getByText("メール認証")).toBeInTheDocument();
     expect(screen.getByText("確認済み")).toBeInTheDocument();
     expect(screen.getByText("アカウント状態")).toBeInTheDocument();
@@ -129,14 +130,19 @@ describe("my page top", () => {
 
   it("uses the centralized member and support routes", async () => {
     renderMyPage(client());
-    await screen.findByRole("heading", { name: "会員メニュー" });
-    for (const item of [...myPageShortcutNavigation, ...myPageAccountNavigation, ...createMyPageSupportNavigation(contactHref)]) {
+    const menu = await screen.findByRole("navigation", { name: "マイページのメニュー" });
+    expect(Array.from(menu.querySelectorAll("a")).map((link) => [link.textContent?.replace("›", ""), link.getAttribute("href")])).toEqual([
+      ["獲得景品", "/mypage/prizes"],
+      ["発送を依頼する", "/mypage/prizes"],
+      ["会員ランクについて", "/mypage/member-rank"],
+      ["会員情報", "#mypage-account"],
+    ]);
+    expect(myPageMainNavigation.map((item) => item.label)).toEqual(["獲得景品", "発送を依頼する", "会員ランクについて", "会員情報"]);
+    expect(document.getElementById("mypage-account")).toContainElement(screen.getByRole("navigation", { name: "会員情報" }));
+    for (const item of [...myPageAccountNavigation, ...createMyPageSupportNavigation(contactHref)]) {
       expect(screen.getByRole("link", { name: new RegExp(item.label) })).toHaveAttribute("href", item.href);
     }
-    expect(screen.getByRole("link", { name: /コイン履歴/ })).toHaveAttribute("href", "/mypage/points");
-    expect(screen.getByRole("link", { name: /購入履歴/ })).toHaveAttribute("href", "/mypage/purchases");
-    expect(screen.getByRole("link", { name: /オリパ履歴/ })).toHaveAttribute("href", "/mypage/draws");
-    expect(screen.getByRole("link", { name: /獲得景品/ })).toHaveAttribute("href", "/mypage/prizes");
+    expect(screen.getByRole("link", { name: "コインを購入する" })).toHaveAttribute("href", "/points");
     expect(screen.getByRole("link", { name: /お届け先登録/ })).toHaveAttribute("href", "/mypage/address");
     expect(screen.getByRole("link", { name: /SMS認証/ })).toHaveAttribute("href", smsVerificationRoute);
     expect(screen.getByRole("link", { name: /メールアドレス変更/ })).toHaveAttribute("href", "/mypage/email");
@@ -148,14 +154,13 @@ describe("my page top", () => {
     expect(screen.getByRole("link", { name: /お問い合わせ/ })).toHaveAttribute("rel", "noopener noreferrer");
   });
 
-  it("places Purchase History immediately above Coin History", async () => {
+  it("購入履歴・コイン履歴・オリパ履歴の入口を出さない（画面は残す）", async () => {
     renderMyPage(client());
-    const shortcuts = await screen.findByRole("navigation", { name: "会員ショートカット" });
-    const links = Array.from(shortcuts.querySelectorAll("a"));
-    expect(links.slice(0, 2).map((link) => link.getAttribute("href"))).toEqual([
-      "/mypage/purchases",
-      "/mypage/points",
-    ]);
+    await screen.findByRole("navigation", { name: "マイページのメニュー" });
+    for (const href of ["/mypage/purchases", "/mypage/points", "/mypage/draws"]) {
+      expect(document.querySelector(`a[href="${href}"]`)).not.toBeInTheDocument();
+    }
+    expect(accountNavigation.slice(1, 4).map((item) => item.href)).toEqual(["/mypage/purchases", "/mypage/points", "/mypage/draws"]);
   });
 
   it("keeps the confirmed support order and uses no /contact destination", async () => {
@@ -192,7 +197,7 @@ describe("my page top", () => {
     Object.defineProperty(window, "innerWidth", { configurable: true, value: width });
     window.dispatchEvent(new Event("resize"));
     renderMyPage(client());
-    const account = await screen.findByRole("navigation", { name: "アカウント" });
+    const account = await screen.findByRole("navigation", { name: "会員情報" });
     const links = Array.from(account.querySelectorAll("a"));
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
       "/mypage/address",
@@ -208,7 +213,7 @@ describe("my page top", () => {
     expect(links[4]).toHaveTextContent("LINE連携・友だち追加・特典を確認する");
     expect(screen.getByRole("link", { name: /LINE連携・友だち追加・特典を確認する/ })).toHaveAttribute("href", lineAccountRoute);
     expect(screen.getAllByRole("link")).toHaveLength(
-      myPageShortcutNavigation.length + myPageAccountNavigation.length + 1 + createMyPageSupportNavigation(contactHref).length,
+      myPageMainNavigation.length + 1 + myPageAccountNavigation.length + 1 + createMyPageSupportNavigation(contactHref).length,
     );
     expect(screen.getByRole("link", { name: /退会（アカウントの削除）/ })).toHaveAttribute("href", "/mypage/account-closure");
     expect(screen.getByText(/保有しているコインと、受け取り前のカードはすべて失われます/)).toBeInTheDocument();
@@ -231,7 +236,7 @@ describe("my page top", () => {
     first.unmount();
 
     renderMyPage(client());
-    await screen.findByRole("heading", { name: "会員メニュー" });
+    await screen.findByRole("navigation", { name: "マイページのメニュー" });
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
@@ -276,7 +281,7 @@ describe("my page top", () => {
 
   it("keeps unconfirmed member products and profile fields out of the page", async () => {
     renderMyPage(client());
-    await screen.findByRole("heading", { name: "会員メニュー" });
+    await screen.findByRole("navigation", { name: "マイページのメニュー" });
     for (const label of ["Premium Plan", "Jackpot", "Coupon", "招待", "Rank", "ランク", "プロフィール"]) {
       expect(screen.queryByText(label)).not.toBeInTheDocument();
     }
@@ -288,47 +293,41 @@ describe("my page top", () => {
     expect(screen.getByRole("link", { name: /マイページ/ })).toHaveAttribute("aria-current", "page");
   });
 
-  it("会員メニューの下に会員ランクの帯（ランク・ランクポイント・次のランクまでの残り・入口）を出す", async () => {
+  it("会員ランクを画面の上部に主役として出す（ランク名・ランクポイント・次のランクまで・メーター）", async () => {
     loadMyMemberRank.mockResolvedValue(enabledRank({ code: "silver", level: 3, name: "シルバー" }, { code: "gold", name: "ゴールド", reach_line: 100000, remaining: 58000 }));
     renderMyPage(client());
-    const band = await screen.findByRole("region", { name: "会員ランク" });
-    expect(band).toHaveTextContent("シルバー");
-    expect(band).toHaveTextContent("ランクポイント 42,000");
-    expect(band).toHaveTextContent("次の ゴールド まであと 58,000 ランクポイント");
-    expect(band.querySelector(".mrank-badge")).toHaveClass("mrank-t2");
-    expect(screen.getByRole("link", { name: "会員ランクを見る" })).toHaveAttribute("href", "/mypage/member-rank");
-    // 会員メニューの直後に置き、会員メニューの中の行としては出さない
-    const summary = screen.getByRole("heading", { name: "会員メニュー" }).closest("section");
-    expect(summary?.nextElementSibling).toBe(band);
-    expect(summary).not.toHaveTextContent("シルバー");
+    const card = await screen.findByRole("link", { name: "会員ランク シルバー" });
+    expect(card).toHaveAttribute("href", "/mypage/member-rank");
+    expect(card).toHaveClass("mrank-t2");
+    expect(card).toHaveTextContent("ランクポイント 42,000");
+    expect(card).toHaveTextContent("次の ゴールド まであと 58,000");
+    expect(card.querySelector(".mypage-rank__meter i")).toHaveStyle({ width: "42%" });
+    // メニューより前（画面の最初）に置く
+    const menu = screen.getByRole("navigation", { name: "マイページのメニュー" });
+    expect(card.compareDocumentPosition(menu) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(document.querySelectorAll(".mypage-rank")).toHaveLength(1);
   });
 
-  it("最上位のランクでは次のランクの代わりに最上位である旨を帯に出す", async () => {
+  it("最上位のランクでは次のランクの代わりに最上位である旨を出す", async () => {
     loadMyMemberRank.mockResolvedValue(enabledRank({ code: "vip", level: 7, name: "VIP" }, null));
     renderMyPage(client());
-    expect(await screen.findByRole("region", { name: "会員ランク" })).toHaveTextContent("最上位のランクです");
+    expect(await screen.findByRole("link", { name: "会員ランク VIP" })).toHaveTextContent("最上位のランクです");
   });
 
   it.each([
     ["無効", () => loadMyMemberRank.mockResolvedValue(disabledRank)],
     ["読み込めない", () => loadMyMemberRank.mockRejectedValue(new Error("offline"))],
-  ])("会員ランクが%sときは帯を出さず、ほかの表示はそのまま", async (_label, arrange) => {
+  ])("会員ランクが%sときは出さず、ほかの表示はそのまま", async (_label, arrange) => {
     arrange();
     renderMyPage(client());
-    expect(await screen.findByRole("heading", { name: "会員メニュー" })).toBeInTheDocument();
+    expect(await screen.findByRole("navigation", { name: "マイページのメニュー" })).toBeInTheDocument();
     await waitFor(() => expect(loadMyMemberRank).toHaveBeenCalled());
-    expect(screen.queryByRole("region", { name: "会員ランク" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "会員ランクを見る" })).not.toBeInTheDocument();
+    expect(document.querySelector(".mypage-rank")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /会員ランクについて/ })).toHaveAttribute("href", "/mypage/member-rank");
     expect(screen.getByText("確認済み")).toBeInTheDocument();
   });
 
-  it("会員ショートカットの最後に会員ランクへの入口を置く", async () => {
-    renderMyPage(client());
-    const shortcuts = await screen.findByRole("navigation", { name: "会員ショートカット" });
-    const last = Array.from(shortcuts.querySelectorAll("a")).at(-1);
-    expect(last).toHaveAttribute("href", "/mypage/member-rank");
-    expect(last).toHaveTextContent("MEMBER RANK");
-    expect(last).toHaveTextContent("会員ランク");
+  it("会員ランクの画面は会員向けの直接のルートのまま", () => {
     expect(publicRoutes).toContain("/mypage/member-rank");
     expect(publicRoutes).not.toContain("/pages/member-rank");
   });

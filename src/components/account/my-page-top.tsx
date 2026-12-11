@@ -4,20 +4,20 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useSession } from "@/components/auth/session-provider";
-import { brandAssetUrl } from "@/lib/brand-assets";
 import { SmsVerificationRequiredDialog } from "@/components/account/sms-verification-required-dialog";
 import { ConfirmationDialog } from "@/components/common/confirmation-dialog";
 import { LoadingState } from "@/components/common/loading-state";
 import { ErrorState, LoginRequiredState } from "@/components/common/state-panel";
 import { useToast } from "@/components/common/toast-provider";
 import { presentAuthProblem, presentSmsProblem } from "@/lib/platform";
-import { MemberRankBand } from "@/components/member-rank/member-rank-band";
+import { MyPageRankCard } from "@/components/member-rank/my-page-rank-card";
 import { loadMyMemberRank, type MyMemberRank } from "@/lib/platform/member-rank-client";
 import {
   accountClosureRoute,
   createMyPageSupportNavigation,
   myPageAccountNavigation,
-  myPageShortcutNavigation,
+  myPageAccountSectionId,
+  myPageMainNavigation,
   smsVerificationRoute,
 } from "@/lib/routes/navigation";
 import { consumeSmsRegistrationPrompt } from "@/lib/sms-registration-prompt";
@@ -51,7 +51,7 @@ export function MyPageTop({
   const rankUserId = state.status === "authenticated" ? state.session.user?.id ?? null : null;
 
   useEffect(() => {
-    // 会員ランク（デザイン 01：会員メニューの下に1行の帯を出す）。読めないとき・機能が無効のときは帯ごと出さない。
+    // 会員ランク（デザイン 10_マイページ：画面の上部に主役として出す）。読めないとき・機能が無効のときは出さない。
     if (!rankUserId) return;
     let active = true;
     void loadMyMemberRank()
@@ -118,49 +118,45 @@ export function MyPageTop({
 
   return (
     <div className="mypage-dashboard">
-      <section aria-labelledby="member-summary-heading" className="mypage-summary">
-        <div className="mypage-summary__heading">
-          <span aria-hidden="true" className="mypage-summary__mark">
-            {/* eslint-disable-next-line @next/next/no-img-element -- 固定のブランド素材は静的配信のみで最適化不要 */}
-            <img alt="" className="mypage-summary__mark-image" height={100} src={brandAssetUrl("mark.svg")} width={100} />
-          </span>
-          <div>
-            <p>MEMBER ACCOUNT</p>
-            <h2 id="member-summary-heading">会員メニュー</h2>
-          </div>
+      <div className="mypage-top">
+        <div className="mypage-top__main">
+          <MyPageRankCard rank={memberRank?.userId === rankUserId ? memberRank.rank : null} />
+          <nav aria-label="マイページのメニュー" className="mypage-main-menu">
+            {myPageMainNavigation.map((item) => (
+              item.href.startsWith("#") ? (
+                <a href={item.href} key={item.label}>{item.label}<span aria-hidden="true" className="mypage-chevron">›</span></a>
+              ) : (
+                <Link href={item.href} key={item.label}>{item.label}<span aria-hidden="true" className="mypage-chevron">›</span></Link>
+              )
+            ))}
+          </nav>
         </div>
-        <dl>
-          <div><dt>メール認証</dt><dd>{user.email_verified ? "確認済み" : "未確認"}</dd></div>
-          <div><dt>アカウント状態</dt><dd>{user.state === "active" ? "利用中" : "制限あり"}</dd></div>
-          <div className="mypage-summary__member-id">
-            <dt>会員ID</dt>
-            <dd>
-              <code>{user.id}</code>
-              <button
-                aria-label="会員IDをコピー"
-                className="mypage-summary__copy"
-                onClick={() => void copyMemberId(user.id)}
-                type="button"
-              >
-                コピー
-              </button>
-            </dd>
-          </div>
-        </dl>
-      </section>
+        <div className="mypage-top__side">
+          <Link className="mypage-buy-coins" href="/points">コインを購入する</Link>
+          <section aria-label="会員の状態" className="mypage-info">
+            <dl>
+              <div><dt>メール認証</dt><dd>{user.email_verified ? "確認済み" : "未確認"}</dd></div>
+              <div><dt>アカウント状態</dt><dd>{user.state === "active" ? "利用中" : "制限あり"}</dd></div>
+              <div className="mypage-info__member-id">
+                <dt>会員ID</dt>
+                <dd>
+                  <code>{user.id}</code>
+                  <button
+                    aria-label="会員IDをコピー"
+                    className="mypage-info__copy"
+                    onClick={() => void copyMemberId(user.id)}
+                    type="button"
+                  >
+                    コピー
+                  </button>
+                </dd>
+              </div>
+            </dl>
+          </section>
+        </div>
+      </div>
 
-      <MemberRankBand rank={memberRank?.userId === rankUserId ? memberRank.rank : null} />
-
-      <nav aria-label="会員ショートカット" className="mypage-shortcuts">
-        {myPageShortcutNavigation.map((item) => (
-          <Link href={item.href} key={item.href}>
-            <span><small>{item.eyebrow}</small><strong>{item.label}</strong><em>{item.description}</em></span>
-            <span aria-hidden="true" className="mypage-chevron">›</span>
-          </Link>
-        ))}
-      </nav>
-
-      <MenuSection items={myPageAccountNavigation} label="アカウント" onNavigate={navigateFromAccount}>
+      <MenuSection id={myPageAccountSectionId} items={myPageAccountNavigation} label="会員情報" onNavigate={navigateFromAccount}>
         {/* 退会の導線（デザイン 04_マイページ.html の「アカウント」欄。決済代行会社の指摘により明示する） */}
         <div className="mypage-closure">
           <Link className="mypage-closure__link" href={accountClosureRoute}>
@@ -194,17 +190,19 @@ export function MyPageTop({
 
 function MenuSection({
   children,
+  id,
   items,
   label,
   onNavigate,
 }: {
   readonly children?: React.ReactNode;
+  readonly id?: string;
   readonly items: readonly { readonly description: string; readonly href: string; readonly label: string }[];
   readonly label: string;
   readonly onNavigate?: (event: React.MouseEvent<HTMLAnchorElement>, href: string) => void;
 }) {
   return (
-    <section className="mypage-menu">
+    <section className="mypage-menu" id={id}>
       <h2>{label}</h2>
       <nav aria-label={label}>
         {items.map((item) => (

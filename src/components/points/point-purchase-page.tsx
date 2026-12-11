@@ -24,8 +24,8 @@ const pointProductCategories: ReadonlyArray<{
   readonly id: PointProductAudienceCode;
   readonly label: string;
 }> = [
-  { id: "all_users", label: "すべてのユーザー" },
-  { id: "first_purchase_users", label: "初回ユーザー" },
+  { id: "all_users", label: "すべてのお客様" },
+  { id: "first_purchase_users", label: "初回課金の方はこちら" },
 ];
 
 export const pointProductSaleStateLabels: Readonly<Record<PointProductSaleState, string>> = {
@@ -44,7 +44,6 @@ export const pointProductIneligibleReasonLabels: Readonly<Record<Exclude<PointPr
 };
 
 export const pointProductNumber = new Intl.NumberFormat("ja-JP");
-const yen = new Intl.NumberFormat("ja-JP", { currency: "JPY", style: "currency" });
 const jstDateTime = new Intl.DateTimeFormat("ja-JP", {
   dateStyle: "medium",
   timeStyle: "short",
@@ -65,24 +64,24 @@ type ProductState =
 export function PointBalanceSummary({ wallet }: { readonly wallet: PointWalletState }) {
   const value = wallet.status === "ready" ? pointProductNumber.format(wallet.balance.total_points) : "--";
   return (
-    <section aria-labelledby="point-balance-title" className="point-balance-summary">
-      <div>
-        <p>COIN BALANCE</p>
+    <section aria-labelledby="point-balance-title" className="coin-balance">
+      <div className="coin-balance__line">
         <h2 id="point-balance-title">現在のコイン</h2>
-        {wallet.status === "unauthenticated" && <small>ログイン後に残高を表示します。</small>}
-        {wallet.status === "error" && <small>{wallet.problem.message}</small>}
-        {wallet.status === "session-error" && <small>ログインしてからご覧ください</small>}
-        {wallet.status === "configuration-unavailable" && <small>エラーが発生しました。運営までお問い合わせください</small>}
+        <output aria-label="現在のコイン残高" aria-live="polite">
+          {wallet.status === "loading" ? <span className="coin-balance__loading">読み込み中</span> : value}
+        </output>
       </div>
-      <output aria-label="現在のコイン残高" aria-live="polite">
-        {wallet.status === "loading" ? <span className="point-balance-summary__loading">読み込み中</span> : value}
-      </output>
+      {wallet.status === "unauthenticated" && <p className="coin-balance__note">ログイン後に残高を表示します。</p>}
+      {wallet.status === "error" && <p className="coin-balance__note">{wallet.problem.message}</p>}
+      {wallet.status === "session-error" && <p className="coin-balance__note">ログインしてからご覧ください</p>}
+      {wallet.status === "configuration-unavailable" && <p className="coin-balance__note">エラーが発生しました。運営までお問い合わせください</p>}
       {wallet.status === "ready" && (
-        <div className="point-balance-summary__expiry">
-          <h3>7日以内に失効するコイン</h3>
-          {wallet.balance.expiring_within_7_days.length === 0 ? (
-            <p>7日以内に失効するコインはありません。</p>
-          ) : (
+        <div className="coin-balance__expiry">
+          <div className="coin-balance__line">
+            <h3>7日以内に失効するコイン</h3>
+            {wallet.balance.expiring_within_7_days.length === 0 ? <p>なし</p> : null}
+          </div>
+          {wallet.balance.expiring_within_7_days.length > 0 ? (
             <ul aria-label="7日以内に失効するコイン一覧">
               {wallet.balance.expiring_within_7_days.map((bucket, index) => (
                 <li key={`${bucket.expires_at}-${index}`}>
@@ -91,7 +90,7 @@ export function PointBalanceSummary({ wallet }: { readonly wallet: PointWalletSt
                 </li>
               ))}
             </ul>
-          )}
+          ) : null}
         </div>
       )}
     </section>
@@ -118,12 +117,12 @@ export function PointProductCardShell({
 
 function ProductCta({ product }: { readonly product: PointProduct }) {
   if (product.cta.state === "enabled" && product.cta.action === "login") {
-    return <Link className="button button--dark" href="/login">ログインして確認</Link>;
+    return <Link className="coin-product__go" href="/login">ログインして購入に進む</Link>;
   }
   if (product.cta.state === "enabled" && product.cta.action === "purchase") {
-    return null;
+    return <Link className="coin-product__go" href={pointPurchaseDetailRoute(product.id)}>購入に進む</Link>;
   }
-  return <button className="button button--ghost" data-platform-cta-state={product.cta.state} disabled type="button">現在購入できません</button>;
+  return <button className="coin-product__go" data-platform-cta-state={product.cta.state} disabled type="button">現在購入できません</button>;
 }
 
 export function LimitedBonusPresentation({ limitedBonus }: { readonly limitedBonus: NonNullable<PointProduct["limited_bonus"]> }) {
@@ -154,44 +153,34 @@ function PointProductCard({ product }: { readonly product: PointProduct }) {
   const reason = product.ineligible_reason ? pointProductIneligibleReasonLabels[product.ineligible_reason] : null;
   const limitedBonus = product.limited_bonus;
   return (
-    <PointProductCardShell
-      action={(
-        <div className="point-product-card__actions">
-          <Link className="button button--ghost" href={pointPurchaseDetailRoute(product.id)}>詳細を見る</Link>
-          <ProductCta product={product} />
+    <article className="coin-product">
+      <h3 className="sr-only">{presentCoinTerminology(product.title)}</h3>
+      <div className="coin-product__row">
+        <div className="coin-product__grant">
+          <p className="coin-product__coins"><strong>{pointProductNumber.format(product.grant.total_points)}</strong><span>コイン</span></p>
         </div>
-      )}
-      badge={product.audience.label}
-    >
-      <div className="point-product-card__heading">
-        <h3>{presentCoinTerminology(product.title)}</h3>
-        <span data-sale-state={product.sale_state}>{pointProductSaleStateLabels[product.sale_state]}</span>
+        <p className="coin-product__price"><span className="sr-only">販売価格</span><strong>{pointProductNumber.format(product.price.amount)}</strong><small>円</small></p>
       </div>
-      <p className="point-product-card__grant"><strong>{pointProductNumber.format(product.grant.total_points)}</strong><span>コイン</span></p>
+      {product.sale_state !== "available" ? <p className="coin-product__state" data-sale-state={product.sale_state}>{pointProductSaleStateLabels[product.sale_state]}</p> : null}
       {limitedBonus?.presentation.is_visible ? <LimitedBonusPresentation limitedBonus={limitedBonus} /> : null}
-      <dl className="point-product-card__facts">
-        <div><dt>販売価格</dt><dd>{yen.format(product.price.amount)}</dd></div>
-      </dl>
       {!product.eligible && (
-        <p className="point-product-card__eligibility point-product-card__eligibility--ineligible">
+        <p className="coin-product__eligibility">
           {reason ?? "現在購入できません。"}
         </p>
       )}
-    </PointProductCardShell>
+      <ProductCta product={product} />
+    </article>
   );
 }
 
 export function PointProductRegion({ products }: { readonly products: readonly PointProduct[] }) {
   return (
     <section aria-labelledby="point-products-title" className="point-product-section">
-      <header>
-        <p>COIN PRODUCTS</p>
-        <h2 id="point-products-title">コイン商品</h2>
-      </header>
+      <h2 className="sr-only" id="point-products-title">コイン商品</h2>
       {products.length > 0 ? (
-        <div className="point-product-grid">{products.map((product) => <PointProductCard key={product.id} product={product} />)}</div>
+        <div className="coin-product-list">{products.map((product) => <PointProductCard key={product.id} product={product} />)}</div>
       ) : (
-        <CatalogMessage description="現在、このカテゴリーで表示できるコイン商品はありません。" eyebrow="EMPTY" title="コイン商品はありません" />
+        <CatalogMessage description="現在、このカテゴリーで表示できるコイン商品はありません。" title="コイン商品はありません" />
       )}
     </section>
   );
@@ -294,9 +283,8 @@ export function PointPurchasePage() {
           payments={displayState.collection.first_user_offer?.blocking_payments}
           truncated={displayState.collection.first_user_offer?.blocking_payments_truncated} />}
       {offer && <FirstBuyHero offer={offer} />}
-      <section aria-labelledby="point-category-title" className="point-category-section">
-        <header><p>PRODUCT CATEGORY</p><h2 id="point-category-title">商品カテゴリー</h2></header>
-        <div aria-label="コイン商品カテゴリー" className="point-category-tabs" role="tablist">
+      <section className="coin-audience">
+        <div aria-label="コイン商品カテゴリー" className="coin-audience__tabs" role="tablist">
           {pointProductCategories.map((item, index) => (
             <button
               aria-controls="point-product-panel"
@@ -310,16 +298,16 @@ export function PointPurchasePage() {
               tabIndex={category === item.id ? 0 : -1}
               type="button"
             >
-              {item.id === "first_purchase_users" && activeOffer ? "初回ユーザー（24時間限定）" : item.label}
+              {item.id === "first_purchase_users" && activeOffer ? `${item.label}（24時間限定）` : item.label}
             </button>
           ))}
         </div>
       </section>
       <div aria-labelledby={`point-category-${category}`} id="point-product-panel" role="tabpanel">
         {displayState.status === "loading" && <CatalogLoading label="コイン商品を読み込み中" />}
-        {displayState.status === "configuration-unavailable" && <CatalogMessage description="コイン商品を表示できませんでした、時間をおいて再度お試しください" eyebrow="ERROR" title="コイン商品を表示できません" tone="error" />}
-        {displayState.status === "session-error" && <CatalogMessage description="現在、コイン商品を表示できませんでした、時間をおいて再度お試しください" eyebrow="ERROR" title="コイン商品を表示できません" tone="error" />}
-        {displayState.status === "error" && <CatalogMessage action={() => { setState({ status: "loading" }); setRequestKey((value) => value + 1); }} description={displayState.problem.message} eyebrow="ERROR" title="コイン商品を取得できませんでした" tone="error" />}
+        {displayState.status === "configuration-unavailable" && <CatalogMessage description="コイン商品を表示できませんでした、時間をおいて再度お試しください" title="コイン商品を表示できません" tone="error" />}
+        {displayState.status === "session-error" && <CatalogMessage description="現在、コイン商品を表示できませんでした、時間をおいて再度お試しください" title="コイン商品を表示できません" tone="error" />}
+        {displayState.status === "error" && <CatalogMessage action={() => { setState({ status: "loading" }); setRequestKey((value) => value + 1); }} description={displayState.problem.message} title="コイン商品を取得できませんでした" tone="error" />}
         {displayState.status === "ready" && <>
           {offer?.state === "active" && category === "first_purchase_users" && <FirstBuyStrip offer={offer} />}
           <PointProductRegion products={products} />

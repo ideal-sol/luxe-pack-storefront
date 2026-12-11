@@ -1,3 +1,9 @@
+## DESIGN-S4-20261211 — Storefront デザインリニューアル段階4 v1.2
+
+Strict Change / R3 / Application Runtime Activation deferred。正式ZIP・パッチのSHA-256、適用前20件・適用直後20件のBlobを照合。コイン購入一覧・確認画面、会員ランクカード、マイページとお知らせの表示を更新した。購入履歴一覧へのリンクは全画面から削除し、個別決済の状態確認と復旧、履歴への直接アクセスは維持した。
+
+固定対象の決済テスト2行と購入結果3行だけを変更し、対応するダイジェストを更新した。残り22件は基準と一致。小画面の金額表示と既存の事前登録・履歴へのCSS適用範囲を補正した。Node.js 22.24.0、正式Client・Testkit alpha.60、契約、依存、既存Artifactは維持。固定HEADの正式CI・隔離表示確認・Self-reviewはDraft PRに記録する。
+
 ## NODESEC-20261210 — Node.js 22.24.0 security maintenance
 
 R3 / Strict Change / Application Runtime Activation deferred. Dedicated worktree, Draft only.

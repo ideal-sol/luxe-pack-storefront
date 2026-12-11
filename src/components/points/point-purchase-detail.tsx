@@ -1,5 +1,6 @@
 "use client";
 
+import { PageTitle } from "@/components/common/page-title";
 import Link from "next/link";
 import { StorefrontTransportError } from "@oripa/storefront-client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -56,7 +57,6 @@ import {
   pointProductIneligibleReasonLabels,
   pointProductNumber,
   pointProductSaleStateLabels,
-  presentCoinTerminology,
 } from "./point-purchase-page";
 
 type DetailState =
@@ -74,14 +74,14 @@ function PurchaseSummary({ product }: { readonly product: PointProduct }) {
   const limitedBonus = product.limited_bonus?.state === "active" ? product.limited_bonus.amount : 0;
   const total = product.grant.paid_points + product.grant.bonus_points + limitedBonus;
   return (
-    <section aria-labelledby="point-purchase-summary-title" className="point-purchase-detail__summary">
-      <header><p>SUMMARY</p><h2 id="point-purchase-summary-title">購入内容</h2></header>
-      <dl className="point-purchase-detail__facts">
-        <div><dt>支払金額</dt><dd>{formatPrice(product)}</dd></div>
-        <div><dt>獲得コイン</dt><dd><strong>{pointProductNumber.format(product.grant.paid_points)}</strong><span>コイン</span></dd></div>
+    <section aria-labelledby="point-purchase-summary-title" className="coin-summary">
+      <h2 className="sr-only" id="point-purchase-summary-title">購入内容</h2>
+      <dl className="coin-summary__facts">
+        <div><dt>コイン</dt><dd><strong>{pointProductNumber.format(product.grant.paid_points)}</strong><span>コイン</span></dd></div>
         {product.grant.bonus_points > 0 ? <div><dt>ボーナスコイン</dt><dd><strong>{pointProductNumber.format(product.grant.bonus_points)}</strong><span>コイン</span></dd></div> : null}
         {limitedBonus > 0 ? <div><dt>期間限定ボーナスコイン</dt><dd><strong>{pointProductNumber.format(limitedBonus)}</strong><span>コイン</span></dd></div> : null}
-        <div className="point-purchase-detail__total"><dt>合計コイン</dt><dd><strong>{pointProductNumber.format(total)}</strong><span>コイン</span></dd></div>
+        <div><dt>合計コイン</dt><dd><strong>{pointProductNumber.format(total)}</strong><span>コイン</span></dd></div>
+        <div className="coin-summary__total"><dt>お支払い金額</dt><dd>{formatPrice(product)}</dd></div>
       </dl>
     </section>
   );
@@ -540,7 +540,7 @@ function PurchaseForm({
       {method && selectedOption && (!supportedPaymentMethod(selectedOption) || fincodeDisabled) ? <p role="alert">{PAYMENT_UI_UNAVAILABLE}</p> : null}
       {providerMethod && providerMessage && (!providerBusy || selectedOption?.flow === "inline_card_form") ? <p role="status">{providerMessage} {statusPaymentId && selectedOption?.flow === "inline_card_form"
         ? <Link href={paymentThanksRoute(statusPaymentId)}>決済状況を確認する</Link>
-        : <Link href="/mypage/purchases">購入履歴</Link>}</p> : null}
+        : null}</p> : null}
       {submissionLocked ? <p className="payment-submission-locked">決済状況を確認できるまで、新しい決済は開始できません。</p> : null}
       <button className="button button--dark payment-purchase-button" disabled={disabled} onClick={() => {
         if (!providerMethod && savedCardsEnabled && method === "credit_card" && selectedCardId === "new") setConfirmationOpen(true);
@@ -588,16 +588,16 @@ function ProductDetail({
   const reason = product.ineligible_reason ? pointProductIneligibleReasonLabels[product.ineligible_reason] : null;
   return (
     <article aria-busy={registrationProcessing} className="point-purchase-detail">
-      {!registrationProcessing ? <header className="point-purchase-detail__header"><p>COIN PURCHASE DETAIL</p><h1>{presentCoinTerminology(product.title)}</h1></header> : null}
+      {!registrationProcessing ? <PageTitle title="購入内容の確認" /> : null}
       {client ? <PaymentReturnAlert client={client} pid={pid} productId={product.id} /> : null}
       {!registrationProcessing ? <PurchaseSummary product={product} /> : null}
       {authenticated ? <PendingPaymentStatus subject={subject} productId={product.id} recoverStripe={stripe.recover} /> : null}
       {authenticated ? <PaymentMethodLoader productId={product.id} subject={subject}>{(options) =>
         <PurchaseForm onPaidyScreen={onPaidyScreen} stripe={stripe} options={options} product={product} registrationId={registrationId} registrationProcessing={registrationProcessing} onRegistrationStopped={onRegistrationStopped} subject={subject} />
       }</PaymentMethodLoader> : <LoginRequiredState />}
-      {!registrationProcessing ? <section aria-labelledby="point-purchase-conditions-title" className="point-purchase-detail__conditions">
-        <header><p>PRODUCT INFORMATION</p><h2 id="point-purchase-conditions-title">商品情報</h2></header>
-        <dl>
+      {!registrationProcessing ? <section aria-labelledby="point-purchase-conditions-title" className="coin-summary coin-summary--conditions">
+        <h2 className="sr-only" id="point-purchase-conditions-title">商品情報</h2>
+        <dl className="coin-summary__facts">
           <div><dt>対象</dt><dd>{product.audience.label}</dd></div>
           <div><dt>販売状態</dt><dd data-sale-state={product.sale_state}>{pointProductSaleStateLabels[product.sale_state]}</dd></div>
           <div><dt>購入条件</dt><dd data-eligible={product.eligible}>{product.eligible ? "購入対象です。" : reason ?? "現在購入できません。"}</dd></div>
@@ -697,10 +697,10 @@ function PointPurchaseDetailContent({
 
   function renderPurchase(stripe: StripeEntry) {
     if (displayState.status === "loading") return <CatalogLoading label={registrationId ? "処理中…" : "コイン購入詳細を読み込み中"} />;
-    if (displayState.status === "configuration-unavailable") return <CatalogMessage description="この環境ではコイン商品への接続が設定されていません。" eyebrow="CONFIGURATION" title="コイン購入詳細を表示できません" />;
-    if (displayState.status === "session-error") return <CatalogMessage description="Sessionを確認できませんでした。時間をおいて再度お試しください。" eyebrow="ERROR" title="コイン購入詳細を表示できません" tone="error" />;
-    if (displayState.status === "error") return <CatalogMessage action={() => { setState({ status: "loading" }); setRequestKey((value) => value + 1); }} description={displayState.problem.message} eyebrow="ERROR" title="コイン商品を取得できませんでした" tone="error" />;
-    if (!product) return <CatalogMessage description="指定されたコイン商品は公開されていないか、見つかりません。" eyebrow="NOT FOUND" title="コイン商品が見つかりません" />;
+    if (displayState.status === "configuration-unavailable") return <CatalogMessage description="この環境ではコイン商品への接続が設定されていません。" title="コイン購入詳細を表示できません" />;
+    if (displayState.status === "session-error") return <CatalogMessage description="Sessionを確認できませんでした。時間をおいて再度お試しください。" title="コイン購入詳細を表示できません" tone="error" />;
+    if (displayState.status === "error") return <CatalogMessage action={() => { setState({ status: "loading" }); setRequestKey((value) => value + 1); }} description={displayState.problem.message} title="コイン商品を取得できませんでした" tone="error" />;
+    if (!product) return <CatalogMessage description="指定されたコイン商品は公開されていないか、見つかりません。" title="コイン商品が見つかりません" />;
     return <ProductDetail stripe={stripe} onPaidyScreen={setActiveScreen} authenticated={session.status === "authenticated"} key={`${sessionKey}:${product.id}`} pid={pid} product={product} registrationId={registrationId} subject={sessionKey ?? "anonymous"} />;
   }
 }

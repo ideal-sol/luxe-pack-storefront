@@ -8,8 +8,8 @@ import { readFirstBuyLayoutState, type FirstBuyLayoutState } from "@/lib/present
 type PointsPageProps = { readonly searchParams?: Promise<{ readonly first_buy?: string | readonly string[] }> };
 function PointsContent({ state = null }: { readonly state?: FirstBuyLayoutState | null }) {
   return (
-    <PageContainer className="route-page points-page" size="narrow">
-      <PageTitle title="コイン購入" />
+    <PageContainer className="route-page points-page">
+      <PageTitle title="コインを購入する" />
       {state ? <FirstBuyPointsLayout key={state} state={state} /> : <PaymentClientProvider><PointPurchasePage /></PaymentClientProvider>}
     </PageContainer>
   );

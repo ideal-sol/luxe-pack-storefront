@@ -58,7 +58,7 @@ async function renderPoints(client: PointClientAdapter, session: AuthSession = P
 }
 
 function selectAllUsers() {
-  fireEvent.click(screen.getByRole("tab", { name: "すべてのユーザー" }));
+  fireEvent.click(screen.getByRole("tab", { name: "すべてのお客様" }));
 }
 
 describe("SITE-032 Limited Bonus Coin presentation", () => {
@@ -70,9 +70,9 @@ describe("SITE-032 Limited Bonus Coin presentation", () => {
     expect(omittedLimitedBonus).toBeDefined();
     expect(await screen.findByRole("heading", { name: "スタンダード1000コイン" })).toBeInTheDocument();
     expect(screen.getByText("1,100")).toBeInTheDocument();
-    expect(screen.getByText("￥1,000")).toBeInTheDocument();
+    expect(document.querySelector(".coin-product__price")).toHaveTextContent("販売価格1,000円");
     expect(document.body).not.toHaveTextContent(/購入対象です。|購入可能|購入手続きは準備中/);
-    expect(screen.getByRole("link", { name: "詳細を見る" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "購入に進む" })).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "期間限定ボーナスコイン" })).not.toBeInTheDocument();
     expect(screen.queryByText("通常ボーナス")).not.toBeInTheDocument();
   });
@@ -106,7 +106,7 @@ describe("SITE-032 Limited Bonus Coin presentation", () => {
     const products = PUBLIC_POINT_PRODUCT_FIXTURES.authenticated_after_first_purchase;
     const canonical = products.data[1].limited_bonus;
     await renderPoints(pointClient({ products }));
-    fireEvent.click(screen.getByRole("tab", { name: "初回ユーザー" }));
+    fireEvent.click(screen.getByRole("tab", { name: "初回課金の方はこちら" }));
 
     const presentation = await screen.findByRole("region", { name: canonical.presentation.label });
     expect(presentation).toHaveAttribute("data-limited-bonus-state", "upcoming");
@@ -150,9 +150,9 @@ describe("SITE-030 Coin Product read regression", () => {
     await waitFor(() => expect(screen.getByLabelText("現在のコイン残高")).toHaveTextContent("1,000"));
     expect(await screen.findByRole("heading", { name: "スタンダード1000コイン" })).toBeInTheDocument();
     expect(screen.getByText("1,100")).toBeInTheDocument();
-    expect(screen.getByText("コイン", { selector: ".point-product-card__grant span" })).toBeInTheDocument();
+    expect(screen.getByText("コイン", { selector: ".coin-product__coins span" })).toBeInTheDocument();
     expect(document.body).not.toHaveTextContent(/購入対象です。|購入可能|購入手続きは準備中/);
-    const detailLink = screen.getByRole("link", { name: "詳細を見る" });
+    const detailLink = screen.getByRole("link", { name: "購入に進む" });
     expect(detailLink).toHaveAttribute(
       "href",
       `/points/purchase/${PUBLIC_POINT_PRODUCT_FIXTURES.authenticated_eligible.data[0].id}`,
@@ -174,11 +174,11 @@ describe("SITE-030 Coin Product read regression", () => {
 
     expect(products.first_user_offer.state).toBe(state);
     expect(screen.getByRole("tab", {
-      name: state === "active" ? "初回ユーザー（24時間限定）" : "初回ユーザー",
+      name: state === "active" ? "初回課金の方はこちら（24時間限定）" : "初回課金の方はこちら",
     })).toHaveAttribute("aria-selected", state === "active" ? "true" : "false");
     selectAllUsers();
 
-    expect(screen.getByRole("tab", { name: "すべてのユーザー" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: "すべてのお客様" })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("heading", { name: "スタンダード1000コイン" })).toBeInTheDocument();
     expect(client.listPointProducts).toHaveBeenCalledTimes(2);
   });
@@ -189,7 +189,7 @@ describe("SITE-030 Coin Product read regression", () => {
     await renderPoints(pointClient({ products: { first_user_offer: PUBLIC_POINT_PRODUCT_FIXTURES.authenticated_eligible.first_user_offer, data: [{ ...canonical, id: productId }] } }));
     selectAllUsers();
 
-    expect(await screen.findByRole("link", { name: "詳細を見る" })).toHaveAttribute(
+    expect(await screen.findByRole("link", { name: "購入に進む" })).toHaveAttribute(
       "href",
       "/points/purchase/public%2Fproduct%3Freview%3Dtrue",
     );
@@ -246,7 +246,7 @@ describe("SITE-030 Coin Product read regression", () => {
       ],
     };
     await renderPoints(pointClient({ products }));
-    expect(await screen.findByRole("tab", { name: "初回ユーザー（24時間限定）" })).toHaveAttribute("aria-selected", "true");
+    expect(await screen.findByRole("tab", { name: "初回課金の方はこちら（24時間限定）" })).toHaveAttribute("aria-selected", "true");
     const headings = screen.getAllByRole("article").map((card) => within(card).getByRole("heading", { level: 3 }).textContent);
     expect(headings).toEqual(["先に返された初回商品", "初回限定1000コイン"]);
     expect(document.body).not.toHaveTextContent(/購入対象です。|購入可能|購入手続きは準備中/);
@@ -254,7 +254,7 @@ describe("SITE-030 Coin Product read regression", () => {
 
   it("shows the Backend first-purchase ineligible reason without enabling purchase", async () => {
     await renderPoints(pointClient({ products: PUBLIC_POINT_PRODUCT_FIXTURES.authenticated_after_first_purchase }));
-    fireEvent.click(await screen.findByRole("tab", { name: "初回ユーザー" }));
+    fireEvent.click(await screen.findByRole("tab", { name: "初回課金の方はこちら" }));
     expect(await screen.findByText("この初回ユーザー商品は現在購入できません。")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "現在購入できません" })).toBeDisabled();
   });
@@ -263,7 +263,7 @@ describe("SITE-030 Coin Product read regression", () => {
     const client = pointClient();
     client.listPointProducts = vi.fn().mockResolvedValue({ data: PUBLIC_POINT_PRODUCT_FIXTURES.anonymous, metadata });
     await renderPoints(client, PUBLIC_AUTH_FIXTURE.anonymous_session);
-    expect(await screen.findByRole("link", { name: "ログインして確認" })).toHaveAttribute("href", "/login");
+    expect(await screen.findByRole("link", { name: "ログインして購入に進む" })).toHaveAttribute("href", "/login");
     expect(screen.getByLabelText("現在のコイン残高")).toHaveTextContent("--");
     await waitFor(() => expect(client.getWallet).not.toHaveBeenCalled());
   });

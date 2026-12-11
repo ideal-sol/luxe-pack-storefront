@@ -126,12 +126,18 @@ export const informationNavigation = [
   { href: "/pages/privacy", label: "プライバシーポリシー" },
 ] as const;
 
-export const myPageShortcutNavigation = [
-  { ...accountNavigation[1], description: "コイン購入の履歴を確認する", eyebrow: "PURCHASES" },
-  { ...accountNavigation[2], description: "コイン情報を確認する", eyebrow: "COINS" },
-  { ...accountNavigation[3], description: "オリパの利用履歴を確認する", eyebrow: "DRAW HISTORY" },
-  { ...accountNavigation[4], description: "獲得した景品を確認する", eyebrow: "PRIZES" },
-  { ...accountNavigation[10], description: "いまのランクと特典を確認する", eyebrow: "MEMBER RANK" },
+/** マイページの「会員情報」の欄（お届け先・SMS認証・メールアドレス・パスワード・LINE連携・退会）の位置。 */
+export const myPageAccountSectionId = "mypage-account";
+
+/**
+ * マイページの上部のメニュー（デザイン 10_マイページ）。
+ * 購入履歴・コイン履歴・オリパ履歴の入口は出さない（画面そのものは残している）。
+ */
+export const myPageMainNavigation = [
+  { href: prizeInventoryRoute, label: "獲得景品" },
+  { href: prizeInventoryRoute, label: "発送を依頼する" },
+  { href: memberRankRoute, label: "会員ランクについて" },
+  { href: `#${myPageAccountSectionId}`, label: "会員情報" },
 ] as const;
 
 export const myPageAccountNavigation = [
