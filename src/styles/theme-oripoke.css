@@ -2539,3 +2539,150 @@ body:has(.oripa-draw) .site-footer { padding-bottom: calc(var(--mobile-navigatio
 /* ---------- 獲得景品：画面の見出しと重なる「保有景品」は見た目から外し、説明を通常の文字にする ---------- */
 .inventory__toolbar h2 { border: 0; clip: rect(0 0 0 0); height: 1px; margin: -1px; overflow: hidden; padding: 0; position: absolute; white-space: nowrap; width: 1px; }
 .inventory__toolbar .inventory__status-note { color: var(--muted); font-size: 12.5px; font-weight: 700; letter-spacing: normal; line-height: 1.7; margin: 0; text-transform: none; }
+
+/* ==========================================================================
+   デザインリニューアル 段階4：コイン購入・購入内容の確認・マイページ
+   （デザイン 08_コイン購入／09_コイン購入の確認／10_マイページ）
+   ========================================================================== */
+
+/* ---------- コインを購入する（/points） ---------- */
+.points-page.route-page:where(:not(.page-container--narrow)) { padding-top: 14px; }
+.point-purchase { gap: 12px; }
+.coin-balance { background: var(--white); border: 2px solid var(--line); border-radius: 14px; padding: 13px 14px; }
+.coin-balance__line { align-items: baseline; display: flex; gap: 12px; justify-content: space-between; padding: 5px 0; }
+.coin-balance__line h2, .coin-balance__line h3 { color: var(--muted); font-size: 13px; font-weight: 800; margin: 0; }
+.coin-balance__line output { color: var(--ink); font-size: 19px; font-variant-numeric: tabular-nums; font-weight: 900; }
+.coin-balance__line p { color: var(--ink); font-size: 13px; font-weight: 800; margin: 0; }
+.coin-balance__loading { color: var(--muted); font-size: 13px; }
+.coin-balance__note { color: var(--muted); font-size: 12px; font-weight: 700; margin: 2px 0 4px; }
+.coin-balance__expiry ul { display: grid; gap: 4px; list-style: none; margin: 2px 0 4px; padding: 0; }
+.coin-balance__expiry li { align-items: baseline; display: flex; font-size: 12.5px; gap: 12px; justify-content: space-between; }
+.coin-balance__expiry li strong { color: #9a2a22; font-weight: 900; }
+.coin-balance__expiry li time { color: var(--muted); font-weight: 700; }
+
+.coin-audience__tabs { display: flex; gap: 8px; }
+.coin-audience__tabs button {
+  background: var(--white); border: 2px solid var(--line); border-radius: 11px; color: var(--muted); cursor: pointer; flex: 1; font: inherit;
+  font-size: 14px; font-weight: 900; line-height: 1.35; min-height: 50px; padding: 10px 6px; text-align: center;
+}
+.coin-audience__tabs button[aria-selected="true"] { background: linear-gradient(180deg, var(--teal-lt), var(--teal)); border-color: var(--teal); color: var(--white); }
+.coin-audience__tabs button small { display: block; font-size: 11px; font-weight: 800; }
+.coin-audience__tabs button:focus-visible { outline: 3px solid rgba(0, 190, 177, .5); outline-offset: 2px; }
+
+.point-product-section { display: block; }
+.coin-product-list { display: grid; gap: 12px; }
+.coin-product { background: var(--white); border: 2px solid var(--line); border-radius: 14px; min-width: 0; padding: 14px; }
+.coin-product__row { align-items: center; display: flex; flex-wrap: wrap; gap: 12px; }
+.coin-product__grant { flex: 1 0 auto; max-width: 100%; overflow-wrap: anywhere; }
+.coin-product__coins { color: var(--teal-dd); line-height: 1.15; margin: 0; }
+.coin-product__coins strong { font-size: 24px; font-variant-numeric: tabular-nums; font-weight: 900; }
+.coin-product__coins span { font-size: 13px; font-weight: 900; margin-left: 3px; }
+.coin-product__price { color: var(--ink); margin: 0; max-width: 100%; overflow-wrap: anywhere; }
+.coin-product__price strong { font-size: 27px; font-variant-numeric: tabular-nums; font-weight: 900; }
+.coin-product__price small { font-size: 14px; font-weight: 900; margin-left: 2px; }
+.coin-product__state { color: var(--muted); font-size: 12px; font-weight: 800; margin: 8px 0 0; }
+.coin-product__eligibility { color: #9a2a22; font-size: 12.5px; font-weight: 700; line-height: 1.6; margin: 8px 0 0; }
+.coin-product .point-product-card__limited-bonus { margin: 10px 0 0; }
+.coin-product__go {
+  background: linear-gradient(180deg, var(--teal-lt), var(--teal)); border: 0; border-radius: 11px; box-shadow: 0 3px 0 #009085; color: var(--white);
+  cursor: pointer; display: block; font: inherit; font-size: 15px; font-weight: 900; margin-top: 11px; padding: 13px 0; text-align: center; text-decoration: none; width: 100%;
+}
+.coin-product__go:disabled { background: #e3eceb; box-shadow: none; color: #8aa3a4; cursor: not-allowed; }
+.coin-product__go:focus-visible { outline: 3px solid rgba(0, 190, 177, .5); outline-offset: 2px; }
+.points-page .point-minor-notice { margin-top: 4px; }
+
+/* ---------- 購入内容の確認（/points/purchase/[productId]） ---------- */
+.point-purchase-detail-page.route-page { padding-top: 14px; }
+.point-purchase-detail__back { margin-bottom: 4px; }
+.point-purchase-detail { gap: 14px; }
+.coin-summary { background: var(--white); border: 2px solid var(--line); border-radius: 14px; overflow: hidden; }
+.coin-summary__facts { margin: 0; }
+.coin-summary__facts > div { align-items: center; border-bottom: 1px solid var(--line); display: flex; font-size: 13.5px; font-weight: 800; gap: 12px; justify-content: space-between; padding: 12px 14px; }
+.coin-summary__facts > div:last-child { border-bottom: 0; }
+.coin-summary__facts dt { color: var(--ink); }
+.coin-summary__facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; text-align: right; }
+.coin-summary__facts dd strong { font-variant-numeric: tabular-nums; font-weight: 800; }
+.coin-summary__facts dd span { margin-left: 4px; }
+.coin-summary__total { background: var(--pale); }
+.coin-summary__total dd { font-size: 26px; font-variant-numeric: tabular-nums; font-weight: 900; line-height: 1; }
+.coin-summary--conditions .coin-summary__facts > div { font-size: 12.5px; padding: 9px 14px; }
+.coin-summary--conditions dt { color: var(--muted); }
+.coin-summary--conditions dd[data-eligible="false"] { color: #9a2a22; }
+.point-purchase-detail__payment { border: 2px solid var(--line); border-radius: 14px; box-shadow: none; }
+.payment-purchase-button.button {
+  background: linear-gradient(180deg, var(--teal-lt), var(--teal)); border: 0; border-radius: 11px; box-shadow: 0 3px 0 #009085; color: var(--white);
+  font-size: 16px; font-weight: 900; min-height: 0; padding: 15px 0;
+}
+.payment-purchase-button.button:disabled { background: #e3eceb; box-shadow: none; color: #8aa3a4; opacity: 1; }
+
+/* ---------- マイページ（/mypage） ---------- */
+.mypage-page.route-page:where(:has(> .mypage-dashboard)) { padding-top: 14px; }
+.mypage-dashboard { gap: 22px; }
+.mypage-top, .mypage-top__main, .mypage-top__side { display: grid; gap: 12px; min-width: 0; }
+.mypage-rank {
+  background: linear-gradient(135deg, var(--mrank-c2, #7e8c94), var(--mrank-c, #bfd0d8)); border-radius: 14px; color: var(--white); display: block;
+  padding: 14px; text-decoration: none;
+}
+.mypage-rank__top { align-items: center; display: flex; flex-wrap: wrap; gap: 4px 9px; justify-content: space-between; }
+.mypage-rank__name { font-size: 19px; font-weight: 900; }
+.mypage-rank__points { font-size: 13px; font-variant-numeric: tabular-nums; font-weight: 800; }
+.mypage-rank__next { display: block; font-size: 12.5px; font-weight: 800; margin-top: 9px; }
+.mypage-rank__meter { background: rgba(255, 255, 255, .35); border-radius: 4px; display: block; height: 7px; margin-top: 7px; overflow: hidden; }
+.mypage-rank__meter i { background: var(--white); display: block; height: 100%; }
+.mypage-rank:focus-visible { outline: 3px solid rgba(0, 190, 177, .5); outline-offset: 2px; }
+.mypage-main-menu { background: var(--white); border: 2px solid var(--line); border-radius: 14px; overflow: hidden; }
+.mypage-main-menu a {
+  align-items: center; border-bottom: 1px solid var(--line); color: var(--ink); display: flex; font-size: 15px; font-weight: 900; gap: 11px;
+  justify-content: space-between; padding: 15px 14px; text-decoration: none;
+}
+.mypage-main-menu a:last-child { border-bottom: 0; }
+.mypage-main-menu a:hover { background: var(--pale); }
+.mypage-main-menu a:focus-visible { outline: 3px solid rgba(0, 190, 177, .5); outline-offset: -3px; }
+.mypage-main-menu .mypage-chevron { color: #9fbdbd; font-family: inherit; font-size: 18px; font-weight: 900; }
+.mypage-buy-coins {
+  background: linear-gradient(180deg, #ffdc7a, var(--yellow)); border-radius: 12px; box-shadow: 0 3px 0 #d9a61c; color: #5b3d00; display: block;
+  font-size: 16px; font-weight: 900; padding: 15px 0; text-align: center; text-decoration: none;
+}
+.mypage-buy-coins:focus-visible { outline: 3px solid rgba(245, 166, 35, .6); outline-offset: 2px; }
+.mypage-info { background: var(--white); border: 2px solid var(--line); border-radius: 14px; padding: 13px 14px; }
+.mypage-info dl { margin: 0; }
+.mypage-info dl > div { align-items: center; display: flex; font-size: 13px; font-weight: 800; gap: 12px; justify-content: space-between; padding: 5px 0; }
+.mypage-info dt { color: var(--muted); flex: 0 0 auto; }
+.mypage-info dd { color: var(--ink); margin: 0; min-width: 0; text-align: right; }
+.mypage-info__member-id dd { align-items: center; display: flex; flex-wrap: wrap; gap: 6px 8px; justify-content: flex-end; }
+.mypage-info__member-id code { font-family: inherit; font-size: 11px; font-weight: 800; overflow-wrap: anywhere; }
+.mypage-info__copy { background: var(--white); border: 2px solid var(--line); border-radius: 999px; color: var(--teal-dd); cursor: pointer; font: inherit; font-size: 11px; font-weight: 900; padding: 4px 10px; }
+.mypage-info__copy:focus-visible { outline: 3px solid rgba(0, 190, 177, .5); outline-offset: 2px; }
+.mypage-menu { scroll-margin-top: 90px; }
+.mypage-menu > h2 { color: var(--ink); font-size: 15px; font-weight: 900; letter-spacing: normal; text-transform: none; }
+
+@media (min-width: 720px) {
+  .points-page.route-page:where(:not(.page-container--narrow)) { max-width: 1180px; padding-top: 16px; }
+  .coin-balance { padding: 16px 20px; }
+  .coin-balance__line { padding: 7px 0; }
+  .coin-balance__line h2, .coin-balance__line h3, .coin-balance__line p { font-size: 14.5px; }
+  .coin-audience__tabs { margin-inline: auto; max-width: 620px; padding-top: 4px; }
+  .coin-audience__tabs button { font-size: 15px; min-height: 54px; }
+  .coin-product-list { gap: 20px; grid-template-columns: repeat(3, minmax(0, 1fr)); padding-top: 8px; }
+  .coin-product { border-radius: 16px; display: flex; flex-direction: column; padding: 20px; }
+  .coin-product__row { align-items: flex-start; flex-direction: column; gap: 6px; }
+  .coin-product__coins strong { font-size: 30px; }
+  .coin-product__price strong { font-size: 32px; }
+  .coin-product__go { margin-top: auto; }
+  .coin-product__row { margin-bottom: 14px; }
+  .coin-summary, .point-purchase-detail__payment { margin-inline: auto; max-width: 620px; width: 100%; }
+  .coin-summary__facts > div { font-size: 15px; padding: 15px 20px; }
+  .coin-summary__total dd { font-size: 30px; }
+  .mypage-page.route-page:where(:has(> .mypage-dashboard)) { max-width: 1180px; padding-top: 16px; }
+  .mypage-top { align-items: start; gap: 30px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding-top: 4px; }
+  .mypage-top__main { gap: 18px; }
+  .mypage-rank { border-radius: 18px; padding: 22px; }
+  .mypage-rank__name { font-size: 24px; }
+  .mypage-rank__points { font-size: 15px; }
+  .mypage-rank__next { font-size: 14px; }
+  .mypage-main-menu a { font-size: 16px; padding: 18px 20px; }
+  .mypage-buy-coins { font-size: 18px; padding: 17px 0; }
+  .mypage-info { padding: 16px 20px; }
+  .mypage-info dl > div { font-size: 14.5px; padding: 7px 0; }
+  .mypage-dashboard > .mypage-menu, .mypage-dashboard > .mypage-logout { margin-inline: auto; max-width: 840px; width: 100%; }
+}

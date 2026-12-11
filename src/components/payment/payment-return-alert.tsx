@@ -36,7 +36,7 @@ export function PaymentReturnAlert({
             ? "決済の有効期限が切れました。"
             : payment.status === "failed" ? "決済が失敗しました。"
               : payment.status === "succeeded" ? "お支払いが完了しました。"
-                : "お支払いを確認しています。購入履歴から確認してください。";
+                : "お支払いを確認しています。完了するとコインの残高に反映されます。";
         setState({ message, pid });
       })
       .catch(() => {

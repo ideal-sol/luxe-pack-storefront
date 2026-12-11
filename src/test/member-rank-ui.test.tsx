@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { vi } from "vitest";
 import MyMemberRankPage from "@/app/mypage/member-rank/page";
 import { isConsistentBreakdown, MemberRankBreakdownSection } from "@/components/member-rank/member-rank-breakdown";
-import { MemberRankBand } from "@/components/member-rank/member-rank-band";
+import { MyPageRankCard } from "@/components/member-rank/my-page-rank-card";
 import type { CumulativeMemberRank, MemberRankBreakdown } from "@/lib/platform/member-rank-client";
 import { useSession } from "@/components/auth/session-provider";
 import { SessionProvider } from "@/components/auth/session-provider";
@@ -243,9 +243,9 @@ const breakdown: MemberRankBreakdown = {
 
 describe("累計内訳（正式生成型に適合する合成入力）", () => {
   it("マイページの帯も残数0を反映待ちとして表示する", () => {
-    render(<MemberRankBand rank={enabled("silver", 128000)} />);
-    expect(screen.getByRole("region", { name: "会員ランク" })).toHaveTextContent("累計ランクポイント");
-    expect(screen.getByRole("region", { name: "会員ランク" })).toHaveTextContent("ゴールドの条件到達・ランク反映待ち");
+    render(<MyPageRankCard rank={enabled("silver", 128000)} />);
+    expect(screen.getByRole("link", { name: "会員ランク シルバー" })).toHaveTextContent("累計ランクポイント");
+    expect(screen.getByRole("link", { name: "会員ランク シルバー" })).toHaveTextContent("ゴールドの条件到達・ランク反映待ち");
   });
   it("最新3件を新しい順で表示し、累計を再計算しない", () => {
     expect(isConsistentBreakdown(breakdown, 52000)).toBe(true);

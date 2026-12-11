@@ -65,13 +65,13 @@ export function NoticeList() {
 
   if (state.status === "loading") return <CatalogLoading label="お知らせを読み込み中" />;
   if (state.status === "configuration-unavailable") {
-    return <CatalogMessage description="この環境では公開Content接続が設定されていません。" eyebrow="CONFIGURATION" title="お知らせを表示できません" />;
+    return <CatalogMessage description="この環境では公開Content接続が設定されていません。" title="お知らせを表示できません" />;
   }
   if (state.status === "error") {
-    return <CatalogMessage action={retry} description={state.problem.message} eyebrow="ERROR" title="お知らせを取得できませんでした" tone="error" />;
+    return <CatalogMessage action={retry} description={state.problem.message} title="お知らせを取得できませんでした" tone="error" />;
   }
   if (state.collection.items.length === 0) {
-    return <CatalogMessage description="現在表示できるお知らせはありません。" eyebrow="EMPTY" title="お知らせはありません" />;
+    return <CatalogMessage description="現在表示できるお知らせはありません。" title="お知らせはありません" />;
   }
 
   return (

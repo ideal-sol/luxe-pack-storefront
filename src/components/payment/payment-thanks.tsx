@@ -49,7 +49,6 @@ function SuccessScreen({ payment }: { payment: Payment }) {
       <h1>購入完了しました</h1>
       <p>コイン購入して頂き、ありがとうございます。</p>
       <p>{paymentMethodLabel(payment.method, payment.method_label)}</p>
-      <Link className="button button--dark" href="/mypage/purchases">購入履歴</Link>
     </section>
   );
 }
@@ -201,7 +200,6 @@ export function PaymentThanks({ pid }: { readonly pid: string | null }) {
     return <section aria-live="polite" className="payment-result payment-result--processing">
       <h1>決済処理中です</h1>
       <p>完了すると自動で表示が切り替わります。この画面を離れても、購入は完了します。</p>
-      <Link href="/mypage/purchases">購入履歴</Link>
       {univapay ? <button type="button" disabled>決済状況を再確認する</button> : null}
     </section>;
   }
@@ -217,7 +215,7 @@ export function PaymentThanks({ pid }: { readonly pid: string | null }) {
     return (
       <section aria-live="polite" className="payment-result payment-result--processing">
         <h1>決済処理中</h1>
-        <p>購入履歴から確認してください</p>
+        <p>お支払いを確認しています。完了するとコインの残高に反映されます。</p>
       </section>
     );
   }

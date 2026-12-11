@@ -44,7 +44,7 @@ export interface PaymentUiGateway {
 }
 
 export const PAYMENT_UI_UNAVAILABLE = "この決済方法は現在ご利用いただけません";
-export const PAYMENT_UI_PENDING = "お支払いを確認しています。購入履歴から確認してください。";
+export const PAYMENT_UI_PENDING = "お支払いを確認しています。完了するとコインの残高に反映されます。";
 
 export function isLegacyPaymentMethod(value: string): value is Extract<PaymentMethod, "credit_card" | "paypay" | "konbini" | "virtual_account"> {
   return ["credit_card", "paypay", "konbini", "virtual_account"].includes(value);

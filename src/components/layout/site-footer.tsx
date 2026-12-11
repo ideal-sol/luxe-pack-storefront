@@ -25,7 +25,8 @@ export function SiteFooter() {
         </div>
         <div>
           <h2>アカウント</h2>
-          {accountNavigation.slice(0, 3).map((item) => <Link href={item.href} key={item.href}>{item.label}</Link>)}
+          {/* 購入履歴・コイン履歴・オリパ履歴の入口は出さない（デザイン 10_マイページ。画面は残している） */}
+          {[accountNavigation[0], accountNavigation[4]].map((item) => <Link href={item.href} key={item.href}>{item.label}</Link>)}
         </div>
         <div className="site-footer__information">
           <h2>サイトについて</h2>

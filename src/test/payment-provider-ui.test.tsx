@@ -471,7 +471,7 @@ it.each([
   });
   await s.mount("products");
   expect(s.points.listPointProducts).toHaveBeenCalled();
-  expect(await screen.findByRole("tab", { name: eligible ? "初回ユーザー（24時間限定）" : "すべてのユーザー" }))
+  expect(await screen.findByRole("tab", { name: eligible ? "初回課金の方はこちら（24時間限定）" : "すべてのお客様" }))
     .toHaveAttribute("aria-selected", "true");
   const firstProductLink = screen.queryAllByRole("link").find(link => link.getAttribute("href") === `/points/purchase/${first.id}`);
   expect(Boolean(firstProductLink)).toBe(eligible);
@@ -487,7 +487,7 @@ it.each([{ status: "unknown" }, { status: "authorized", id: "bad-id" }])("querie
 it("locks an uncertain start across remount and never posts a replacement payment", async () => {
   const s = setup([options[1]]); vi.mocked(s.gateway.startPayment).mockRejectedValue(new Error("raw private transport data"));
   const view = await s.mount(); await buy();
-  expect(await screen.findByText(/お支払いを確認しています。購入履歴/)).toBeInTheDocument();
+  expect(await screen.findByText("お支払いを確認しています。完了するとコインの残高に反映されます。")).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "購入する" })).toBeDisabled();
   view.unmount(); await s.mount();
   await screen.findByRole("button", { name: "購入する" });

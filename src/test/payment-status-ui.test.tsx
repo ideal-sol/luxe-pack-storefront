@@ -160,11 +160,11 @@ describe("SITE-040 / SITE-047 Payment status UI", () => {
   });
   beforeEach(() => refreshWallet.mockClear());
 
-  it("retains the minimal success copy and links to Purchase History", async () => {
+  it("retains the minimal success copy without a purchase history link", async () => {
     renderThanks(client(payment("succeeded")));
     expect(await screen.findByRole("heading", { name: "購入完了しました" })).toBeInTheDocument();
     expect(screen.getByText("コイン購入して頂き、ありがとうございます。")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "購入履歴" })).toHaveAttribute("href", "/mypage/purchases");
+    expect(screen.queryByRole("link", { name: "購入履歴" })).not.toBeInTheDocument();
     expect(document.body).not.toHaveTextContent(/12,345|payment-public-reference/);
     await waitFor(() => expect(refreshWallet).toHaveBeenCalledOnce());
   });
@@ -243,9 +243,9 @@ describe("SITE-040 / SITE-047 Payment status UI", () => {
   it.each([
     ["failed", "決済が失敗しました。"],
     ["succeeded", "お支払いが完了しました。"],
-    ["created", "お支払いを確認しています。購入履歴から確認してください。"],
-    ["requires_action", "お支払いを確認しています。購入履歴から確認してください。"],
-    ["processing", "お支払いを確認しています。購入履歴から確認してください。"],
+    ["created", "お支払いを確認しています。完了するとコインの残高に反映されます。"],
+    ["requires_action", "お支払いを確認しています。完了するとコインの残高に反映されます。"],
+    ["processing", "お支払いを確認しています。完了するとコインの残高に反映されます。"],
     ["canceled", "決済をキャンセルしました。"],
     ["expired", "決済の有効期限が切れました。"],
   ] as const)("presents canonical purchase return status %s without inferring from the return URL", async (status, copy) => {
@@ -263,7 +263,7 @@ describe("SITE-040 / SITE-047 Payment status UI", () => {
       .mockResolvedValueOnce({ data: payment("requires_action"), metadata })
       .mockResolvedValueOnce({ data: payment("failed"), metadata });
     const first = render(<PaymentReturnAlert client={adapter} pid="payment-public-reference" productId="product-public-reference" />);
-    expect(await screen.findByRole("alert")).toHaveTextContent("お支払いを確認しています。購入履歴から確認してください。");
+    expect(await screen.findByRole("alert")).toHaveTextContent("お支払いを確認しています。完了するとコインの残高に反映されます。");
     first.unmount();
     render(<PaymentReturnAlert client={adapter} pid="payment-public-reference" productId="product-public-reference" />);
     expect(await screen.findByRole("alert")).toHaveTextContent("決済が失敗しました。");
@@ -318,13 +318,13 @@ describe("GTM purchase completion from canonical Payment polling", () => {
     expect(analyticsWindow.dataLayer).toHaveLength(1);
   });
 
-  it("does not block success, wallet refresh or history while hashing is pending or rejected", async () => {
+  it("does not block success or wallet refresh while hashing is pending or rejected", async () => {
     let reject!: (reason: Error) => void;
     vi.stubGlobal("crypto", { subtle: { digest: () => new Promise((_, fail) => { reject = fail; }) } });
     const value = conversionPayment(); renderThanks(client(value), value.id);
     await screen.findByRole("heading", { name: "購入完了しました" });
     await waitFor(() => expect(refreshWallet).toHaveBeenCalledOnce());
-    expect(screen.getByRole("link", { name: "購入履歴" })).toHaveAttribute("href", "/mypage/purchases");
+    expect(screen.queryByRole("link", { name: "購入履歴" })).not.toBeInTheDocument();
     expect(analyticsWindow.dataLayer).toBeUndefined();
     reject(new Error("synthetic crypto failure"));
     await waitFor(() => expect(analyticsWindow.dataLayer).toEqual([{ event: "purchase_complete", user_id: PUBLIC_AUTH_FIXTURE.authenticated_session.user!.id, revenue: 12345, transaction_id: value.id }]));
@@ -369,7 +369,7 @@ describe("GTM purchase completion from canonical Payment polling", () => {
     await act(async () => { await vi.advanceTimersByTimeAsync(30_000); });
     expect(screen.getByRole("heading", { name: "決済処理中です" }).closest("section")).toHaveAttribute("aria-live", "polite");
     expect(screen.getByText("完了すると自動で表示が切り替わります。この画面を離れても、購入は完了します。")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "購入履歴" })).toHaveAttribute("href", "/mypage/purchases");
+    expect(screen.queryByRole("link", { name: "購入履歴" })).not.toBeInTheDocument();
     await act(async () => { await vi.advanceTimersByTimeAsync(85_000); });
     vi.mocked(adapter.getPayment).mockResolvedValue({ data: { ...value, status: "succeeded" }, metadata });
     await act(async () => { await vi.advanceTimersByTimeAsync(5_000); }); vi.useRealTimers();

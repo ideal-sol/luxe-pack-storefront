@@ -218,7 +218,7 @@ it("replays only the original start and method without a payment ID", async () =
 
 it("keeps an ambiguous replay locked", async () => {
   seed(null); api.startPayment.mockRejectedValue({ status: 409 }); mount();
-  await screen.findByText(/購入履歴から確認/);
+  await screen.findByText(/お支払いを確認しています。完了するとコインの残高に反映されます。/);
   expect(readPaymentAttempt(subject)?.idempotencyKey).toBe("existing-start-key");
   expect(screen.queryByText("カード入力欄")).toBeNull();
 });

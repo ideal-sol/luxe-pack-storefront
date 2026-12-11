@@ -135,20 +135,20 @@ describe("SITE-030 Coin history and canonical Wallet presentation", () => {
       expect(expiryRows[index]).toHaveTextContent(`${bucket.amount} コイン`);
       expect(within(expiryRows[index]!).getByText(formatter.format(new Date(bucket.expires_at)))).toHaveAttribute("datetime", bucket.expires_at);
     });
-    expect(view.container.querySelectorAll(".point-balance-summary__expiry li")).toHaveLength(wallet.expiring_within_7_days.length);
+    expect(view.container.querySelectorAll(".coin-balance__expiry li")).toHaveLength(wallet.expiring_within_7_days.length);
     expect(getWallet).toHaveBeenCalledOnce();
   });
 
   it("uses the canonical empty expiry array without a Frontend expiry decision", async () => {
     renderPointUi(<PointsPage />);
-    expect(await screen.findByText("7日以内に失効するコインはありません。")).toBeInTheDocument();
+    expect(await screen.findByText("なし", { selector: ".coin-balance__expiry p" })).toBeInTheDocument();
     expect(screen.queryByRole("list", { name: "7日以内に失効するコイン一覧" })).not.toBeInTheDocument();
   });
 
   it("distinguishes Wallet loading, configuration unavailable, and typed errors", async () => {
     const pending = new Promise<never>(() => undefined);
     const loading = renderPointUi(<PointsPage />, pointClient({ getWallet: vi.fn(() => pending) }));
-    expect(await screen.findByText("読み込み中", { selector: ".point-balance-summary__loading" })).toBeInTheDocument();
+    expect(await screen.findByText("読み込み中", { selector: ".coin-balance__loading" })).toBeInTheDocument();
     loading.unmount();
 
     const configuration = renderPointUi(<PointsPage />, null);

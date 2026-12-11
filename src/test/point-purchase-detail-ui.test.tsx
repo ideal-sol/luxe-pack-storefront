@@ -72,11 +72,11 @@ describe("SITE-040 Coin Purchase Detail", () => {
     const client = pointClient();
     const view = await renderDetail({ client });
 
-    expect(await screen.findByRole("heading", { level: 1, name: "スタンダード1000コイン" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "購入内容の確認" })).toBeInTheDocument();
     const summary = screen.getByRole("region", { name: "購入内容" });
-    expect(within(summary).getByText("支払金額").tagName).toBe("DT");
+    expect(within(summary).getByText("お支払い金額").tagName).toBe("DT");
     expect(within(summary).getByText("￥1,000").tagName).toBe("DD");
-    expect(within(summary).getByText("獲得コイン").tagName).toBe("DT");
+    expect(within(summary).getByText("コイン", { selector: "dt" }).tagName).toBe("DT");
     expect(within(summary).getByText("1,000")).toBeInTheDocument();
     expect(within(summary).getByText("ボーナスコイン").tagName).toBe("DT");
     expect(within(summary).getByText("100")).toBeInTheDocument();
@@ -110,7 +110,7 @@ describe("SITE-040 Coin Purchase Detail", () => {
     const product = PUBLIC_POINT_PRODUCT_FIXTURES.unavailable.data[0];
     await renderDetail({ client: pointClient(PUBLIC_POINT_PRODUCT_FIXTURES.unavailable), productId: product.id });
 
-    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("スタンダード1000コイン");
+    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("購入内容の確認");
     expect(screen.queryByRole("region", { name: product.limited_bonus.presentation.label })).not.toBeInTheDocument();
     expect(screen.getByText("この商品の販売は終了しました。")).toHaveAttribute("data-eligible", "false");
   });
@@ -127,7 +127,7 @@ describe("SITE-040 Coin Purchase Detail", () => {
     const summary = await screen.findByRole("region", { name: "購入内容" });
     expect(within(summary).queryByText("ボーナスコイン")).not.toBeInTheDocument();
     expect(within(summary).queryByText("期間限定ボーナスコイン")).not.toBeInTheDocument();
-    expect(within(summary).getByText("獲得コイン")).toBeInTheDocument();
+    expect(within(summary).getByText("コイン", { selector: "dt" })).toBeInTheDocument();
     expect(within(summary).getByText("合計コイン")).toBeInTheDocument();
   });
 
@@ -167,7 +167,7 @@ describe("SITE-040 Coin Purchase Detail", () => {
     expect(await screen.findByRole("heading", { name: "コイン商品を取得できませんでした" })).toBeInTheDocument();
     expect(screen.queryByText("コイン商品が見つかりません")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "再読み込み" }));
-    expect(await screen.findByRole("heading", { level: 1, name: "スタンダード1000コイン" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "購入内容の確認" })).toBeInTheDocument();
     expect(client.listPointProducts).toHaveBeenCalledTimes(2);
   });
 
@@ -210,7 +210,8 @@ describe("SITE-040 Coin Purchase Detail", () => {
     expect(omittedLimitedBonus).toBeDefined();
     const view = await renderDetail({ client: pointClient({ first_user_offer: PUBLIC_POINT_PRODUCT_FIXTURES.authenticated_eligible.first_user_offer, data: [product] }), productId: product.id });
 
-    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("とても長いコイン商品名");
+    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("購入内容の確認");
+    expect(view.container).not.toHaveTextContent("とても長いコイン商品名");
     expect(screen.getByText("￥999,999,999,999")).toBeInTheDocument();
     expect(screen.getAllByText("888,888,888,888")).toHaveLength(2);
     expect(view.container.querySelector(".point-purchase-detail")).toBeInTheDocument();
