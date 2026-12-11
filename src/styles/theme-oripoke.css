@@ -2138,7 +2138,9 @@ html[data-motion="ready"] .gacha-card[data-reveal="in"]:hover { transition-delay
 .campaign-carousel__slide { flex: none; line-height: 0; scroll-snap-align: center; }
 .campaign-carousel__slide:empty { display: none; }
 .campaign-banner { display: block; line-height: 0; }
-.campaign-banner img { border-radius: 10px; box-shadow: 0 3px 10px rgba(11, 127, 122, .16); height: 118px; max-width: none; width: auto; }
+/* スマホは画面幅に合わせる（高さで固定すると、横長のバナーが画面からはみ出して左右が切れるため）。
+   幅は「画面幅 − 左右の余白」、ただし高さ 118px 相当（約484px）を上限にする。高さは画像の比率に任せる。 */
+.campaign-banner img { border-radius: 10px; box-shadow: 0 3px 10px rgba(11, 127, 122, .16); height: auto; max-height: 118px; max-width: none; object-fit: contain; width: min(calc(100vw - 28px), 484px); }
 .campaign-carousel__dots { display: flex; gap: 7px; justify-content: center; margin-top: 10px; }
 .campaign-carousel__dots button {
   background: #c8e4e1; border: 0; border-radius: 4px; cursor: pointer; height: 8px; padding: 0; position: relative; transition: width .3s ease, background-color .3s ease; width: 8px;
@@ -2201,7 +2203,7 @@ html[data-motion="ready"] .gacha-card[data-reveal="in"]:hover { transition-delay
 @media (min-width: 720px) {
   .home-campaigns { padding: 20px 0 14px; }
   .campaign-carousel__rail { gap: 18px; padding-inline: 20px; }
-  .campaign-banner img { border-radius: 12px; height: 130px; }
+  .campaign-banner img { border-radius: 12px; height: 130px; max-height: none; width: auto; }
   .campaign-carousel__dots { margin-top: 14px; }
   .campaign-carousel__dots button { height: 9px; width: 9px; }
   .campaign-carousel__dots button[aria-current="true"] { width: 26px; }

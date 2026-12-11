@@ -7,7 +7,7 @@ import { resolveAssetUrl } from "@/lib/asset-url";
 
 /**
  * キャンペーンの帯（デザイン最終版 2026-11-13）。縦幅を抑えた横長で、横に自動でスライドする。
- * 高さを固定し、幅は画像の縦横比のまま。読み込めなかった画像は出さない。
+ * スマホは画面幅に合わせ、PC は高さを固定して幅を画像の縦横比に任せる。読み込めなかった画像は出さない。
  */
 function Banner({ banner, priority, onError }: { readonly banner: ContentBanner; readonly priority: boolean; readonly onError: () => void }) {
   const url = resolveAssetUrl(banner.image_url ?? null);
