@@ -104,7 +104,7 @@ function DetailContent({ detail, presentation }: { readonly detail: GachaDetail;
         <Link href="/">ホーム</Link><span aria-hidden="true">/</span><Link href="/gachas">オリパ</Link><span aria-hidden="true">/</span><b aria-current="page">{detail.title}</b>
       </nav>
       <div className="oripa-detail__layout">
-        <div className="oripa-detail__visual">
+        <div className="oripa-detail__visual" data-dimmed={presentation.sale_state === "sold_out" || presentation.sale_state === "ended" ? "true" : undefined}>
           <CatalogAsset alt={asset?.alt_text ?? detail.title} fallbackLabel="画像を準備中" priority {...(asset?.path ? { src: asset.path } : {})} />
         </div>
         <div className="oripa-detail__info">

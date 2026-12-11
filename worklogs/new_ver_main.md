@@ -1,3 +1,7 @@
+## DESIGN-ADD2-20261211 — 販売終了表示とオリパの並び順 v1.2
+
+Strict Change / R3 / Application Runtime Activation deferred。納品ZIP・パッチのSHA-256と9パスの変更前後Blobを照合し、基準mainに1回適用。ホームと一覧でログイン系を先頭、通常商品を開始日降順、完売・販売終了を終了日降順・日付なしは最後に配置する。カード・詳細の販売終了表示はPlatformのsale_stateに従う。既存の取得上限・カーソル、認証、抽選CTAと実行・復旧を維持する。旧順序を記したコメントとテスト用の終了理由を補正。固定24パス、依存、既発行Artifactへの変更なし。正式CI・隔離ブラウザ・固定HEADのレビューはDraft PRを参照。
+
 ## DESIGN-S4-20261211 — Storefront デザインリニューアル段階4 v1.2
 
 Strict Change / R3 / Application Runtime Activation deferred。正式ZIP・パッチのSHA-256、適用前20件・適用直後20件のBlobを照合。コイン購入一覧・確認画面、会員ランクカード、マイページとお知らせの表示を更新した。購入履歴一覧へのリンクは全画面から削除し、個別決済の状態確認と復旧、履歴への直接アクセスは維持した。

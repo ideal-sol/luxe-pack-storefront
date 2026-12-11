@@ -211,4 +211,35 @@ describe("Gacha Draw execution UI", () => {
     fireEvent.click(disabled);
     expect(createDraw).not.toHaveBeenCalled();
   });
+
+  it.each(["sold_out", "ended"] as const)("hides the price, the remaining count and the meter when the item is %s", (saleState) => {
+    const reason = saleState === "ended" ? "sale_ended" : "sold_out";
+    const closed = {
+      ...presentation,
+      allowed_draw_counts: [],
+      cta: { action: null, reason, state: "hidden" },
+      daily_limit: { ...presentation.daily_limit, limit: 10, remaining: 9, unlimited: false, used: 1 },
+      eligible: false,
+      ineligible_reason: reason,
+      sale_state: saleState,
+    } satisfies GachaPresentationState;
+    render(
+      <DrawClientProvider client={client()}>
+        <GachaDrawPanel detail={detail} presentation={closed} />
+      </DrawClientProvider>,
+    );
+    const panel = screen.getByLabelText("抽選オプション");
+    expect(panel.querySelector(".oripa-draw__price")).toBeEmptyDOMElement();
+    expect(panel.querySelector(".oripa-draw__rest")).toHaveTextContent(saleState === "ended" ? "販売終了" : "完売");
+    expect(panel.querySelector(".oripa-draw__meter")).toBeNull();
+    expect(panel.querySelector(".oripa-draw__limit")).toBeNull();
+    expect(panel).not.toHaveTextContent(/残り|コイン \/ 1回/);
+  });
+
+  it("shows the price and the remaining count while on sale", () => {
+    renderPanel();
+    const panel = screen.getByLabelText("抽選オプション");
+    expect(panel.querySelector(".oripa-draw__price")).not.toBeNull();
+    expect(panel.querySelector(".oripa-draw__rest")).toHaveTextContent("残り");
+  });
 });

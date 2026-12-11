@@ -38,3 +38,34 @@ export function sortGachas(gachas: readonly GachaSummary[], key: GachaSortKey): 
     .sort((left, right) => difference(left.gacha, right.gacha) || left.index - right.index)
     .map(({ gacha }) => gacha);
 }
+
+/** Platform が返した販売の状態が「完売」または「販売終了」のとき true。表示の並びと出し分けにだけ使う。 */
+export function isSaleEnded(gacha: GachaSummary): boolean {
+  const state = gacha.presentation?.sale_state;
+  return state === "sold_out" || state === "ended";
+}
+
+/**
+ * 販売を終えたオリパを、一覧の最下部へ分ける（2026-12-11 先方のご要望）。
+ * 販売中などのオリパは、受け取った順のまま。販売を終えたオリパは、公開終了日の新しい順。
+ * 公開終了日が無いもの（終了日を決めずに完売したもの）は、その後ろに元の順で並べる。
+ */
+export function splitEndedGachas(gachas: readonly GachaSummary[]): {
+  readonly active: readonly GachaSummary[];
+  readonly ended: readonly GachaSummary[];
+} {
+  const active = gachas.filter((gacha) => !isSaleEnded(gacha));
+  const ended = gachas
+    .map((gacha, index) => ({ gacha, index }))
+    .filter(({ gacha }) => isSaleEnded(gacha))
+    .sort((left, right) => {
+      const l = left.gacha.publish_end_at;
+      const r = right.gacha.publish_end_at;
+      if (l && r) return r.localeCompare(l) || left.index - right.index;
+      if (l) return -1;
+      if (r) return 1;
+      return left.index - right.index;
+    })
+    .map(({ gacha }) => gacha);
+  return { active, ended };
+}
