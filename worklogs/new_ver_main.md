@@ -1,3 +1,7 @@
+## DESIGN-ADD3-20261211 — ホームのキャンペーンバナーの幅 v1.0
+
+Strict Change / R3 / Application Runtime Activation deferred。基準main 8c763a3で納品パッチを1回適用し、2パスの変更前後Blobを照合。720px未満では左右14pxを確保し、画像の幅を最大484px、高さを最大118pxにする。720px以上は高さ130pxで画像比率を維持する。バナー部品の変更は説明コメントのみ。最終HEADの検証結果はDraft PRに記録する。
+
 ## DESIGN-ADD2-20261211 — 販売終了表示とオリパの並び順 v1.2
 
 Strict Change / R3 / Application Runtime Activation deferred。納品ZIP・パッチのSHA-256と9パスの変更前後Blobを照合し、基準mainに1回適用。ホームと一覧でログイン系を先頭、通常商品を開始日降順、完売・販売終了を終了日降順・日付なしは最後に配置する。カード・詳細の販売終了表示はPlatformのsale_stateに従う。既存の取得上限・カーソル、認証、抽選CTAと実行・復旧を維持する。旧順序を記したコメントとテスト用の終了理由を補正。固定24パス、依存、既発行Artifactへの変更なし。正式CI・隔離ブラウザ・固定HEADのレビューはDraft PRを参照。
