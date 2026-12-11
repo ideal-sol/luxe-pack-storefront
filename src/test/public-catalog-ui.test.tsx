@@ -1,3 +1,4 @@
+import { splitEndedGachas } from "@/components/catalog/gacha-sort";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { ApiProblemError } from "@oripa/storefront-client";
 import {
@@ -79,13 +80,15 @@ describe("public catalog UI", () => {
     expect(view.container).not.toHaveTextContent(/抽選対象|対象条件|ログインが必要/);
   });
 
-  it.each(["ended", "sold_out"] as const)("uses Backend display flags for %s facts", (fixtureName) => {
+  it.each(["ended", "sold_out"] as const)("hides the price, the remaining count and the meter for %s items", (fixtureName) => {
     const fixture = displayFixtures[fixtureName];
     const view = render(<GachaCard gacha={fixture} />);
     expect(screen.queryByText(new Intl.NumberFormat("ja-JP").format(fixture.price_points))).not.toBeInTheDocument();
-    expect(screen.getByLabelText(`残り${fixture.remaining_count}口`)).toBeInTheDocument();
-    expect(screen.queryByLabelText(`残り${fixture.remaining_count}口、全${fixture.total_count}口`)).not.toBeInTheDocument();
+    expect(view.container.querySelector(".oripa-card__price")).toBeEmptyDOMElement();
+    expect(view.container.querySelector(".oripa-card__rest")).toHaveTextContent(fixtureName === "ended" ? "販売終了" : "完売");
+    expect(view.container).not.toHaveTextContent(/残り|コイン \/ 1回/);
     expect(view.container.querySelector(".oripa-card__meter")).toBeNull();
+    expect(view.container.querySelector(".oripa-card")).toHaveAttribute("data-dimmed", "true");
   });
 
   it("shows Backend-enabled on-sale facts without the drawn count or a detail button", () => {
@@ -94,18 +97,35 @@ describe("public catalog UI", () => {
     expect(view.container.querySelector(".oripa-card__price")).toHaveTextContent(`${new Intl.NumberFormat("ja-JP").format(fixture.price_points)}コイン / 1回`);
     expect(screen.getByLabelText(`残り${fixture.remaining_count}口、全${fixture.total_count}口`)).toBeInTheDocument();
     expect(view.container.querySelector(".oripa-card__meter")).not.toBeNull();
+    expect(view.container.querySelector(".oripa-card")).not.toHaveAttribute("data-dimmed");
     expect(view.container).not.toHaveTextContent(/抽選済み|詳細を見る/);
   });
 
-  it("keeps ended, sold-out, and authenticated-ineligible items in Backend order", async () => {
-    const data = [displayFixtures.ended, displayFixtures.sold_out, displayFixtures.authenticated_ineligible];
+  it("puts ended and sold-out items at the bottom, newest publish end first", async () => {
+    const data = [
+      { ...displayFixtures.ended, id: "ended-old", publish_end_at: "2026-11-01T00:00:00Z" },
+      { ...displayFixtures.sold_out, id: "sold-out-no-end", publish_end_at: null },
+      { ...displayFixtures.sold_out, id: "sold-out-new", publish_end_at: "2026-12-01T00:00:00Z" },
+      displayFixtures.authenticated_ineligible,
+    ];
     renderPublic(
       <GachaCatalog />,
       publicClient({ listGachas: vi.fn().mockResolvedValue(response({ ...gachaCollection, data })) }),
     );
-    expect(await screen.findAllByRole("link", { name: `${summary.title}の詳細を見る` })).toHaveLength(3);
+    expect(await screen.findAllByRole("link", { name: `${summary.title}の詳細を見る` })).toHaveLength(4);
     expect(Array.from(document.querySelectorAll(".oripa-card .oripa-tag:first-child")).map((item) => item.textContent))
-      .toEqual(["販売終了", "完売", "販売中"]);
+      .toEqual(["販売中", "完売", "販売終了", "完売"]);
+  });
+
+  it("orders ended items by publish end date, keeping items without one last", () => {
+    const { active, ended } = splitEndedGachas([
+      { ...displayFixtures.sold_out, id: "a", publish_end_at: null },
+      { ...displayFixtures.ended, id: "b", publish_end_at: "2026-10-01T00:00:00Z" },
+      { ...displayFixtures.on_sale, id: "c" },
+      { ...displayFixtures.ended, id: "d", publish_end_at: "2026-12-05T00:00:00Z" },
+    ]);
+    expect(active.map((gacha) => gacha.id)).toEqual(["c"]);
+    expect(ended.map((gacha) => gacha.id)).toEqual(["d", "b", "a"]);
   });
 
   it("distinguishes loading, empty, typed error, and configuration unavailable", async () => {
@@ -196,13 +216,13 @@ describe("public catalog UI", () => {
     expect(view.container.querySelector(".catalog-browser__more")).not.toBeInTheDocument();
   });
 
-  it("shows login-bonus oripas after the regular ones only on the すべて filter", async () => {
+  it("shows login-bonus oripas first, before the regular ones, only on the すべて filter", async () => {
     const login = { id: "login-1", gacha_type: "login_daily", price_points: 10, thumbnail: null, title: "毎日ログボ" };
     const listGachas = vi.fn().mockResolvedValue(response(gachaCollection));
     const view = renderPublic(<GachaCatalog />, publicClient({ listGachas, listLoginGachas: vi.fn().mockResolvedValue(response({ items: [login] })) }));
     expect(await screen.findByRole("link", { name: "毎日ログボの詳細を見る" })).toHaveAttribute("href", "/login-gachas/login-1");
     expect(Array.from(view.container.querySelectorAll(".oripa-card a")).map((link) => link.getAttribute("href")))
-      .toEqual([`/gachas/${summary.slug}`, "/login-gachas/login-1"]);
+      .toEqual(["/login-gachas/login-1", `/gachas/${summary.slug}`]);
     expect(screen.queryByText(/PACKS/)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: summary.category.name }));
     await waitFor(() => expect(listGachas).toHaveBeenLastCalledWith({ category: summary.category.slug, limit: 100 }));
@@ -227,7 +247,7 @@ describe("public catalog UI", () => {
     expect(replace).not.toHaveBeenCalled();
   });
 
-  it("puts login-bonus oripas right after the first oripa and highlights only the first", async () => {
+  it("puts login-bonus oripas at the top and highlights only the newest regular oripa", async () => {
     const second = { ...summary, id: "second", slug: "second", title: "2番目の企画" };
     const daily = { id: "login-1", gacha_type: "login_daily", price_points: 10, thumbnail: null, title: "毎日ログボ" };
     const signup = { id: "login-2", gacha_type: "signup_once", price_points: 0, thumbnail: null, title: "新規登録の1回" };
@@ -238,14 +258,14 @@ describe("public catalog UI", () => {
     await screen.findByRole("link", { name: "毎日ログボの詳細を見る" });
     const cards = Array.from(view.container.querySelectorAll<HTMLElement>(".oripa-grid .oripa-card"));
     expect(cards.map((card) => card.querySelector("a")!.getAttribute("href")))
-      .toEqual([`/gachas/${summary.slug}`, "/login-gachas/login-1", "/login-gachas/login-2", "/gachas/second"]);
-    expect(cards.map((card) => card.getAttribute("data-highlight"))).toEqual(["true", null, null, null]);
-    expect(cards[1]).toHaveTextContent("ログインボーナス");
-    expect(cards[1]!.querySelector(".oripa-card__rest")).toHaveTextContent("1日1回");
-    expect(cards[2]).toHaveTextContent("新規登録限定");
-    expect(cards[2]!.querySelector(".oripa-card__price")).toHaveTextContent("無料");
-    expect(cards[2]!.querySelector(".oripa-card__rest")).toHaveTextContent("1人1回");
-    expect(cards[1]!.querySelector(".oripa-card__meter")).toBeNull();
+      .toEqual(["/login-gachas/login-1", "/login-gachas/login-2", `/gachas/${summary.slug}`, "/gachas/second"]);
+    expect(cards.map((card) => card.getAttribute("data-highlight"))).toEqual([null, null, "true", null]);
+    expect(cards[0]).toHaveTextContent("ログインボーナス");
+    expect(cards[0]!.querySelector(".oripa-card__rest")).toHaveTextContent("1日1回");
+    expect(cards[1]).toHaveTextContent("新規登録限定");
+    expect(cards[1]!.querySelector(".oripa-card__price")).toHaveTextContent("無料");
+    expect(cards[1]!.querySelector(".oripa-card__rest")).toHaveTextContent("1人1回");
+    expect(cards[0]!.querySelector(".oripa-card__meter")).toBeNull();
   });
 
   it("keeps the regular oripas when the login-bonus request fails", async () => {

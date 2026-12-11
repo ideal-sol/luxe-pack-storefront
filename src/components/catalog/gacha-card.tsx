@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import type { GachaSummary, LoginGachaSummary } from "@/lib/platform";
 import { CatalogAsset } from "./catalog-asset";
 import { gachaSaleStateLabels } from "./gacha-presentation";
+import { isSaleEnded } from "./gacha-sort";
 
 const points = new Intl.NumberFormat("ja-JP");
 
@@ -18,6 +19,7 @@ export interface OripaCardTag {
 }
 
 export function OripaCard({
+  dimmed = false,
   highlight = false,
   href,
   imageAlt,
@@ -30,6 +32,8 @@ export function OripaCard({
   tags,
   title,
 }: {
+  /** 販売を終えたオリパ。サムネイルを白黒にして暗くする */
+  readonly dimmed?: boolean;
   /** 黄色の枠で目立たせる（ホームの先頭、一覧でいちばん単価が高い1枚） */
   readonly highlight?: boolean;
   readonly href: string;
@@ -46,7 +50,7 @@ export function OripaCard({
   readonly title: string;
 }) {
   return (
-    <article className="oripa-card" data-highlight={highlight ? "true" : undefined}>
+    <article className="oripa-card" data-dimmed={dimmed ? "true" : undefined} data-highlight={highlight ? "true" : undefined}>
       <Link aria-label={`${title}の詳細を見る`} className="oripa-card__link" href={href}>
         <div className="oripa-card__thumb">
           <CatalogAsset alt={imageAlt} fallbackLabel="画像を準備中" priority={priority} src={imageSrc ?? null} />
@@ -72,7 +76,10 @@ export function OripaCard({
   );
 }
 
-/** 通常のオリパ。単価・残り口数・総口数を出すかどうかは Platform の表示設定に従う。 */
+/**
+ * 通常のオリパ。単価・残り口数・総口数を出すかどうかは Platform の表示設定に従う。
+ * 販売を終えたオリパ（完売・販売終了）は、単価・残り・メーターを出さない（2026-12-11 先方のご要望）。
+ */
 export function GachaCard({
   gacha,
   highlight = false,
@@ -85,7 +92,8 @@ export function GachaCard({
   const asset = gacha.presentation_asset?.media_type === "image" ? gacha.presentation_asset : null;
   const presentation = gacha.presentation;
   const display = presentation?.display;
-  const showPricePoints = display?.show_price_points ?? true;
+  const ended = isSaleEnded(gacha);
+  const showPricePoints = !ended && (display?.show_price_points ?? true);
   const showTotalCount = display?.show_total_count ?? true;
   const saleState = presentation?.sale_state;
   const tags: OripaCardTag[] = [
@@ -94,14 +102,15 @@ export function GachaCard({
   ];
   return (
     <OripaCard
+      dimmed={ended}
       highlight={highlight}
       href={`/gachas/${gacha.slug}`}
       imageAlt={asset?.alt_text ?? gacha.title}
       imageSrc={asset?.path ?? null}
-      meterRatio={showTotalCount && gacha.total_count > 0 ? gacha.remaining_count / gacha.total_count : null}
+      meterRatio={!ended && showTotalCount && gacha.total_count > 0 ? gacha.remaining_count / gacha.total_count : null}
       price={showPricePoints ? <>{points.format(gacha.price_points)}<small>コイン / 1回</small></> : null}
       priority={priority}
-      rest={(
+      rest={ended && saleState ? <span className="oripa-card__ended">{gachaSaleStateLabels[saleState]}</span> : (
         <span aria-label={showTotalCount ? `残り${gacha.remaining_count}口、全${gacha.total_count}口` : `残り${gacha.remaining_count}口`}>
           残り {points.format(gacha.remaining_count)}
           {showTotalCount && <><small>/</small>{points.format(gacha.total_count)}</>}

@@ -14,6 +14,7 @@ import { staticPageRoute } from "@/lib/routes/navigation";
 import {
   gachaPresentationReasonButtonLabels,
   gachaPresentationReasonLabels,
+  gachaSaleStateLabels,
 } from "@/components/catalog/gacha-presentation";
 
 const number = new Intl.NumberFormat("ja-JP");
@@ -146,6 +147,7 @@ export function GachaDrawPanel({
     );
 
   const dailyLimit = presentation.daily_limit;
+  const saleEnded = presentation.sale_state === "sold_out" || presentation.sale_state === "ended";
   const tray = variant === "inline" ? (
     // 抽選結果の「同じオリパをもう一度引く」。回数ごとのボタンにコイン数を併記し、押すと確認へ進む。
     <div aria-label="抽選オプション" className="result-again__panel" data-cta-state={presentation.cta.state} role="group">
@@ -172,6 +174,14 @@ export function GachaDrawPanel({
     // デザイン最終版 2026-11-13：画面の下に貼り付くエリア。単価・残り・メーター・上限をまとめ、その下に回数のボタンを並べる。
     <aside aria-label="抽選オプション" className="oripa-draw" data-cta-state={presentation.cta.state}>
       <div className="oripa-draw__inner">
+        {/* 販売を終えたオリパ（完売・販売終了）は、単価・残り・メーター・上限を出さない（2026-12-11 先方のご要望） */}
+        {saleEnded && (
+          <div className="oripa-draw__row">
+            <p className="oripa-draw__price" />
+            <p className="oripa-draw__rest oripa-draw__ended">{gachaSaleStateLabels[presentation.sale_state]}</p>
+          </div>
+        )}
+        {!saleEnded && <>
         <div className="oripa-draw__row">
           <p className="oripa-draw__price">{number.format(detail.price_points)}<small>コイン / 1回</small></p>
           <p className="oripa-draw__rest">残り {number.format(detail.remaining_count)}<small>/</small>{number.format(detail.total_count)}</p>
@@ -179,7 +189,8 @@ export function GachaDrawPanel({
         <div aria-label={`残り${detail.remaining_count}口、全${detail.total_count}口`} className="oripa-draw__meter" role="progressbar" aria-valuemax={detail.total_count} aria-valuemin={0} aria-valuenow={detail.remaining_count}>
           <span style={{ width: `${remainingPercentage(detail)}%` }} />
         </div>
-        {!dailyLimit.unlimited && (
+        </>}
+        {!saleEnded && !dailyLimit.unlimited && (
           <p className="oripa-draw__limit">
             お一人様 1日{number.format(dailyLimit.limit)}口まで
             {dailyLimit.remaining !== null && <>（本日の残り {number.format(dailyLimit.remaining)}口）</>}

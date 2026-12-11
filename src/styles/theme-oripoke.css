@@ -2686,3 +2686,13 @@ body:has(.oripa-draw) .site-footer { padding-bottom: calc(var(--mobile-navigatio
   .mypage-info dl > div { font-size: 14.5px; padding: 7px 0; }
   .mypage-dashboard > .mypage-menu, .mypage-dashboard > .mypage-logout { margin-inline: auto; max-width: 840px; width: 100%; }
 }
+
+/* ---------- 販売を終えたオリパ（完売・販売終了）：サムネイルを白黒にして暗くし、残りの位置に状態を出す（2026-12-11） ---------- */
+.oripa-card[data-dimmed="true"] .oripa-card__thumb,
+.oripa-detail__visual[data-dimmed="true"] { position: relative; }
+.oripa-card[data-dimmed="true"] .oripa-card__thumb img,
+.oripa-detail__visual[data-dimmed="true"] img { filter: grayscale(1); }
+.oripa-card[data-dimmed="true"] .oripa-card__thumb::after,
+.oripa-detail__visual[data-dimmed="true"]::after { background: rgba(15, 25, 28, .55); content: ""; inset: 0; pointer-events: none; position: absolute; }
+.oripa-detail__visual[data-dimmed="true"] { border-radius: inherit; overflow: hidden; }
+.oripa-card__ended, .oripa-draw__ended { color: #6b7b7d; font-weight: 900; }
