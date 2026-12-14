@@ -21,8 +21,8 @@ time, so changing a deployed name requires a new build and artifact activation.
 ## Platform client
 
 The current Client/Testkit artifacts are vendored at
-`vendor/oripa/EFFECTGRADE-20261214` and fixed to version `2.0.0-alpha.61` using
-Repository-relative `file:` dependencies. Historical bundles remain immutable. Run
+`vendor/oripa/GRADEATDRAW-20261214` and fixed to version `2.0.0-alpha.62` using
+Repository-relative `file:` dependencies. The minimum Public API contract is `2.0.0-alpha.56`. Historical bundles remain immutable. Run
 `pnpm artifact:check` to verify the Manifest, SHA-256 values, package identities,
 archive paths, Lifecycle Script boundary, and absence of server-specific file
 dependencies.
@@ -126,7 +126,7 @@ Production; activation requires a separate Human-authorized operation.
 # OLD Test Node security maintenance
 
 Node is pinned to 22.24.0 with pnpm 10.12.1, Next.js 16.4.5 and the formal
-alpha.61 Client/Testkit. This Source update does not replace
+alpha.62 Client/Testkit. This Source update does not replace
 the shared host Node or authorize any Runtime activation.
 
 After Source Merge and OLD Test Source Authority approval, reuse the existing

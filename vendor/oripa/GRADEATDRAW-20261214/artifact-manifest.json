@@ -1,0 +1,78 @@
+{
+  "bundle": {
+    "immutable": true,
+    "predecessor": "2.0.0-alpha.61",
+    "release_mode": "contract-breaking",
+    "version": "2.0.0-alpha.62"
+  },
+  "generated_at": "2026-12-14T12:23:23Z",
+  "installation": {
+    "consumer_resolution": "pin published tarballs and retain referenced package digests from the predecessor bundle",
+    "registry_publish_performed": false,
+    "workspace_dependency_required": false
+  },
+  "packages": [
+    {
+      "browser_compatible": true,
+      "disposition": "published",
+      "file": "oripa-storefront-client-2.0.0-alpha.62.tgz",
+      "minimum_public_api_contract": "2.0.0-alpha.56",
+      "name": "@oripa/storefront-client",
+      "required_capabilities": [
+        "draw.browser-mutation.v2",
+        "gacha.catalog-display.v2",
+        "gacha.presentation.v2",
+        "gacha.rank-master.v2",
+        "identity.sms-phone-ownership.v2",
+        "payment.fincode.v2",
+        "prize.fulfillment-browser-mutation.v2",
+        "user-draw-history.read.v2",
+        "user-point.read.v2",
+        "user-prize.presentation.v2"
+      ],
+      "sha256": "a98414f41d4d864fbe15bd799ab40f02c375072fa99f5c7cd97dfb5fe45af299",
+      "version": "2.0.0-alpha.62"
+    },
+    {
+      "disposition": "referenced",
+      "name": "@oripa/site-schema",
+      "sha256": "b4ca0ddb0ec8a6f4bda6dfec40fb5f3f5098a837160310be64de97cab36740c2",
+      "source_bundle_version": "2.0.0-alpha.23",
+      "source_tree": "11f6bee77dd463c2f90352537f817404cf3042bd",
+      "version": "2.0.0-alpha.23"
+    },
+    {
+      "browser_compatible": true,
+      "disposition": "published",
+      "file": "oripa-storefront-testkit-2.0.0-alpha.62.tgz",
+      "name": "@oripa/storefront-testkit",
+      "public_api_operation_count": 101,
+      "sha256": "3736343756575a7c09827ca2b18bfaa71e90fc7ec7ef1a0757b762def360c2de",
+      "site_schema_version": "2.0.0-alpha.23",
+      "storefront_client_version": "2.0.0-alpha.62",
+      "version": "2.0.0-alpha.62"
+    }
+  ],
+  "platform": {
+    "application_versions": {
+      "admin": "2.0.0-alpha.23",
+      "workspace": "2.0.0-alpha.23"
+    },
+    "version": "2.0.0-alpha.23"
+  },
+  "public_openapi": {
+    "breaking_change": true,
+    "compatibility_family": 2,
+    "file": "public.openapi.json",
+    "operation_count": 101,
+    "sha256": "3abeaa9b649c17a84ec8390c43af58ad94161947697f61f6dca16078dba749de",
+    "version": "2.0.0-alpha.56"
+  },
+  "schema_version": "2.0",
+  "source_commit": "1f4672a833a59f9aac58a15ccd8ded942d557046",
+  "task_id": "GRADEATDRAW-20261214",
+  "toolchain": {
+    "node": "22.24.0",
+    "pnpm": "10.12.1"
+  }
+}
