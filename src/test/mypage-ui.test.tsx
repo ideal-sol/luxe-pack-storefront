@@ -128,6 +128,18 @@ describe("my page top", () => {
     expect(screen.queryByText("--")).not.toBeInTheDocument();
   });
 
+  it("moves smoothly to the 会員情報 section within the page", async () => {
+    renderMyPage(client());
+    const menu = await screen.findByRole("navigation", { name: "マイページのメニュー" });
+    const section = document.getElementById("mypage-account")!;
+    const scrollIntoView = vi.fn();
+    section.scrollIntoView = scrollIntoView;
+    const link = Array.from(menu.querySelectorAll("a")).find((anchor) => anchor.getAttribute("href") === "#mypage-account")!;
+    expect(fireEvent.click(link)).toBe(false);
+    expect(scrollIntoView).toHaveBeenCalledWith({ behavior: "smooth", block: "start" });
+    expect(window.location.hash).toBe("#mypage-account");
+  });
+
   it("uses the centralized member and support routes", async () => {
     renderMyPage(client());
     const menu = await screen.findByRole("navigation", { name: "マイページのメニュー" });
