@@ -39,7 +39,7 @@ describe("MIG-099 canonical public catalog contract", () => {
     );
     await expect(category.client.listGachas({ limit: 20, category: PUBLIC_CATALOG_FIXTURE.data.category.slug }))
       .resolves.toMatchObject({ data: gachaCollection });
-    assertBrowserRequestBoundary(category.mock.requests[0]!, { client_version: "2.0.0-alpha.60", site_version: "0.1.0" });
+    assertBrowserRequestBoundary(category.mock.requests[0]!, { client_version: "2.0.0-alpha.61", site_version: "0.1.0" });
     category.mock.assertExhausted();
 
     const cursor = createPublicClientTestHarness();
@@ -50,6 +50,19 @@ describe("MIG-099 canonical public catalog contract", () => {
     await expect(cursor.client.listGachas({ cursor: "cursor-fixture-002", limit: 20 }))
       .resolves.toMatchObject({ data: gachaCollection });
     cursor.mock.assertExhausted();
+  });
+
+  it("preserves the effect series in ID and slug detail responses", async () => {
+    const harness = createPublicClientTestHarness();
+    const data = { ...PUBLIC_CATALOG_FIXTURE.data, effect_series: "pokezou" };
+    for (const path of [`/gachas/${data.id}`, `/gachas/by-slug/${data.slug}`]) {
+      harness.mock.enqueueJson({ method: "GET", url: `${origin}${path}` }, { body: { data }, status: 200 });
+    }
+    const byId = await harness.client.getGacha(data.id);
+    const bySlug = await harness.client.getGachaBySlug(data.slug);
+    expect(byId.data.data.effect_series).toBe("pokezou");
+    expect(bySlug.data.data.effect_series).toBe("pokezou");
+    harness.mock.assertExhausted();
   });
 
   it("uses canonical detail and user-specific presentation reads", async () => {
@@ -66,7 +79,7 @@ describe("MIG-099 canonical public catalog contract", () => {
       .resolves.toMatchObject({ data: PUBLIC_CATALOG_FIXTURE });
     await expect(harness.client.getGachaPresentation(PUBLIC_CATALOG_FIXTURE.data.id))
       .resolves.toMatchObject({ data: PUBLIC_GACHA_PRESENTATION_FIXTURE });
-    assertBrowserRequestBoundary(harness.mock.requests[1]!, { client_version: "2.0.0-alpha.60", site_version: "0.1.0" });
+    assertBrowserRequestBoundary(harness.mock.requests[1]!, { client_version: "2.0.0-alpha.61", site_version: "0.1.0" });
     harness.mock.assertExhausted();
   });
 
@@ -142,7 +155,7 @@ describe("MIG-099 canonical public catalog contract", () => {
       data: PUBLIC_FOOTER_PAGES_FIXTURE.response,
     });
     assertBrowserRequestBoundary(harness.mock.requests[0]!, {
-      client_version: "2.0.0-alpha.60",
+      client_version: "2.0.0-alpha.61",
       site_version: "0.1.0",
     });
     harness.mock.assertExhausted();

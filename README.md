@@ -21,7 +21,7 @@ time, so changing a deployed name requires a new build and artifact activation.
 ## Platform client
 
 The current Client/Testkit artifacts are vendored at
-`vendor/oripa/GUIDE-20261208` and fixed to version `2.0.0-alpha.60` using
+`vendor/oripa/EFFECTGRADE-20261214` and fixed to version `2.0.0-alpha.61` using
 Repository-relative `file:` dependencies. Historical bundles remain immutable. Run
 `pnpm artifact:check` to verify the Manifest, SHA-256 values, package identities,
 archive paths, Lifecycle Script boundary, and absence of server-specific file

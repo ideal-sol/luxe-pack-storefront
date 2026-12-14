@@ -7,8 +7,7 @@ import { gachaEffectGuideRoute } from "@/lib/routes/navigation";
  * 枠全体が演出早見表へのリンク（そのシリーズを選んだ状態で開く）。
  * 演出シリーズが未設定・未知のキー・中身の無いシリーズのときは、枠ごと出さない。
  *
- * シリーズのキーは Platform のオリパの設定「演出シリーズ」から受け取る（Codex 依頼で追加予定）。
- * Client に項目が入るまでは、オリパ詳細からは呼ばない。
+ * シリーズのキーは Platform のオリパ詳細が返す effect_series を使用する。
  */
 export function EffectSeriesCard({ seriesKey, slug }: { readonly seriesKey: string | null | undefined; readonly slug: string }) {
   const series = findEffectSeries(seriesKey);
