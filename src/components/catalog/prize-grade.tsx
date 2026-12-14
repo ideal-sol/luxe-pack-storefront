@@ -10,5 +10,5 @@ export function prizeDisplayName(name: string, grade: GradeLabel): string {
 }
 
 export function PrizeGradeBadge({ grade }: { readonly grade: GradeLabel }) {
-  return grade ? <span className="prize-tier prize-grade-badge">{grade}</span> : null;
+  return grade ? <span className="prize-grade-badge">{grade}</span> : null;
 }
