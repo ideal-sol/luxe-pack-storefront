@@ -31,7 +31,8 @@ export function PreRegisterFlow({ initialPendingUserId = null }: { readonly init
   function registered(userId: string) {
     setPendingUserId(userId);
     window.history.replaceState(window.history.state, "", "/pre-register?" + new URLSearchParams({ user_id: userId }).toString());
-    window.scrollTo({ top: 0 });
+    // ページ全体の smooth を外したので、ここでなめらかに戻す（動きを減らす設定のときは一瞬で戻す）。
+    window.scrollTo({ behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", top: 0 });
   }
 
   if (pendingUserId) {

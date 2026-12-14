@@ -20,7 +20,10 @@
 }
 
 * { box-sizing: border-box; }
-html { overflow-x: clip; scroll-behavior: smooth; }
+/* ページ全体の scroll-behavior: smooth は付けない。付けると、ページを移ったときの「いちばん上へ戻る」動きもなめらかになり、
+   読み込みの途中で止まって、前のページのスクロール位置のまま表示されることがある（Next.js 16）。
+   同じページの中で移る動き（マイページの「会員情報」、事前登録の次の手順）は、それぞれの場所でなめらかに動かす。 */
+html { overflow-x: clip; }
 body {
   background: var(--paper);
   color: var(--ink);

@@ -124,7 +124,7 @@ export function MyPageTop({
           <nav aria-label="マイページのメニュー" className="mypage-main-menu">
             {myPageMainNavigation.map((item) => (
               item.href.startsWith("#") ? (
-                <a href={item.href} key={item.label}>{item.label}<span aria-hidden="true" className="mypage-chevron">›</span></a>
+                <a href={item.href} key={item.label} onClick={(event) => scrollToSection(event, item.href)}>{item.label}<span aria-hidden="true" className="mypage-chevron">›</span></a>
               ) : (
                 <Link href={item.href} key={item.label}>{item.label}<span aria-hidden="true" className="mypage-chevron">›</span></Link>
               )
@@ -186,6 +186,19 @@ export function MyPageTop({
       <SmsVerificationRequiredDialog context="address" onCancel={() => setAddressGateOpen(false)} open={addressGateOpen} />
     </div>
   );
+}
+
+/**
+ * 同じページの中の欄（例：「会員情報」）へ、なめらかに移る。
+ * ページ全体の scroll-behavior: smooth は外しているため（globals.css）、ここで動きを指定する。動きを減らす設定のときは一瞬で移る。
+ */
+function scrollToSection(event: React.MouseEvent<HTMLAnchorElement>, href: string) {
+  const target = document.getElementById(href.slice(1));
+  if (!target || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+  target.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+  window.history.replaceState(window.history.state, "", href);
 }
 
 function MenuSection({
