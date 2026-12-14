@@ -4,12 +4,22 @@ import { verifyRuntime } from "../../scripts/verify-old-test-node.mjs";
 const input = () => ({ executable: "/opt/node/v22.24.0/bin/node", actualExecutable: "/opt/node/v22.24.0/bin/node",
   nodeVersion: "v22.24.0", nvmrc: "22.24.0\n",
   packageJson: { engines: { node: "22.24.0", pnpm: "10.12.1" }, packageManager: "pnpm@10.12.1" },
-  versions: { next: "16.4.5", client: "2.0.0-alpha.60", testkit: "2.0.0-alpha.60" },
+  versions: { next: "16.4.5", client: "2.0.0-alpha.61", testkit: "2.0.0-alpha.61" },
   manifest: { target: "old-test", node_version: "v22.24.0", pnpm_version: "10.12.1", next_version: "16.4.5",
-    client_version: "2.0.0-alpha.60", testkit_version: "2.0.0-alpha.60", gtm_enabled: false, gtm_id: null } });
+    client_version: "2.0.0-alpha.61", testkit_version: "2.0.0-alpha.61", gtm_enabled: false, gtm_id: null } });
 
 describe("OLD Test dedicated Node identity", () => {
   it("accepts matching absolute executable and new manifest", () => expect(verifyRuntime(input()).manifest_verified).toBe(true));
+  it.each([
+    ["2.0.0-alpha.60", "2.0.0-alpha.60"],
+    ["2.0.0-alpha.60", "2.0.0-alpha.61"],
+    ["2.0.0-alpha.61", "2.0.0-alpha.60"],
+  ])("rejects unapproved Client %s and Testkit %s even with a matching manifest", (client, testkit) => {
+    const value = input();
+    Object.assign(value.versions, { client, testkit });
+    Object.assign(value.manifest, { client_version: client, testkit_version: testkit });
+    expect(() => verifyRuntime(value)).toThrow("dependency_version_mismatch");
+  });
   it.each(["node", "/usr/bin/node-22"])("rejects a different executable %s", (executable) => {
     expect(() => verifyRuntime({ ...input(), executable })).toThrow("node_executable_mismatch");
   });

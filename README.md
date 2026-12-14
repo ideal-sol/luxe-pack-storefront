@@ -126,7 +126,7 @@ Production; activation requires a separate Human-authorized operation.
 # OLD Test Node security maintenance
 
 Node is pinned to 22.24.0 with pnpm 10.12.1, Next.js 16.4.5 and the formal
-alpha.60 Client/Testkit. This Source update does not replace
+alpha.61 Client/Testkit. This Source update does not replace
 the shared host Node or authorize any Runtime activation.
 
 After Source Merge and OLD Test Source Authority approval, reuse the existing

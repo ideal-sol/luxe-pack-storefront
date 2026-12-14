@@ -1,5 +1,7 @@
 ## EFFECTADOPT-20261214 — 演出シリーズと正式Client／Testkit alpha.61の採用
 
+同一Sourceの専用Node検証もClient・Testkitの両方をalpha.61に固定し、旧版と混在版を拒否する。稼働環境への適用は別工程。
+
 Strict Change / R3 / Application Runtime Activation deferred。Platform #782・台帳 #784 の正式5ファイルを照合し、Client・Testkitをalpha.61、最低Public APIをalpha.55に固定。既存のSite Schema alpha.23を使用する。オリパ詳細の提供割合リンク直後に演出早見表の入口を接続し、ID・slugの両経路、未設定・未対応シリーズをテストする。
 
 ## DESIGN-ADD5-20261214 — ページ移動・トップの検索表示・演出早見表
