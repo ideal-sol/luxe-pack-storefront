@@ -172,6 +172,19 @@ describe("Draw Result recovery UI", () => {
     expect(screen.queryByText(/^\d+点$/)).not.toBeInTheDocument();
   });
 
+  it("uses each returned grade in legacy high-rank snapshots and aggregate prizes", async () => {
+    const prize = { ...drawSnapshot.prize, name: "景品（PSA10）", grade_label: "PSA9" };
+    const aggregate = { ...result.prize_counts[0]!, prize: { ...prize, name: "景品(PSA9)" } };
+    const legacy = { ...result, high_rank_results: [{ ...drawSnapshot, prize }], prize_counts: [aggregate] };
+    renderResult(drawClient({ getDrawRequest: vi.fn().mockResolvedValue(response(legacy)) }));
+    await screen.findByRole("heading", { name: "景品（PSA10）" });
+    const snapshot = document.querySelector(".draw-snapshot-card")!;
+    const summary = document.querySelector<HTMLElement>(".draw-result-card")!;
+    expect(snapshot.querySelector(".draw-snapshot-card__image .prize-grade-badge")).toHaveTextContent("PSA9");
+    expect(within(summary).getByRole("heading", { name: "景品" })).toBeInTheDocument();
+    expect(summary.querySelector(".draw-result-card__image .prize-grade-badge")).toHaveTextContent("PSA9");
+  });
+
   it("falls back to prize placeholder and rank name when their images are absent", async () => {
     const noImages = { ...drawSnapshot, rank_lineup_image: null, prize: { ...drawSnapshot.prize, presentation_asset: null } };
     renderResult(drawClient({ getDrawRequest: vi.fn().mockResolvedValue(response({ ...snapshotResult, results: [noImages] })) }));

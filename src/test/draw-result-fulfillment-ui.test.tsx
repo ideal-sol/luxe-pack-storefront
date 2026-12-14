@@ -22,8 +22,11 @@ const base = PUBLIC_USER_PRIZE_FIXTURE as UserPrize;
 const drawBase = { ...PUBLIC_DRAW_FIXTURE, presentation: null, high_rank_results: [] } as DrawResponse;
 const template = drawBase.results?.[0] ?? drawBase.high_rank_results[0];
 
-function drawWith(count: number): DrawResponse {
-  const results = Array.from({ length: count }, (_, index) => ({ ...template!, id: `result-${index}`, result_type: "prize" as const, sequence_number: index + 1 }));
+function drawWith(count: number, display = (index: number) => ({ id: `prize-master-${index}`, name: `景品${index}` })): DrawResponse {
+  const results = Array.from({ length: count }, (_, index) => ({
+    ...template!, id: `result-${index}`, result_type: "prize" as const, sequence_number: index + 1,
+    prize: { ...drawBase.prize_counts[0]!.prize, grade_label: null, ...display(index) },
+  }));
   return { ...drawBase, executed_count: count, requested_count: count === 1 ? 1 : count <= 10 ? 10 : 1000, created_at: "2026-10-31T02:00:00Z", results };
 }
 
@@ -101,7 +104,7 @@ describe("抽選結果で、今回の獲得景品をそのまま交換・発送�
         return response({ id: "exchange", status: "completed", exchanged_count: ids.length, exchange_point_total: ids.length * 20, wallet_free_points_after: 5000, idempotent_replay: false });
       }),
     });
-    renderResult(drawWith(250), client);
+    renderResult(drawWith(250, () => ({ id: "same", name: "まとめ景品" })), client);
     await fulfillmentRegion();
     for (const count of [100, 100, 50]) {
       fireEvent.click(screen.getByRole("button", { name: "すべて選択" }));
@@ -140,7 +143,7 @@ describe("抽選結果で、今回の獲得景品をそのまま交換・発送�
   it("1000回の結果で同じ景品が100件を超えたら100件ずつの行に分け、選んで交換できる", async () => {
     const items = Array.from({ length: 250 }, (_, i) => prize(i, 10, { presentation: { ...base.presentation!, name: "まとめ景品", prize_id: "same" } }));
     expect(groupPrizes(items).map((group) => group.items.length)).toEqual([100, 100, 50]);
-    renderResult(drawWith(1000), prizeClient({ listPrizes: vi.fn().mockResolvedValue(response({ items, next_cursor: null })) }));
+    renderResult(drawWith(1000, () => ({ id: "same", name: "まとめ景品" })), prizeClient({ listPrizes: vi.fn().mockResolvedValue(response({ items, next_cursor: null })) }));
     const list = await fulfillmentRegion();
     const boxes = within(list).getAllByRole("checkbox", { name: "まとめ景品を選択" });
     expect(boxes).toHaveLength(3);
@@ -185,6 +188,27 @@ describe("抽選結果で、今回の獲得景品をそのまま交換・発送�
     expect(cards[1]).toHaveTextContent("3等");
     expect(cards[1]).toHaveTextContent("8,400 コイン");
     expect(cards[1]).toHaveTextContent(/発送依頼期限 \d{4}\/\d{2}\/\d{2}/);
+  });
+
+  it("draw_result_idで大中小の景品名とグレードを紐付け、同じ等賞の2枚も区別する", async () => {
+    const displays = [
+      { id: "version-a", name: "ピカチュウ（PSA10）", grade_label: "PSA10" },
+      { id: "version-b", name: "リザードン(PSA9)", grade_label: "PSA9" },
+      { id: "version-c", name: "ヒトカゲ（PSA10）", grade_label: null },
+    ];
+    const samePresentation = { ...base.presentation!, name: "旧景品名", prize_id: "same-master" };
+    const items = [prize(2, 10), prize(0, 500, { presentation: samePresentation }), prize(1, 500, { presentation: samePresentation })];
+    renderResult(drawWith(3, (i) => displays[i]!), prizeClient({ listPrizes: vi.fn().mockResolvedValue(response({ items, next_cursor: null })) }));
+    const list = await fulfillmentRegion();
+    const cards = Array.from(list.querySelectorAll<HTMLElement>(".result-prize"));
+    expect(cards).toHaveLength(3);
+    ["ピカチュウ", "リザードン", "ヒトカゲ（PSA10）"].forEach((name, i) => {
+      const card = cards[i]!;
+      expect(card).toHaveClass(`result-prize--${["big", "mid", "normal"][i]}`);
+      expect(within(card).getByRole("heading", { name })).toBeInTheDocument();
+      expect(card.querySelector(".result-prize__photo .prize-grade-badge")?.textContent ?? null).toBe(displays[i]!.grade_label);
+    });
+    expect(screen.getByRole("complementary", { name: "選択した景品の操作" })).toHaveTextContent("1,010 コイン");
   });
 
   it("1回だけ引いたときは、大きいカードだけを出す", async () => {
@@ -257,7 +281,7 @@ describe("抽選結果で、今回の獲得景品をそのまま交換・発送�
   it("同じ景品は1行にまとめ、まとめて選ぶ", async () => {
     const same = (index: number) => prize(index, 10, { presentation: { ...base.presentation!, name: "10コイン", prize_id: "same-master" } });
     const client = prizeClient({ listPrizes: vi.fn().mockResolvedValue(response({ items: [same(0), same(1), same(2), prize(3, 300)], next_cursor: null })) });
-    renderResult(drawWith(4), client);
+    renderResult(drawWith(4, (i) => i < 3 ? { id: "same-master", name: "10コイン" } : { id: "prize-master-3", name: "景品3" }), client);
     const list = await fulfillmentRegion();
     expect(within(list).getAllByRole("checkbox")).toHaveLength(2);
     expect(within(list).getByRole("heading", { name: "10コイン× 3" })).toBeInTheDocument();

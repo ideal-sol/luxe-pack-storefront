@@ -1,5 +1,7 @@
 "use client";
 
+import { PrizeGradeBadge, prizeDisplayName } from "@/components/catalog/prize-grade";
+
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSession } from "@/components/auth/session-provider";
 import { SmsVerificationRequiredDialog } from "@/components/account/sms-verification-required-dialog";
@@ -103,11 +105,11 @@ interface PrizeGroup {
 }
 
 /** 同じ景品（景品・状態・交換コイン・等級が同じもの）を1行にまとめる（デザイン 2026-10-31「10コイン × 6」）。 */
-export function groupPrizes(items: readonly UserPrize[]): readonly PrizeGroup[] {
+export function groupPrizes(items: readonly UserPrize[], prizesByResultId?: ReadonlyMap<string, ResultPrize>): readonly PrizeGroup[] {
   const groups = new Map<string, UserPrize[]>();
   for (const item of items) {
     const selectable = item.allowed_actions?.selection.allowed === true;
-    const key = JSON.stringify([item.presentation?.prize_id ?? item.id, item.presentation?.rank?.id ?? "", item.exchange_points, item.status, selectable, item.shipping_only === true, isExchangeOnly(item), item.allowed_actions, item.acquired_at, item.storage_expires_at]);
+    const key = JSON.stringify([item.presentation?.prize_id ?? item.id, prizesByResultId?.get(item.draw_result_id)?.id, item.presentation?.rank?.id ?? "", item.exchange_points, item.status, selectable, item.shipping_only === true, isExchangeOnly(item), item.allowed_actions, item.acquired_at, item.storage_expires_at]);
     const list = groups.get(key);
     if (list) list.push(item); else groups.set(key, [item]);
   }
@@ -151,28 +153,32 @@ function selectableIds(groups: readonly PrizeGroup[]): ReadonlySet<string> {
   return next;
 }
 
+type ResultPrize = NonNullable<DrawResponse["results"]>[number]["prize"];
+
 type PrizeCardSize = "big" | "mid" | "normal";
 
 /** 抽選結果の景品1行。大きさは3段階（いちばん上・2番目・それ以降）。 */
-function ResultPrizeCard({ checked, disabled, group, lineupImage, onToggle, size }: {
+function ResultPrizeCard({ checked, disabled, group, lineupImage, onToggle, resultPrize, size }: {
   readonly checked: boolean;
   readonly disabled: boolean;
   readonly group: PrizeGroup;
   readonly lineupImage: Parameters<typeof RankLineupImage>[0]["image"];
   readonly onToggle: (checked: boolean) => void;
+  readonly resultPrize: ResultPrize | undefined;
   readonly size: PrizeCardSize;
 }) {
   const prize = group.first;
   const presentation = prize.presentation;
   const image = presentation?.image?.media_type === "image" ? presentation.image : null;
-  const name = prizeName(prize);
+  const grade = resultPrize?.grade_label;
+  const name = resultPrize ? prizeDisplayName(resultPrize.name, grade) : prizeName(prize);
   const count = group.items.length;
   const stored = prizeStatusFilter(prize) === "stored";
   const rank = presentation?.rank ?? null;
   return (
     <label className={`result-prize result-prize--${size}${checked ? " result-prize--selected" : ""}${disabled && !checked ? " result-prize--off" : ""}`}>
       <input
-        aria-label={`${name}を選択`}
+        aria-label={grade ? `${name} ${grade}を選択` : `${name}を選択`}
         checked={checked}
         className="result-prize__input"
         disabled={disabled}
@@ -184,6 +190,7 @@ function ResultPrizeCard({ checked, disabled, group, lineupImage, onToggle, size
         <span className="result-prize__band"><RankLineupImage image={lineupImage} name={rank.name} /></span>
       )}
       <span className="result-prize__photo">
+        <PrizeGradeBadge grade={grade} />
         <CatalogAsset alt={image?.alt_text ?? name} fallbackLabel="画像を準備中" {...(image?.path ? { src: image.path } : {})} />
       </span>
       <span className="result-prize__body">
@@ -219,6 +226,9 @@ function DrawResultFulfillmentContent({
   const { getSmsVerificationStatus, state: session } = useSession();
   const client = useOptionalPrizeClient()?.client ?? null;
   const resultIds = useMemo(() => drawPrizeResultIds(result), [result]);
+  const prizesByResultId = useMemo(() => new Map(
+    result.results?.map((item) => [item.id, item.prize] as const),
+  ), [result.results]);
   const [state, setState] = useState<ListState>({ loaded: 0, status: "loading" });
   const [visibleCount, setVisibleCount] = useState(DRAW_FULFILLMENT_PAGE_SIZE);
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
@@ -254,11 +264,11 @@ function DrawResultFulfillmentContent({
         if (!active) return;
         setState({ items, status: "ready" });
         // 最初は、表示中の景品をすべて選択済みにする（1回に手続きできる100件まで）。
-        setSelected(selectableIds(groupPrizes(displayedPrizes(items)).slice(0, DRAW_FULFILLMENT_PAGE_SIZE)));
+        setSelected(selectableIds(groupPrizes(displayedPrizes(items), prizesByResultId).slice(0, DRAW_FULFILLMENT_PAGE_SIZE)));
       })
       .catch((error: unknown) => { if (active) setState({ message: presentPlatformProblem(error).message, status: "error" }); });
     return () => { active = false; };
-  }, [client, loadAll, requestKey, resultIds, userId]);
+  }, [client, loadAll, prizesByResultId, requestKey, resultIds, userId]);
 
   useEffect(() => {
     if (!client) return;
@@ -277,15 +287,15 @@ function DrawResultFulfillmentContent({
     const retained = retainedSelection(items, completion.retainedIds);
     setSelected(retained);
     if (retained.size > 0) {
-      const groups = groupPrizes(displayedPrizes(items));
+      const groups = groupPrizes(displayedPrizes(items), prizesByResultId);
       const lastRetained = groups.reduce((last, group, index) => group.items.some((item) => retained.has(item.id)) ? index + 1 : last, 0);
       setVisibleCount((count) => Math.max(count, lastRetained));
     }
     if (actionRef.current === "point_exchange") onExchanged();
-  }, [loadAll, onExchanged]);
+  }, [loadAll, onExchanged, prizesByResultId]);
 
   const items = useMemo(() => state.status === "ready" ? displayedPrizes(state.items) : [], [state]);
-  const groups = useMemo(() => groupPrizes(items), [items]);
+  const groups = useMemo(() => groupPrizes(items, prizesByResultId), [items, prizesByResultId]);
   const visibleGroups = useMemo(() => groups.slice(0, visibleCount), [groups, visibleCount]);
   const visibleItems = useMemo(() => visibleGroups.flatMap((group) => group.items), [visibleGroups]);
   const selectedItems = useMemo(() => visibleItems.filter((item) => selected.has(item.id)), [selected, visibleItems]);
@@ -357,6 +367,7 @@ function DrawResultFulfillmentContent({
         key={group.key}
         lineupImage={rankId !== undefined ? lineupImages.get(rankId) ?? null : null}
         onToggle={(next) => toggleGroup(group, next)}
+        resultPrize={prizesByResultId.get(group.first.draw_result_id)}
         size={cardSize(index)}
       />
     );

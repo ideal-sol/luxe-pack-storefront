@@ -2859,3 +2859,22 @@ body:has(.oripa-draw) .site-footer { padding-bottom: calc(var(--mobile-navigatio
   .ens-card .s{font-size:12.5px;}
   .ens-card .go{font-size:14px;padding:0 20px;}
 }
+
+/* 景品画像の左上に、既存の等級ラベルと共通の配色・枠でグレードを表示する。 */
+.oripa-lineup__photo, .result-prize__photo, .draw-snapshot-card__image,
+.draw-snapshot-card__thumbnail, .draw-result-card__image { position: relative; }
+
+.prize-tier.prize-grade-badge {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  z-index: 1;
+  max-width: calc(100% - 8px);
+  padding: 3px 5px;
+  color: #4e6b6c;
+  font-size: .72rem;
+  letter-spacing: normal;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
