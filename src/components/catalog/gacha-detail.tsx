@@ -3,6 +3,7 @@
 import { ExchangeOnlyNotice } from "./exchange-only-notice";
 
 import Link from "next/link";
+import { EffectSeriesCard } from "@/components/catalog/effect-series-card";
 import { MemberAccess, SessionBoundContent } from "@/components/auth/member-access";
 import { useEffect, useState } from "react";
 import type {
@@ -118,6 +119,7 @@ function DetailContent({ detail, presentation }: { readonly detail: GachaDetail;
           <Link className="oripa-detail__rate" href={gachaPrizeRateRoute(detail.slug)}>
             提供割合（確率）を見る <span aria-hidden="true">›</span>
           </Link>
+          <EffectSeriesCard seriesKey={detail.effect_series} slug={detail.slug} />
           {hasNotices && (
             <details className="oripa-accordion" id={gachaNoticesId}>
               <summary>

@@ -61,6 +61,22 @@ function presentationResponse(next: GachaPresentationState) {
 }
 
 describe("gacha detail UI", () => {
+  it("links the configured effect guide immediately after the prize rates", async () => {
+    renderDetail(publicClient({ getGachaBySlug: vi.fn().mockResolvedValue(response({ data: { ...detail, effect_series: "pokezou" } })) }));
+    const rate = await screen.findByText("提供割合（確率）を見る", { selector: "a" });
+    const guide = screen.getByText("この企画で流れる演出").closest("a");
+    expect(guide).toHaveAccessibleName(/この企画で流れる演出/);
+    expect(rate.nextElementSibling).toBe(guide);
+    expect(guide).toHaveAttribute("href", `/gachas/${detail.slug}/effect-guide?series=pokezou`);
+  });
+
+  it.each([null, "unknown", "iseki"])("omits the effect guide for series %s", async (series) => {
+    renderDetail(publicClient({ getGachaBySlug: vi.fn().mockResolvedValue(response({ data: { ...detail, effect_series: series } })) }));
+    expect(await screen.findByText("提供割合（確率）を見る", { selector: "a" })).toBeInTheDocument();
+    expect(screen.queryByText("この企画で流れる演出")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /この企画で流れる演出/ })).not.toBeInTheDocument();
+  });
+
   it("preserves the public lineup while withholding personal eligibility and Draw before SMS", async () => {
     access.smsAccess = "unverified";
     renderDetail();
