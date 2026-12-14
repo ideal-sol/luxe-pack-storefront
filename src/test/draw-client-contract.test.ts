@@ -30,13 +30,13 @@ describe("MIG-062Z retained browser Draw and current-user history contract", () 
   it("pins the canonical immutable versions and retains every Storefront operation used before the upgrade", () => {
     for (const [packageName, version] of Object.entries({
       "site-schema": "2.0.0-alpha.23",
-      "storefront-client": "2.0.0-alpha.61",
-      "storefront-testkit": "2.0.0-alpha.61",
+      "storefront-client": "2.0.0-alpha.62",
+      "storefront-testkit": "2.0.0-alpha.62",
     })) {
       const packageJson = JSON.parse(readFileSync(`node_modules/@oripa/${packageName}/package.json`, "utf8"));
       expect(packageJson.version).toBe(version);
     }
-    expect(PUBLIC_CONTRACT_FIXTURE.bundle_sha256).toBe("aab2dcf346e406b64691a22162b1598390177e52e836c5d1747140c70add34c9");
+    expect(PUBLIC_CONTRACT_FIXTURE.bundle_sha256).toBe("3abeaa9b649c17a84ec8390c43af58ad94161947697f61f6dca16078dba749de");
     expect(PUBLIC_CONTRACT_FIXTURE.operation_ids).toEqual(expect.arrayContaining([
       "getUserSession", "loginUser", "registerUser",
       "listGachas", "getGachaBySlug", "getGachaPresentation",
@@ -63,7 +63,7 @@ describe("MIG-062Z retained browser Draw and current-user history contract", () 
     expect(harness.mock.requests[1]?.credentials).toBe("include");
     expect(harness.mock.requests[1]?.headers["idempotency-key"]).toBe(key);
     expect(harness.mock.requests[1]?.headers["x-xsrf-token"]).toBe(csrf);
-    assertBrowserRequestBoundary(harness.mock.requests[1]!, { client_version: "2.0.0-alpha.61", site_version: "0.1.0" });
+    assertBrowserRequestBoundary(harness.mock.requests[1]!, { client_version: "2.0.0-alpha.62", site_version: "0.1.0" });
     harness.mock.assertExhausted();
   });
 
@@ -92,6 +92,38 @@ describe("MIG-062Z retained browser Draw and current-user history contract", () 
     expect(replay.data).toMatchObject({ executed_count: 900, idempotent_replay: true, requested_count: 1000 });
     expect(harness.mock.requests[1]?.headers["idempotency-key"]).toBe(key);
     expect(harness.mock.requests[2]?.headers["idempotency-key"]).toBe(key);
+    harness.mock.assertExhausted();
+  });
+
+  it("preserves the recorded grade and the Platform's corrected name on creation, replay and retrieval", async () => {
+    const harness = createDrawClientTestHarness(csrf);
+    const fixture = PUBLIC_DRAW_FIXTURE;
+    const key = createIdempotencyKey();
+    const drawUrl = `${origin}/gachas/${fixture.gacha_id}/draws`;
+    enqueueCsrf(harness);
+    harness.mock.enqueueJson({ method: "POST", url: drawUrl }, { body: fixture, status: 200 });
+
+    const correctedPrize = { name: "訂正済みの景品名", grade_label: "PSA10" };
+    const rename = <T extends { prize: object }>(row: T) => ({
+      ...row, prize: { ...row.prize, name: correctedPrize.name },
+    });
+    const corrected = {
+      ...fixture,
+      results: fixture.results.map(rename),
+      high_rank_results: fixture.high_rank_results.map(rename),
+      prize_counts: fixture.prize_counts.map(rename),
+    };
+    harness.mock.enqueueJson({ method: "POST", url: drawUrl }, { body: { ...corrected, idempotent_replay: true }, status: 200 });
+    harness.mock.enqueueJson({ method: "GET", url: `${origin}/draw-requests/${fixture.id}` }, { body: corrected, status: 200 });
+
+    const first = await harness.client.createDraw(fixture.gacha_id, 1, { idempotency_key: key });
+    const replay = await harness.client.createDraw(fixture.gacha_id, 1, { idempotency_key: key });
+    const detail = await harness.client.getDrawRequest(fixture.id);
+    for (const field of ["results", "high_rank_results", "prize_counts"] as const) {
+      expect(first.data[field]?.[0]?.prize).toMatchObject({ name: fixture[field][0]!.prize.name, grade_label: "PSA10" });
+      expect(replay.data[field]?.[0]?.prize).toMatchObject(correctedPrize);
+      expect(detail.data[field]?.[0]?.prize).toMatchObject(correctedPrize);
+    }
     harness.mock.assertExhausted();
   });
 
@@ -127,7 +159,7 @@ describe("MIG-062Z retained browser Draw and current-user history contract", () 
       { code: "completed", label: "完了" },
     ]);
     expect(harness.mock.requests[0]?.method).toBe("GET");
-    assertBrowserRequestBoundary(harness.mock.requests[0]!, { client_version: "2.0.0-alpha.61", site_version: "0.1.0" });
+    assertBrowserRequestBoundary(harness.mock.requests[0]!, { client_version: "2.0.0-alpha.62", site_version: "0.1.0" });
     harness.mock.assertExhausted();
   });
 

@@ -1,3 +1,9 @@
+## GRADEADOPT-20261214 — 抽選時点のグレードを返す正式Client／Testkit alpha.62を採用
+
+Strict Change / R3 / Application Runtime Activation deferred。Platform #785、台帳 #786の正式Artifact 16752385417を照合し、Client／Testkitの相対file依存、バージョンヘッダー、OLD Test専用Node検証をalpha.62に固定した。最低Public APIはalpha.56、Site Schemaはalpha.23。既存のブランド素材と過去の配布物を保持する。抽選3経路の記録済みグレード・現在の訂正名と、ID・slug両経路のラインナップの現在グレードを検証対象とした。
+
+正式配布物5点、frozen-lockfile、artifact:check、専用Node 22.24.0のSWC・Sharpを確認。ローカルのContract・Node検証は43件通過。正式Testkitを使用した隔離Chromiumでは320・390・1280pxでラインナップ、通常結果、Snapshot・集計の9ケースを確認。共有環境の動作確認は後続の反映工程で実施する。
+
 ## GRADEUI-20261214 — 景品ラインナップ・抽選結果のグレード表示
 
 Strict Change / R3 / Application Runtime Activation deferred。追加5 v1.10 §F。正式Client／Testkit alpha.61の景品名と grade_label を使い、画像左上にグレードを表示する。抽選結果は draw_result_id に対応する景品を参照し、末尾の完全一致のみ表示から外す。通常・旧形式・集計・同一等賞の別景品をテスト対象とする。既存の選択・交換・発送条件と正式依存Pinを維持する。次の正式Artifact採用および環境反映は別工程。

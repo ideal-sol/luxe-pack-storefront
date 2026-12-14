@@ -5,7 +5,7 @@ import { join, resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 const validator = resolve("scripts/verify-vendored-artifacts.mjs");
-const current = "vendor/oripa/EFFECTGRADE-20261214";
+const current = "vendor/oripa/GRADEATDRAW-20261214";
 let root;
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), "paidy-alpha53-artifact-"));
@@ -18,12 +18,12 @@ function verify() {
   return execFileSync(process.execPath, [validator], { cwd: root, encoding: "utf8", stdio: "pipe" });
 }
 
-describe("formal alpha.61 Source Artifact boundary", () => {
+describe("formal alpha.62 Source Artifact boundary", () => {
   it("accepts exact official bytes, runtime/header version and retained history", () => {
     expect(verify()).toContain("artifact-check: passed");
   });
   it.each(["artifact-manifest.json", "SHA256SUMS", "public.openapi.json",
-    "oripa-storefront-client-2.0.0-alpha.61.tgz", "oripa-storefront-testkit-2.0.0-alpha.61.tgz"])("rejects modified %s", file => {
+    "oripa-storefront-client-2.0.0-alpha.62.tgz", "oripa-storefront-testkit-2.0.0-alpha.62.tgz"])("rejects modified %s", file => {
     appendFileSync(join(root, current, file), "tampered");
     expect(verify).toThrow(/Artifact digest mismatch/);
   });
@@ -59,6 +59,10 @@ describe("formal alpha.61 Source Artifact boundary", () => {
     appendFileSync(join(root, "vendor/oripa/STABILIZATION-20261201/artifact-manifest.json"), " ");
     expect(verify).toThrow(/Retained alpha.57 digest mismatch/);
   });
+  it("rejects changes to retained alpha.61 evidence", () => {
+    appendFileSync(join(root, "vendor/oripa/EFFECTGRADE-20261214/artifact-manifest.json"), " ");
+    expect(verify).toThrow(/Retained alpha.61 digest mismatch/);
+  });
   it("rejects changes to retained alpha.60 evidence", () => {
     appendFileSync(join(root, "vendor/oripa/GUIDE-20261208/artifact-manifest.json"), " ");
     expect(verify).toThrow(/Retained alpha.60 digest mismatch/);
@@ -73,7 +77,7 @@ describe("formal alpha.61 Source Artifact boundary", () => {
   });
   it.each(["package.json", "pnpm-lock.yaml"])("rejects mixed Client/Testkit versions in %s", file => {
     const path = join(root, file);
-    writeFileSync(path, readFileSync(path, "utf8").replaceAll("oripa-storefront-testkit-2.0.0-alpha.61.tgz", "oripa-storefront-testkit-2.0.0-alpha.50.tgz"));
+    writeFileSync(path, readFileSync(path, "utf8").replaceAll("oripa-storefront-testkit-2.0.0-alpha.62.tgz", "oripa-storefront-testkit-2.0.0-alpha.50.tgz"));
     expect(verify).toThrow(/Canonical package pin|Obsolete Production package pin|exact pin mismatch/);
   });
 });
