@@ -3,7 +3,15 @@ import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join, extname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const BRAND_FILE_COUNT = 35;
+export const BRAND_FILE_COUNT = 40;
+export const CARD_BRAND_VERSION = "sha256-20f54ff39b4ae5e8d9a7272494fd9914df0f8835d780729f22ca1a3006566ac3";
+export const EFFECT_IMAGE_PATHS = new Map([
+  ["effects/pokezou_bench1.webp", "ce84a1a32896fac40632e39371060b26d1801797deb1096cf5c7153a370f4734"],
+  ["effects/pokezou_bench2.webp", "4056ab30a2b1571ac2197bd12edbd462f84838af07ed1fc00d593605edf78268"],
+  ["effects/pokezou_nawatobi.webp", "d842c5f59ff3d9a4a0ba2502672571de33603e4799f8b060930fae21313b157c"],
+  ["effects/pokezou_ramen.webp", "41c9a416fd697d39b68b6c1631827a54a27844559743a57b680a92f92f07e16e"],
+  ["effects/pokezou_running.webp", "f8b67381219e919fd5234285fc8171b3be25dce40b749cad076a61e9c8db0541"],
+]);
 export const EXISTING_BRAND_VERSION = "sha256-5d603bd6eab81d6ddca776af3a5a875a9c4840859e1f57c054047f29f081df63";
 export const PRE_REGISTER_BRAND_VERSION = "sha256-6f32debad818f4907f5eb1593c8a7a0e31b2cc2edfb2f1f7f1d9f813f1e89c5d";
 export const PRE_REGISTER_IMAGE_PATHS = new Set(["sd_orika_touroku.webp", "sd_pokezou_coin.webp"]);
@@ -59,7 +67,8 @@ export function generateBrandManifest(root = "public/brand") {
     const bytes = readFileSync(join(root, relative_path));
     return { relative_path, content_type: contentType(relative_path, bytes), byte_size: bytes.length, sha256: digest(bytes) };
   });
-  const flowPrior = entries.filter(entry => !CARD_BRAND_IMAGE_PATHS.has(entry.relative_path));
+  const cardPrior = entries.filter(entry => !EFFECT_IMAGE_PATHS.has(entry.relative_path));
+  const flowPrior = cardPrior.filter(entry => !CARD_BRAND_IMAGE_PATHS.has(entry.relative_path));
   const paymentPrior = flowPrior.filter(entry => !FLOW_STEP_IMAGE_PATHS.has(entry.relative_path));
   const prior = paymentPrior.filter(entry => !PAYMENT_IMAGE_PATHS.has(entry.relative_path));
   const existing = prior.filter((entry) => !PRE_REGISTER_IMAGE_PATHS.has(entry.relative_path));
@@ -86,12 +95,19 @@ export function generateBrandManifest(root = "public/brand") {
     if (entries.find(entry => entry.relative_path === path)?.sha256 !== sha) throw new Error(`Supplied card brand logo changed: ${path}`);
   }
   const version = `sha256-${digest(JSON.stringify(entries))}`;
+  if (cardPrior.length !== 35 || `sha256-${digest(JSON.stringify(cardPrior))}` !== CARD_BRAND_VERSION) {
+    throw new Error("Existing card brand assets changed; allocate a new immutable asset version");
+  }
+  for (const [path, sha] of EFFECT_IMAGE_PATHS) {
+    if (entries.find(entry => entry.relative_path === path)?.sha256 !== sha) throw new Error(`Effect image changed: ${path}`);
+  }
   return {
     schema_version: 1,
     version,
     files: entries.map((entry) => {
       const path = entry.relative_path;
-      const assetVersion = CARD_BRAND_IMAGE_PATHS.has(path) ? version
+      const assetVersion = EFFECT_IMAGE_PATHS.has(path) ? version
+        : CARD_BRAND_IMAGE_PATHS.has(path) ? CARD_BRAND_VERSION
         : FLOW_STEP_IMAGE_PATHS.has(path) ? FLOW_STEP_BRAND_VERSION
         : PAYMENT_IMAGE_PATHS.has(path) ? PAYMENT_BRAND_VERSION
         : PRE_REGISTER_IMAGE_PATHS.has(path) ? PRE_REGISTER_BRAND_VERSION : EXISTING_BRAND_VERSION;

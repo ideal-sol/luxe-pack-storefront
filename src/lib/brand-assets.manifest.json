@@ -1,7 +1,42 @@
 {
   "schema_version": 1,
-  "version": "sha256-20f54ff39b4ae5e8d9a7272494fd9914df0f8835d780729f22ca1a3006566ac3",
+  "version": "sha256-9780b2265ceb442cfec5dae0713c50f30387bec3223b4046ed54f4fcea47bc45",
   "files": [
+    {
+      "relative_path": "effects/pokezou_bench1.webp",
+      "content_type": "image/webp",
+      "byte_size": 17708,
+      "sha256": "ce84a1a32896fac40632e39371060b26d1801797deb1096cf5c7153a370f4734",
+      "object_key": "static-assets/brand/sha256-9780b2265ceb442cfec5dae0713c50f30387bec3223b4046ed54f4fcea47bc45/effects/pokezou_bench1.webp"
+    },
+    {
+      "relative_path": "effects/pokezou_bench2.webp",
+      "content_type": "image/webp",
+      "byte_size": 26124,
+      "sha256": "4056ab30a2b1571ac2197bd12edbd462f84838af07ed1fc00d593605edf78268",
+      "object_key": "static-assets/brand/sha256-9780b2265ceb442cfec5dae0713c50f30387bec3223b4046ed54f4fcea47bc45/effects/pokezou_bench2.webp"
+    },
+    {
+      "relative_path": "effects/pokezou_nawatobi.webp",
+      "content_type": "image/webp",
+      "byte_size": 28038,
+      "sha256": "d842c5f59ff3d9a4a0ba2502672571de33603e4799f8b060930fae21313b157c",
+      "object_key": "static-assets/brand/sha256-9780b2265ceb442cfec5dae0713c50f30387bec3223b4046ed54f4fcea47bc45/effects/pokezou_nawatobi.webp"
+    },
+    {
+      "relative_path": "effects/pokezou_ramen.webp",
+      "content_type": "image/webp",
+      "byte_size": 22860,
+      "sha256": "41c9a416fd697d39b68b6c1631827a54a27844559743a57b680a92f92f07e16e",
+      "object_key": "static-assets/brand/sha256-9780b2265ceb442cfec5dae0713c50f30387bec3223b4046ed54f4fcea47bc45/effects/pokezou_ramen.webp"
+    },
+    {
+      "relative_path": "effects/pokezou_running.webp",
+      "content_type": "image/webp",
+      "byte_size": 23108,
+      "sha256": "f8b67381219e919fd5234285fc8171b3be25dce40b749cad076a61e9c8db0541",
+      "object_key": "static-assets/brand/sha256-9780b2265ceb442cfec5dae0713c50f30387bec3223b4046ed54f4fcea47bc45/effects/pokezou_running.webp"
+    },
     {
       "relative_path": "fukumaru_hashiru.webp",
       "content_type": "image/webp",
