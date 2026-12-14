@@ -18,8 +18,11 @@ import "@/styles/first-buy-offer.css";
 const siteName = process.env.NEXT_PUBLIC_APP_NAME?.trim() || "OripaZ";
 
 export const metadata: Metadata = {
+  applicationName: siteName,
   description: `${siteName} ポケモンカード専門のオンラインオリパ`,
   ...(usesBrandIcons(siteName) ? { icons: brandIcons } : {}),
+  // Next.js replaces this object when a page defines openGraph. Include siteName in page overrides.
+  openGraph: { siteName },
   title: {
     default: siteName,
     template: `%s | ${siteName}`,

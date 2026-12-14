@@ -22,7 +22,7 @@ const sourceDigests = {
   "src/lib/analytics/gtm.ts": "77d559e4bc169068db32d2f89ac3e92edcb3899363502d922245639c9eb3ddc7",
   "src/components/analytics/google-tag-manager.tsx": "012e0bea04cbca46f943cd4f6146c90d0f2f359c7b1c16386e3f3ace979dc337",
   "src/components/account/sms-verification.tsx": "cd3389248bc07927b7c5ed02ebdb86e8f95142d20d93cbb83cb2f2b0b3cf48b8",
-  "src/app/layout.tsx": "f99cab0b349cda18271445da14961284f921c8ec29f85f1270ad5627666a9a79",
+  "src/app/layout.tsx": "06548afe8b25ee5bc8e650fa17368b8e6236e145cb9ac587b1f5632007ccb433",
   "next.config.ts": "d8440b8f51f07c4e4670ce361c05a7e4b259ba58660d5f39e286a8ba7796a9b5",
 };
 
