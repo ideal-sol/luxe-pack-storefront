@@ -5,11 +5,19 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { generateBrandManifest, serializeBrandManifest, verifyBrandManifest, manifestPath } from "../../scripts/brand-assets.mjs";
 
-it("checks all 35 paths, keys, MIME signatures, bytes and SHA-256 against retained files", () => {
+it("checks all 40 paths, keys, MIME signatures, bytes and SHA-256 against retained files", () => {
   const text = readFileSync(manifestPath, "utf8");
   const manifest = JSON.parse(text);
   verifyBrandManifest(manifest);
-  expect(manifest.files).toHaveLength(35);
+  expect(manifest.files).toHaveLength(40);
+  const cardManifest = {
+    ...manifest,
+    version: "sha256-20f54ff39b4ae5e8d9a7272494fd9914df0f8835d780729f22ca1a3006566ac3",
+    files: manifest.files.filter((file) => !file.relative_path.startsWith("effects/")),
+  };
+  expect(cardManifest.files).toHaveLength(35);
+  expect(createHash("sha256").update(serializeBrandManifest(cardManifest)).digest("hex"))
+    .toBe("e62d003d8c35c090fe7378fba24d96d4a9343a6eff850be78e8a7fc3e4cf6241");
   expect(text).toBe(serializeBrandManifest(generateBrandManifest()));
   expect(manifest.files.filter((file) => !file.relative_path.includes("/"))).toHaveLength(15);
   expect(manifest.files.filter((file) => file.relative_path.startsWith("icons/"))).toHaveLength(9);
@@ -18,7 +26,7 @@ it("checks all 35 paths, keys, MIME signatures, bytes and SHA-256 against retain
   const retained = {
     ...manifest,
     version: "sha256-3370b6a58282ca0d0f194c561f0ad8c07eded773629742953afbd169b28befd0",
-    files: manifest.files.filter((file) => !file.relative_path.startsWith("payments/card-")),
+    files: cardManifest.files.filter((file) => !file.relative_path.startsWith("payments/card-")),
   };
   expect(retained.files).toHaveLength(29);
   expect(createHash("sha256").update(serializeBrandManifest(retained)).digest("hex"))
@@ -55,11 +63,11 @@ it("preserves all prior immutable keys and rejects modified supplied logos or ex
     writeFileSync(join(root, "mark.svg"), `${readFileSync(join(root, "mark.svg"), "utf8")}\n`);
     expect(() => generateBrandManifest(root)).toThrow("Existing Brand assets changed");
     writeFileSync(join(root, "extra.svg"), "<svg />");
-    expect(() => generateBrandManifest(root)).toThrow("exactly 35");
+    expect(() => generateBrandManifest(root)).toThrow("exactly 40");
     unlinkSync(join(root, "extra.svg"));
     writeFileSync(join(root, "mark.svg"), "wrong format");
     expect(() => generateBrandManifest(root)).toThrow("MIME");
     unlinkSync(join(root, "mark.svg"));
-    expect(() => generateBrandManifest(root)).toThrow("exactly 35");
+    expect(() => generateBrandManifest(root)).toThrow("exactly 40");
   } finally { rmSync(root, { recursive: true, force: true }); }
 });

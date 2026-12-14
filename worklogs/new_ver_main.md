@@ -1,3 +1,7 @@
+## EFFECTASSET-20261214 — 演出早見表のブランド画像登録
+
+Strict Change / R3 / Application Runtime Activation deferred。WebP 5枚のSHA-256をv1.5原本と照合し、既存35件のキーを保持した40件のmanifestを生成。正式ビルドの検証対象に40件版を追加し、従来版の検証も維持。CDNアップロードは別工程。追加5の画面テストとの統合は同Changeのマージ後に行う。
+
 ## DESIGN-ADD3-20261211 — ホームのキャンペーンバナーの幅 v1.0
 
 Strict Change / R3 / Application Runtime Activation deferred。基準main 8c763a3で納品パッチを1回適用し、2パスの変更前後Blobを照合。720px未満では左右14pxを確保し、画像の幅を最大484px、高さを最大118pxにする。720px以上は高さ130pxで画像比率を維持する。バナー部品の変更は説明コメントのみ。最終HEADの検証結果はDraft PRに記録する。
