@@ -1,3 +1,7 @@
+## SITEHEAD-20261214 — サイト名の共通metadata
+
+Strict Change / R3 / Application Runtime Activation deferred。全ページのapplication-name・og:site_nameに設定済みサイト名を使用する。GTMのスクリプト・配置は維持し、metadata変更に伴いlayout.tsxの固定ハッシュだけを更新。
+
 ## DESIGN-ADD3-20261211 — ホームのキャンペーンバナーの幅 v1.0
 
 Strict Change / R3 / Application Runtime Activation deferred。基準main 8c763a3で納品パッチを1回適用し、2パスの変更前後Blobを照合。720px未満では左右14pxを確保し、画像の幅を最大484px、高さを最大118pxにする。720px以上は高さ130pxで画像比率を維持する。バナー部品の変更は説明コメントのみ。最終HEADの検証結果はDraft PRに記録する。

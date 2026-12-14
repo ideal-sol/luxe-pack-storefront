@@ -29,6 +29,8 @@ it("renders versioned Logo, Mark, login bonus and character references in HTML",
 });
 it("exports CloudFront favicon and Apple icon metadata from the root layout", async () => {
   const { metadata } = await import("@/app/layout");
+  expect(metadata.applicationName).toBe("オリポケ");
+  expect(metadata.openGraph?.siteName).toBe("オリポケ");
   expect(JSON.stringify(metadata.icons)).toContain(brandAssetUrl("icons/favicon.ico"));
   expect(JSON.stringify(metadata.icons)).toContain(brandAssetUrl("icons/apple-touch-icon.png"));
 });
