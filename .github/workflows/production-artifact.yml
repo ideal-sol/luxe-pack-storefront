@@ -234,6 +234,7 @@ jobs:
               brand.files.filter(file => paymentPaths.has(file.relative_path)).length !== (expectedCount >= 27 ? 2 : 0) ||
               brand.files.filter(file => flowPaths.has(file.relative_path)).length !== (expectedCount >= 29 ? 2 : 0) ||
               brand.files.filter(file => cardBrandPaths.has(file.relative_path)).length !== (expectedCount >= 35 ? 6 : 0) ||
+              brand.files.filter(file => file.relative_path.startsWith("effects/")).length !== (expectedCount === 40 ? 5 : 0) ||
               (expectedCount === 40 && createHash("sha256").update(brandBytes).digest("hex") !==
                 "92d6bd71feb06652cb428e9aa1bf890120cae78fbb0db7413e3a896c0991bec9") ||
               (expectedCount === 27 && createHash("sha256").update(brandBytes).digest("hex") !==
