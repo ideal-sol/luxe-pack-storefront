@@ -1,3 +1,7 @@
+## DESIGN-ADD5-20261214 — ページ移動・トップの検索表示・演出早見表
+
+Strict Change / R3 / Application Runtime Activation deferred。納品v1.2のパッチを基準mainで照合・適用。ページ移動とページ内スクロールを分け、トップに専用metadataとWebSite構造化データを追加。ポケゾウ編の演出早見表を追加。入口の接続は正式Contract採用後に行う。
+
 ## SITEHEAD-20261214 — サイト名の共通metadata
 
 Strict Change / R3 / Application Runtime Activation deferred。全ページのapplication-name・og:site_nameに設定済みサイト名を使用する。GTMのスクリプト・配置は維持し、metadata変更に伴いlayout.tsxの固定ハッシュだけを更新。

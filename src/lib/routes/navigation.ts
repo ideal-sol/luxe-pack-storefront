@@ -101,6 +101,11 @@ export function gachaPrizeRateRoute(slug: string) {
   return `${gachaDetailRoute(slug)}/prize-rate`;
 }
 
+/** 演出早見表。series を付けると、そのシリーズを選んだ状態で開く */
+export function gachaEffectGuideRoute(slug: string, series?: string) {
+  return `${gachaDetailRoute(slug)}/effect-guide${series ? `?series=${encodeURIComponent(series)}` : ""}`;
+}
+
 export function pointPurchaseDetailRoute(productId: string) {
   return `/points/purchase/${encodeURIComponent(productId)}`;
 }

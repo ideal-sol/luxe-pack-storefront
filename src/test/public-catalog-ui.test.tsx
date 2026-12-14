@@ -1,4 +1,5 @@
 import { splitEndedGachas } from "@/components/catalog/gacha-sort";
+import { metadata as homeMetadata } from "@/app/page";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { ApiProblemError } from "@oripa/storefront-client";
 import {
@@ -53,6 +54,15 @@ function publicClient(overrides: Partial<PublicCatalogAdapter> = {}): PublicCata
 function renderPublic(ui: React.ReactNode, client: PublicCatalogAdapter | null) {
   return render(<PublicClientProvider client={client}>{ui}</PublicClientProvider>);
 }
+
+describe("home page search metadata", () => {
+  it("uses its own title and description for search results", () => {
+    const siteName = process.env.NEXT_PUBLIC_APP_NAME?.trim() || "OripaZ";
+    expect(homeMetadata.title).toEqual({ absolute: `【公式】${siteName}｜ポケモンカード専門のオンラインオリパ` });
+    expect(homeMetadata.description).toBe(`PSA10やシュリンク付き未開封BOXが当たる、ポケモンカード専門のオンラインオリパ「${siteName}」。当たったカードは最短即日発送、いらないカードはコインに交換できます。`);
+    expect(homeMetadata.referrer).toBe("no-referrer");
+  });
+});
 
 describe("public catalog UI", () => {
   it("renders multiple public gacha cards and detail links", async () => {
