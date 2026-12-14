@@ -335,7 +335,7 @@ describe("production CDN build authority", () => {
     });
     expect(result.stderr).toBe("");
     expect(result.status).toBe(0);
-    expect(brandAssetVersion).toBe("sha256-20f54ff39b4ae5e8d9a7272494fd9914df0f8835d780729f22ca1a3006566ac3");
+    expect(brandAssetVersion).toBe("sha256-9780b2265ceb442cfec5dae0713c50f30387bec3223b4046ed54f4fcea47bc45");
     expect(workflow).toContain("sha256-e14476bb46508a7f82edab331cda7fb1b3071bda8dc63b4be693466d7ab92d12");
     expect(workflow).toContain(brandAssetVersion);
     for (const file of ["logo.webp", "icons/favicon.ico", "pokezou_sd.webp"]) {
@@ -384,6 +384,7 @@ describe("production CDN build authority", () => {
   it.each([
     "valid", "valid-legacy", "payment27", "tampered-payment27", "candidate29", "tampered-candidate29",
     "card35", "tampered-card35", "wrong-card-key", "missing-card",
+    "effects40", "tampered-effects40",
     "unknown-version", "missing-client", "missing-server", "moved-existing", "wrong-new-prefix", "duplicate-path",
   ])("checks compiled CDN literals in both bundle surfaces: %s", (mode) => {
     expect(bundleValidation).toBeTruthy();
@@ -391,9 +392,14 @@ describe("production CDN build authority", () => {
     try {
       mkdirSync(join(root, "src/lib"), { recursive: true });
       const manifest = JSON.parse(readFileSync("src/lib/brand-assets.manifest.json", "utf8"));
-      // Retain 23/25/27/29 rollback authority and admit only exact 27, 29 and 35 candidate bytes.
+      // Reconstruct each earlier manifest with its original immutable keys.
+      const withEffects = mode === "effects40" || mode === "tampered-effects40";
+      if (!withEffects) {
+        manifest.version = "sha256-20f54ff39b4ae5e8d9a7272494fd9914df0f8835d780729f22ca1a3006566ac3";
+        manifest.files = manifest.files.filter((file: { relative_path: string }) => !file.relative_path.startsWith("effects/"));
+      }
       const flowFiles = ["sd_fukumaru_gacha.webp", "sd_orika_uketoru.webp"];
-      if (!["card35", "tampered-card35", "wrong-card-key", "missing-card"].includes(mode)) {
+      if (!withEffects && !["card35", "tampered-card35", "wrong-card-key", "missing-card"].includes(mode)) {
         manifest.version = "sha256-3370b6a58282ca0d0f194c561f0ad8c07eded773629742953afbd169b28befd0";
         manifest.files = manifest.files.filter((file: { relative_path: string }) => !file.relative_path.startsWith("payments/card-"));
         if (!["candidate29", "tampered-candidate29"].includes(mode)) {
@@ -416,6 +422,7 @@ describe("production CDN build authority", () => {
       if (mode === "tampered-candidate29" || mode === "tampered-payment27") manifest.files[0].sha256 = "0".repeat(64);
       const visa = manifest.files.find((file: { relative_path: string }) => file.relative_path === "payments/card-visa.png");
       if (mode === "tampered-card35") visa.sha256 = "0".repeat(64);
+      if (mode === "tampered-effects40") manifest.files.find((file: { relative_path: string }) => file.relative_path.startsWith("effects/")).sha256 = "0".repeat(64);
       if (mode === "wrong-card-key") visa.object_key = visa.object_key.replace(manifest.version, "wrong");
       if (mode === "missing-card") manifest.files = manifest.files.filter((file: unknown) => file !== visa);
       writeFileSync(join(root, "src/lib/brand-assets.manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
@@ -426,7 +433,7 @@ describe("production CDN build authority", () => {
       const result = spawnSync(process.execPath, ["--input-type=module"], {
         cwd: root, input: bundleValidation, env: cdnEnvironment(dynamicBase, staticBase), encoding: "utf8",
       });
-      expect(result.status === 0).toBe(["valid", "valid-legacy", "payment27", "candidate29", "card35"].includes(mode));
+      expect(result.status === 0).toBe(["valid", "valid-legacy", "payment27", "candidate29", "card35", "effects40"].includes(mode));
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

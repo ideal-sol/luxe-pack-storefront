@@ -1,3 +1,7 @@
+## EFFECTASSET-20261214 — 演出早見表のブランド画像登録
+
+Strict Change / R3 / Application Runtime Activation deferred。WebP 5枚のSHA-256をv1.5原本と照合し、既存35件のキーを保持した40件のmanifestを生成。正式ビルドの検証対象に40件版を追加し、従来版の検証も維持。CDNアップロードは別工程。追加5の統合後、演出早見表でラーメン演出の画像URLと実際のimgのsrcを照合するテストを追加。未登録素材の非表示も検証する。
+
 ## DESIGN-ADD5-20261214 — ページ移動・トップの検索表示・演出早見表
 
 Strict Change / R3 / Application Runtime Activation deferred。納品v1.2のパッチを基準mainで照合・適用。ページ移動とページ内スクロールを分け、トップに専用metadataとWebSite構造化データを追加。ポケゾウ編の演出早見表を追加。入口の接続は正式Contract採用後に行う。

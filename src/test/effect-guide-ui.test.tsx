@@ -14,8 +14,9 @@ describe("演出早見表", () => {
       "アツさ 星1つ（5つ中）", "アツさ 星2つ（5つ中）", "アツさ 星3つ（5つ中）", "アツさ 星4つ（5つ中）", "アツさ 星5つ（5つ中）",
     ]);
     expect(effects[4]).toHaveClass("rb");
-    // コマ画像はブランド素材に登録されるまで出さない（登録は Codex 依頼）
-    expect(effectImageUrl("effects/pokezou_ramen.webp")).toBeNull();
+    expect(effectImageUrl("effects/pokezou_ramen.webp")).toBe("/brand/effects/pokezou_ramen.webp");
+    expect(screen.getByRole("img", { name: "ラーメン演出" })).toHaveAttribute("src", "/brand/effects/pokezou_ramen.webp");
+    expect(effectImageUrl("effects/unregistered.webp")).toBeNull();
     expect(effectImageUrl("logo.webp")).toBe("/brand/logo.webp");
     expect(screen.getByText("超激アツ")).toBeInTheDocument();
     expect(screen.getByText("プチュン演出")).toBeInTheDocument();
