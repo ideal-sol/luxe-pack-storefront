@@ -1,5 +1,7 @@
 "use client";
 
+import { PrizeGradeBadge, prizeDisplayName } from "@/components/catalog/prize-grade";
+
 import { ExchangeOnlyNotice } from "./exchange-only-notice";
 
 import Link from "next/link";
@@ -65,12 +67,15 @@ function PrizeSections({ detail }: { readonly detail: GachaDetail }) {
             <div className="oripa-lineup__cards" data-single={prizes.length === 1 ? "true" : undefined}>
               {prizes.map((prize) => {
                 const asset = prize.presentation_asset?.media_type === "image" ? prize.presentation_asset : null;
+                const grade = prize.grade_label;
+                const name = prizeDisplayName(prize.name, grade);
                 return (
-                  <div aria-label={prize.name} className="oripa-lineup__card" key={prize.id} role="group">
+                  <div aria-label={name} className="oripa-lineup__card" key={prize.id} role="group">
                     <div className="oripa-lineup__photo">
-                      <CatalogAsset alt={asset?.alt_text ?? prize.name} fallbackLabel="画像を準備中" {...(asset?.path ? { src: asset.path } : {})} />
+                      <PrizeGradeBadge grade={grade} />
+                      <CatalogAsset alt={asset?.alt_text ?? name} fallbackLabel="画像を準備中" {...(asset?.path ? { src: asset.path } : {})} />
                     </div>
-                    <p className="oripa-lineup__name">{prize.name}</p>
+                    <p className="oripa-lineup__name">{name}</p>
                     {prize.shipping_only === true && <p className="oripa-lineup__badge">配送のみ・コイン交換不可</p>}
                     {rank.show_total_stock === true && prize.total_inventory != null && (
                       <p className="oripa-lineup__stock">{number.format(prize.total_inventory)}点</p>

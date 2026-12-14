@@ -94,6 +94,7 @@
   "src/components/catalog/home-login-bonus.tsx",
   "src/components/catalog/home-section-heading.tsx",
   "src/components/catalog/login-gacha-detail.tsx",
+  "src/components/catalog/prize-grade.tsx",
   "src/components/catalog/public-client-provider.tsx",
   "src/components/catalog/public-home.tsx",
   "src/components/catalog/rank-lineup-image.tsx",

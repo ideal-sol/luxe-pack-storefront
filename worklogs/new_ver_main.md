@@ -1,3 +1,7 @@
+## GRADEUI-20261214 — 景品ラインナップ・抽選結果のグレード表示
+
+Strict Change / R3 / Application Runtime Activation deferred。追加5 v1.10 §F。正式Client／Testkit alpha.61の景品名と grade_label を使い、画像左上にグレードを表示する。抽選結果は draw_result_id に対応する景品を参照し、末尾の完全一致のみ表示から外す。通常・旧形式・集計・同一等賞の別景品をテスト対象とする。既存の選択・交換・発送条件と正式依存Pinを維持する。次の正式Artifact採用および環境反映は別工程。
+
 ## EFFECTADOPT-20261214 — 演出シリーズと正式Client／Testkit alpha.61の採用
 
 同一Sourceの専用Node検証もClient・Testkitの両方をalpha.61に固定し、旧版と混在版を拒否する。稼働環境への適用は別工程。

@@ -1,5 +1,7 @@
 "use client";
 
+import { PrizeGradeBadge, prizeDisplayName } from "@/components/catalog/prize-grade";
+
 import Link from "next/link";
 import { resolveAssetUrl } from "@/lib/asset-url";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -163,11 +165,12 @@ function SnapshotResults({ result, strip = false }: { readonly result: DrawRespo
           const image = snapshot.prize?.presentation_asset?.media_type === "image"
             ? snapshot.prize.presentation_asset
             : null;
-          const title = snapshot.prize?.name ?? `${number.format(snapshot.point_back?.amount ?? 0)} コイン還元`;
+          const title = snapshot.prize ? prizeDisplayName(snapshot.prize.name, snapshot.prize.grade_label) : `${number.format(snapshot.point_back?.amount ?? 0)} コイン還元`;
           return (
             <article className="draw-snapshot-card" key={snapshot.id}>
               {snapshot.result_type === "prize" && (
                 <div className={strip ? "draw-snapshot-card__thumbnail prize-row__image" : "draw-snapshot-card__image"}>
+                  <PrizeGradeBadge grade={snapshot.prize?.grade_label} />
                   <CatalogAsset
                     alt={image?.alt_text ?? title}
                     fallbackLabel="画像を準備中"
@@ -276,14 +279,16 @@ function DrawResultContent({ result }: { readonly result: DrawResponse }) {
               <div className="draw-result__grid">
                 {result.prize_counts.map(({ count, prize }) => {
                   const asset = prize.presentation_asset?.media_type === "image" ? prize.presentation_asset : null;
+                  const name = prizeDisplayName(prize.name, prize.grade_label);
                   return (
                     <article className="draw-result-card" key={prize.id}>
                       <div className="draw-result-card__image">
-                        <CatalogAsset alt={asset?.alt_text ?? prize.name} fallbackLabel="画像を準備中" {...(asset?.path ? { src: asset.path } : {})} />
+                        <PrizeGradeBadge grade={prize.grade_label} />
+                        <CatalogAsset alt={asset?.alt_text ?? name} fallbackLabel="画像を準備中" {...(asset?.path ? { src: asset.path } : {})} />
                       </div>
                       <div>
                         <span>獲得景品</span>
-                        <h3>{prize.name}</h3>
+                        <h3>{name}</h3>
                         <p>× {number.format(count)}</p>
                       </div>
                     </article>

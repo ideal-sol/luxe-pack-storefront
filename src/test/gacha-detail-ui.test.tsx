@@ -61,6 +61,23 @@ function presentationResponse(next: GachaPresentationState) {
 }
 
 describe("gacha detail UI", () => {
+  it("shows lineup grades and removes only an exactly matching parenthesized suffix", async () => {
+    const base = detail.prizes![0]!;
+    const oldPrize = { ...base };
+    delete oldPrize.grade_label;
+    const prizes = [
+      { ...base, id: "a", name: "カード（PSA10）", grade_label: "PSA10" },
+      { ...base, id: "b", name: "カード(PSA9)", grade_label: "BGS10" },
+      { ...base, id: "c", name: "現状品（PSA10）", grade_label: null },
+      { ...oldPrize, id: "d", name: "元の名前(PSA9)" },
+    ];
+    renderDetail(publicClient({ getGachaBySlug: vi.fn().mockResolvedValue(response({ data: { ...detail, prizes } })) }));
+    const list = await screen.findByRole("region", { name: "景品ラインナップ" });
+    const cards = within(list).getAllByRole("group");
+    expect(cards.map((card) => card.querySelector(".oripa-lineup__name")?.textContent)).toEqual(["カード", "カード(PSA9)", "現状品（PSA10）", "元の名前(PSA9)"]);
+    expect(cards.map((card) => card.querySelector(".oripa-lineup__photo .prize-grade-badge")?.textContent ?? null)).toEqual(["PSA10", "BGS10", null, null]);
+  });
+
   it("links the configured effect guide immediately after the prize rates", async () => {
     renderDetail(publicClient({ getGachaBySlug: vi.fn().mockResolvedValue(response({ data: { ...detail, effect_series: "pokezou" } })) }));
     const rate = await screen.findByText("提供割合（確率）を見る", { selector: "a" });
