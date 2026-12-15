@@ -7,8 +7,8 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const authorityRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const authorityPath = "docs/production-approved-source.json";
 const repository = "ideal-sol/luxe-pack-storefront";
-// Protected squash of Platform Authority PR #765.
-const approvedPlatformAuthorityMergeSha = "12bc8a4ebd62b7ffc090218f730409cd16c9d0a1";
+// Require the verified protected squash of Platform Authority PR #794.
+const approvedPlatformAuthorityMergeSha = "50f7bf26d0ffd727cc8144e90525a4fd1f4a4235";
 const requiredChecks = ["policy-gate", "quality-gate", "security-gate", "integration-gate", "ci-gate"];
 const fullSha = /^[0-9a-f]{40}$/;
 export const approvedSource = JSON.parse(readFileSync(join(authorityRoot, authorityPath), "utf8"));
@@ -26,13 +26,14 @@ function digest(file) {
 }
 
 export function validateProvenance(root, authority = approvedSource) {
+  requireValue(authority.activation_authorized === false, "Production activation must remain deferred");
   const packageJson = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
   const clientPin = packageJson.dependencies?.["@oripa/storefront-client"];
   const testkitPin = packageJson.devDependencies?.["@oripa/storefront-testkit"];
   const directory = dirname(authority.manifest_path);
-  requireValue(directory === "vendor/oripa/LINESUB-20261204", "stale provenance authority");
-  requireValue(authority.contract_version === "2.0.0-alpha.59", "unapproved contract version");
-  requireValue(authority.platform_runtime_source_sha === "45539dd8e1f156d04a81560acdcc4d3d3fc9edb9"
+  requireValue(directory === "vendor/oripa/GRADEATDRAW-20261214", "stale provenance authority");
+  requireValue(authority.contract_version === "2.0.0-alpha.62", "unapproved contract version");
+  requireValue(authority.platform_runtime_source_sha === "e701bd6ac46d213f598672e626dc6c297caea09b"
     && authority.platform_authority_merge_sha === approvedPlatformAuthorityMergeSha,
   "Platform runtime authority mismatch");
   const manifestPath = join(root, directory, "artifact-manifest.json");
@@ -41,16 +42,16 @@ export function validateProvenance(root, authority = approvedSource) {
   requireValue(manifest.bundle?.version === authority.contract_version && manifest.bundle?.immutable === true,
     "source and manifest contract mismatch");
   requireValue(manifest.source_commit === authority.platform_source_sha, "Platform source mismatch");
-  // Pin the published alpha.59 evidence bytes.
+  // Pin the published alpha.62 evidence bytes.
   // This rejects missing, duplicate, conflicting and legacy declarations without
   // rewriting Vendor evidence or accepting a permissive regex fallback.
-  requireValue(authority.artifact_id === "15827601978", "Artifact ID mismatch");
-  requireValue(authority.contract_archive_sha256 === "82b8908259b5acf61f81a768a40f9cfd32b858cb46c80a40e3dbef6f21d03657",
+  requireValue(authority.artifact_id === "16752385417", "Artifact ID mismatch");
+  requireValue(authority.contract_archive_sha256 === "986fb9bc690d19185bd9e33822524a68b99fba9abed6e6870ac0f501ef3f4a06",
     "Contract archive authority mismatch");
-  requireValue(digest(join(root, directory, "PROVENANCE.md")) === "2627d87dda059ca1f0b1ccdd603d1073a35bd9d63f0574e9f60e9a3e0c979d51",
-    "Formal alpha.59 provenance digest mismatch");
+  requireValue(digest(join(root, directory, "PROVENANCE.md")) === "0a040df60e8b747068b5b390f37eabeef9f880fbb914afb2e9fbf6ffc9c72f36",
+    "Formal alpha.62 provenance digest mismatch");
   requireValue(digest(join(root, directory, "SHA256SUMS")) ===
-    "97d809a23339dada4b05b953d9b23e05dc6a664b1c1ca8eede7b1a626774a6ce", "SHA256SUMS digest mismatch");
+    "cdae31dd28cae9996199230aa4b0490754e22c4c0395d099d6b509d0b42ed201", "SHA256SUMS digest mismatch");
   const lockfile = readFileSync(join(root, "pnpm-lock.yaml"), "utf8");
   for (const [name, pin, expectedDigest] of [
     ["@oripa/storefront-client", clientPin, authority.client_sha256],
@@ -70,14 +71,14 @@ export function validateProvenance(root, authority = approvedSource) {
   const testkit = manifest.packages.find((entry) => entry.name === "@oripa/storefront-testkit");
   requireValue(testkit.storefront_client_version === authority.contract_version, "Client/Testkit mismatch");
   requireValue(manifest.public_openapi?.file === "public.openapi.json"
-    && authority.public_openapi_version === "2.0.0-alpha.53"
+    && authority.public_openapi_version === "2.0.0-alpha.56"
     && manifest.public_openapi.version === authority.public_openapi_version
     && manifest.public_openapi.sha256 === authority.public_openapi_sha256
     && digest(join(root, directory, "public.openapi.json")) === authority.public_openapi_sha256,
   "Public OpenAPI digest mismatch");
-  requireValue(authority.manifest_sha256 === "be9e4becf58e858c3570fe1065d7a3f1cf93fed5e7c453a3d444da1f30fdda85",
+  requireValue(authority.manifest_sha256 === "8f77ff7129b2768328ad00974a5445306817a3d0bd3c1e3eb712b978dfd61d5a",
     "unapproved formal manifest digest");
-  requireValue(packageJson.engines?.node === "22.23.5"
+  requireValue(packageJson.engines?.node === "22.24.0"
     && packageJson.engines?.pnpm === "10.12.1"
     && packageJson.packageManager === "pnpm@10.12.1"
     && packageJson.dependencies?.next === "16.4.5", "Runtime toolchain pin mismatch");

@@ -1,3 +1,33 @@
+## NEWPROD-20261216 — Prepare production authority for Storefront #312
+
+R3 / Strict Change / Application Runtime Activation deferred. Issue #313.
+Human selected #312 (a64cacbafec52790f322c557d8f21acc9090be14), reviewed HEAD
+198c2464debbb2edcb8ab9d6001a6f5557a234ec and common tree 24a3fe8e8f9592068c5a933552a6ce62d0f1d593.
+The source checks passed on runs 49460706551 and 49470614718.
+
+Use Platform contract #785 (1f4672a833a59f9aac58a15ccd8ded942d557046), REL-062
+ledger #786, immutable artifact 16752385417 from run 49288629407, and #308's
+GRADEATDRAW-20261214 distribution. Client/Testkit alpha.62 requires Public alpha.56.
+The recorded grade comes from the draw and the corrected name stays current.
+Coordinate rollout with Platform runtime #791 (e701bd6ac46d213f598672e626dc6c297caea09b).
+Bind Platform authority PR #794 to its protected squash 50f7bf26d0ffd727cc8144e90525a4fd1f4a4235.
+Its reviewed and merged trees match at 1157840764f08a50bd4361aa4b65d128a22c1dcc.
+All five checks passed on PR run 49528133088 and main run 49533307719.
+The authority grants no activation.
+
+Node 22.24.0, pnpm 10.12.1 and Next 16.4.5 already match the runtime source.
+Keep GTM-5DQRPNN2, the canonical URL, compiled Build ID checks and all 35 existing
+brand keys. Verify HTTPS delivery of the five new effect WebPs in the 40-file
+manifest before rollout. No contract publication, production build, deployment
+or activation is approved. Keep the previous release for coordinated recovery.
+
+The production provenance CLI passed against the exact #312 checkout.
+Workflow, brand manifest and provenance tests passed (279). A separate negative
+probe found that only workflow authorization rejected an activation grant.
+Require explicit false in standalone provenance too. The affected suite passed
+174/174 including the new rejection cases. Verified vendor bytes, GTM source
+and the 40-file manifest against the 35 previous entries. No CDN acceptance claimed.
+
 ## OLDFAST-20261215 — pre-PR OLD Test browser review
 
 Strict Change / R3 / Application Runtime Activation deferred. Documented the pre-PR browser workflow, paired Platform commit and shared OLD Test URLs and database. Integrated main through #312 with the exact upstream stylesheet and both worklog entries. Browser acceptance awaits the reviewed Platform installation.

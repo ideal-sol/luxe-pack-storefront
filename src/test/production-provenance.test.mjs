@@ -6,23 +6,23 @@ import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { approvedSource, authorize, checkRuns, validateProvenance } from "../../scripts/production-provenance.mjs";
 
-// Independently read back from the protected merge of Platform Authority PR #765.
-const expectedPlatformAuthorityMergeSha = "12bc8a4ebd62b7ffc090218f730409cd16c9d0a1";
+// Verify independently against the protected squash of Platform Authority PR #794.
+const expectedPlatformAuthorityMergeSha = "50f7bf26d0ffd727cc8144e90525a4fd1f4a4235";
 
 let root;
 let authority;
 
 beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), "alpha59-production-provenance-"));
+  root = mkdtempSync(join(tmpdir(), "alpha62-production-provenance-"));
   authority = structuredClone(approvedSource);
-  for (const file of ["vendor/oripa/LINESUB-20261204"]) {
+  for (const file of ["vendor/oripa/GRADEATDRAW-20261214"]) {
     mkdirSync(dirname(join(root, file)), { recursive: true });
     cpSync(file, join(root, file), { recursive: true });
   }
-  const client = "file:vendor/oripa/LINESUB-20261204/oripa-storefront-client-2.0.0-alpha.59.tgz";
-  const testkit = "file:vendor/oripa/LINESUB-20261204/oripa-storefront-testkit-2.0.0-alpha.59.tgz";
+  const client = "file:vendor/oripa/GRADEATDRAW-20261214/oripa-storefront-client-2.0.0-alpha.62.tgz";
+  const testkit = "file:vendor/oripa/GRADEATDRAW-20261214/oripa-storefront-testkit-2.0.0-alpha.62.tgz";
   writeFileSync(join(root, "package.json"), JSON.stringify({
-    engines: { node: "22.23.5", pnpm: "10.12.1" },
+    engines: { node: "22.24.0", pnpm: "10.12.1" },
     packageManager: "pnpm@10.12.1",
     dependencies: { next: "16.4.5", "@oripa/storefront-client": client },
     devDependencies: { "@oripa/storefront-testkit": testkit },
@@ -48,9 +48,18 @@ function mutateManifest(mutation) {
   authority.manifest_sha256 = createHash("sha256").update(readFileSync(join(root, authority.manifest_path))).digest("hex");
 }
 
-describe("exact alpha.59 Production provenance", () => {
+describe("exact alpha.62 Production provenance", () => {
+  it.each([true, undefined])("rejects activation_authorized=%s in build provenance", (value) => {
+    authority.activation_authorized = value;
+    expect(() => validateProvenance(root, authority)).toThrow("Production activation must remain deferred");
+  });
   it.each(["node", "pnpm"])("rejects a stale %s toolchain pin", (field) => {
     mutateJson("package.json", (value) => { value.engines[field] = "0.0.0"; });
+    expect(() => validateProvenance(root, authority)).toThrow("Runtime toolchain pin mismatch");
+  });
+
+  it("rejects the previous production Node version", () => {
+    mutateJson("package.json", value => { value.engines.node = "22.23.5"; });
     expect(() => validateProvenance(root, authority)).toThrow("Runtime toolchain pin mismatch");
   });
 
@@ -66,15 +75,18 @@ describe("exact alpha.59 Production provenance", () => {
     expect(() => validateProvenance(root, authority)).toThrow("Runtime toolchain pin mismatch");
   });
 
-  it("pins the Human-approved PR278 LINE Runtime Source independently of Workflow/main without Activation GO", () => {
-    expect(approvedSource.source_sha).toBe("d7ce50dd624b0356f98534f1cee95a8301bdd847");
-    expect(approvedSource.source_pr).toBe(278);
+  it("pins the Human-approved PR312 Runtime Source independently of Workflow/main without Activation GO", () => {
+    expect(approvedSource.source_sha).toBe("a64cacbafec52790f322c557d8f21acc9090be14");
+    expect(approvedSource.source_pr).toBe(312);
     expect(approvedSource.source_sha).not.toBe("1e3ba92780825a12485f651ea79025ad47f1321b");
-    expect(approvedSource.authority).toContain("37403afb383643e2e30b8ca4afb9715a975eb15a");
-    expect(approvedSource.authority).toContain("f4ad2dd0a1382efd8ca6e486b6c4adb848076fdc");
-    expect(approvedSource.authority).toContain("47312881667");
-    expect(approvedSource.authority).toContain("immutable artifact 15827601978");
+    expect(approvedSource.authority).toContain("24a3fe8e8f9592068c5a933552a6ce62d0f1d593");
+    expect(approvedSource.authority).toContain("198c2464debbb2edcb8ab9d6001a6f5557a234ec");
+    expect(approvedSource.authority).toContain("49470614718");
+    expect(approvedSource.authority).toContain("immutable artifact 16752385417");
     expect(approvedSource.authority).toContain("matching HTTPS delivery of all six PNG files");
+    expect(approvedSource.authority).toContain("49460706551");
+    expect(approvedSource.authority).toContain("35 existing object keys");
+    expect(approvedSource.authority).toContain("five new effect images for a total of 40 brand assets");
     expect(approvedSource.authority).toContain("GTM-5DQRPNN2");
     expect(approvedSource.activation_authorized).toBe(false);
     expect(approvedSource.source_sha).not.toBe("7dc355d3174bdf8a4731741eea7aa4a80752b724");
@@ -95,8 +107,8 @@ describe("exact alpha.59 Production provenance", () => {
   });
 
 
-  it("accepts formally approved alpha.59 pins without granting Activation GO", () => {
-    expect(validateProvenance(root).contract_version).toBe("2.0.0-alpha.59");
+  it("accepts formally approved alpha.62 pins without granting Activation GO", () => {
+    expect(validateProvenance(root).contract_version).toBe("2.0.0-alpha.62");
   });
   it("rejects predecessor alpha.51 and alpha.50 pins", () => {
     const current = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
@@ -110,6 +122,9 @@ describe("exact alpha.59 Production provenance", () => {
   });
 
   it.each([
+    ["EFFECTGRADE-20261214", "2.0.0-alpha.61"],
+    ["GUIDE-20261208", "2.0.0-alpha.60"],
+    ["LINESUB-20261204", "2.0.0-alpha.59"],
     ["STABILIZATION-20261201", "2.0.0-alpha.57"],
     ["LINE-FRIEND-CV-20261120", "2.0.0-alpha.54"],
     ["STRIPE-CARD-20261125", "2.0.0-alpha.55"],
@@ -122,14 +137,14 @@ describe("exact alpha.59 Production provenance", () => {
     });
     expect(() => validateProvenance(root)).toThrow("source dependency pin mismatch");
   });
-  it("rejects superseded alpha.46 source pins under approved alpha.59 authority", () => {
+  it("rejects superseded alpha.46 source pins under approved alpha.62 authority", () => {
     mutateJson("package.json", (value) => {
       value.dependencies["@oripa/storefront-client"] = "file:vendor/oripa/SHIPPINGMIN-20261023/oripa-storefront-client-2.0.0-alpha.46.tgz";
       value.devDependencies["@oripa/storefront-testkit"] = "file:vendor/oripa/SHIPPINGMIN-20261023/oripa-storefront-testkit-2.0.0-alpha.46.tgz";
     });
     expect(() => validateProvenance(root)).toThrow("source dependency pin mismatch");
   });
-  it("rejects predecessor alpha.45 source pins under alpha.59 authority", () => {
+  it("rejects predecessor alpha.45 source pins under alpha.62 authority", () => {
     mutateJson("package.json", (value) => {
       value.dependencies["@oripa/storefront-client"] = "file:vendor/oripa/PREREG-V14-20261016/oripa-storefront-client-2.0.0-alpha.45.tgz";
       value.devDependencies["@oripa/storefront-testkit"] = "file:vendor/oripa/PREREG-V14-20261016/oripa-storefront-testkit-2.0.0-alpha.45.tgz";
@@ -173,23 +188,23 @@ describe("exact alpha.59 Production provenance", () => {
 
   it("accepts approved source pins, immutable artifact identity and every digest", () => {
     expect(validateProvenance(root)).toMatchObject({
-      source_sha: "d7ce50dd624b0356f98534f1cee95a8301bdd847",
-      contract_version: "2.0.0-alpha.59", contract_artifact_id: "15827601978",
-      contract_manifest_sha256: "be9e4becf58e858c3570fe1065d7a3f1cf93fed5e7c453a3d444da1f30fdda85",
-      client_pin: "2.0.0-alpha.59", testkit_pin: "2.0.0-alpha.59", public_openapi_pin: "2.0.0-alpha.53",
-      platform_runtime_source_sha: "45539dd8e1f156d04a81560acdcc4d3d3fc9edb9",
+      source_sha: "a64cacbafec52790f322c557d8f21acc9090be14",
+      contract_version: "2.0.0-alpha.62", contract_artifact_id: "16752385417",
+      contract_manifest_sha256: "8f77ff7129b2768328ad00974a5445306817a3d0bd3c1e3eb712b978dfd61d5a",
+      client_pin: "2.0.0-alpha.62", testkit_pin: "2.0.0-alpha.62", public_openapi_pin: "2.0.0-alpha.56",
+      platform_runtime_source_sha: "e701bd6ac46d213f598672e626dc6c297caea09b",
       platform_authority_merge_sha: expectedPlatformAuthorityMergeSha,
-      contract_archive_sha256: "82b8908259b5acf61f81a768a40f9cfd32b858cb46c80a40e3dbef6f21d03657",
-      platform_source_sha: "45539dd8e1f156d04a81560acdcc4d3d3fc9edb9",
-      client_sha256: "80477dfee6493bfbb5141b8cc81cd200b3e1850d39024bdf4cfc92a14a2beb7a",
-      testkit_sha256: "7895a24856e700404d2b8710b69537a1259836110081017e9c43402886bc6df7",
-      public_openapi_sha256: "99e9bea0900edd062cea1a1017274002357ca73dfddc104f419585bb49817cc6",
+      contract_archive_sha256: "986fb9bc690d19185bd9e33822524a68b99fba9abed6e6870ac0f501ef3f4a06",
+      platform_source_sha: "1f4672a833a59f9aac58a15ccd8ded942d557046",
+      client_sha256: "a98414f41d4d864fbe15bd799ab40f02c375072fa99f5c7cd97dfb5fe45af299",
+      testkit_sha256: "3736343756575a7c09827ca2b18bfaa71e90fc7ec7ef1a0757b762def360c2de",
+      public_openapi_sha256: "3abeaa9b649c17a84ec8390c43af58ad94161947697f61f6dca16078dba749de",
     });
   });
 
   it.each(["2.0.0-alpha.36", "2.0.0-alpha.37", "2.0.0-alpha.38", "2.0.0-alpha.39", "2.0.0-alpha.40", "2.0.0-alpha.41", "2.0.0-alpha.42", "2.0.0-alpha.43", "2.0.0-alpha.44", "2.0.0-alpha.45", "2.0.0-alpha.46", "2.0.0-alpha.47", "2.0.0-alpha.48", "2.0.0-alpha.49"])("rejects %s source pins", (version) => {
     mutateJson("package.json", (value) => {
-      value.dependencies["@oripa/storefront-client"] = `file:vendor/oripa/LINESUB-20261204/oripa-storefront-client-${version}.tgz`;
+      value.dependencies["@oripa/storefront-client"] = `file:vendor/oripa/GRADEATDRAW-20261214/oripa-storefront-client-${version}.tgz`;
     });
     expect(() => validateProvenance(root)).toThrow("source dependency pin mismatch");
   });
@@ -205,6 +220,12 @@ describe("exact alpha.59 Production provenance", () => {
   });
 
   it.each([
+    ["platform_runtime_source_sha", "45539dd8e1f156d04a81560acdcc4d3d3fc9edb9"],
+    ["platform_runtime_source_sha", "1f4672a833a59f9aac58a15ccd8ded942d557046"],
+    ["platform_authority_merge_sha", "3eac5b33e64f90ad917dc37c3497f4c271c1ef09"], // #794 reviewed head
+    ["platform_authority_merge_sha", "12bc8a4ebd62b7ffc090218f730409cd16c9d0a1"],
+    ["platform_authority_merge_sha", "e701bd6ac46d213f598672e626dc6c297caea09b"],
+    ["platform_authority_merge_sha", "1f4672a833a59f9aac58a15ccd8ded942d557046"],
     ["platform_runtime_source_sha", "5a0d742a92e5da1bcf43c6722af82092fc9ef81a"],
     ["platform_authority_merge_sha", "741d2b750e47bfec8f183d386d5efce90c0b23d1"],
     ["platform_runtime_source_sha", "3de56a1f145aab4b29641960cc1886c212750cee"],
@@ -236,6 +257,8 @@ describe("exact alpha.59 Production provenance", () => {
   });
 
   it("keeps artifact source separate from runtime source", () => {
+    authority.platform_source_sha = authority.platform_runtime_source_sha;
+    expect(() => validateProvenance(root, authority)).toThrow("Platform source mismatch");
     authority.platform_source_sha = "0".repeat(40);
     expect(() => validateProvenance(root, authority)).toThrow("Platform source mismatch");
   });
@@ -251,7 +274,7 @@ describe("exact alpha.59 Production provenance", () => {
   });
 
   it("retains the contract publisher independently of the derived runtime", () => {
-    expect(validateProvenance(root).platform_source_sha).toBe("45539dd8e1f156d04a81560acdcc4d3d3fc9edb9");
+    expect(validateProvenance(root).platform_source_sha).toBe("1f4672a833a59f9aac58a15ccd8ded942d557046");
     authority.platform_source_sha = "8b0b1aa5b8fba7c0a14155ac34740eba6f1e22ce";
     expect(() => validateProvenance(root, authority)).toThrow("Platform source mismatch");
   });
@@ -262,18 +285,19 @@ describe("exact alpha.59 Production provenance", () => {
   });
 
   it.each([
-    "- Task ID LINESUB-20261204",
-    "- Source 45539dd8e1f156d04a81560acdcc4d3d3fc9edb9。[Platform PR #762](https://github.com/ideal-sol/oripa/pull/762)",
-    "- Artifact 15827601978、oripa-storefront-contract-2.0.0-alpha.59。[正式発行 run 47308922243、attempt 1](https://github.com/ideal-sol/oripa/actions/runs/47308922243)",
-    "- Outer SHA-256 82b8908259b5acf61f81a768a40f9cfd32b858cb46c80a40e3dbef6f21d03657",
-    "- 台帳 Squash ece62b28e4c2a643328d39699678423ce80be629。[台帳 PR #763](https://github.com/ideal-sol/oripa/pull/763)",
+    "Bundle・Client・Testkitは2.0.0-alpha.62。Public OpenAPIとminimum_public_api_contractは2.0.0-alpha.56（101操作）。Admin 2.0.0-alpha.50、Webhook 2.0.0-alpha.48。",
+    "contract-breaking、breaking_change=true。抽選結果は確定時のグレードと現在の訂正後の景品名を返す。ラインナップは現在のグレードを返す。",
+    "Platform Task ID GRADEATDRAW-20261214、発行元 1f4672a833a59f9aac58a15ccd8ded942d557046、Tree ec131fc8f3f255cb519cc77ea39b17058d9e1b60。https://github.com/ideal-sol/oripa/pull/785",
+    "Artifact ID 16752385417、名称 oripa-storefront-contract-2.0.0-alpha.62、発行Run https://github.com/ideal-sol/oripa/actions/runs/49288629407",
+    "GitHub外側Digest sha256:986fb9bc690d19185bd9e33822524a68b99fba9abed6e6870ac0f501ef3f4a06",
+    "確定台帳 https://github.com/ideal-sol/oripa/blob/9a45b122141d34c70b0347ec81ea639d2e3a0095/manifests/storefront-contract-releases.json",
   ])("rejects missing, duplicate or modified authentic declaration %s", (line) => {
     const path = join(root, dirname(authority.manifest_path), "PROVENANCE.md");
     const content = readFileSync(path, "utf8");
     expect(content).toContain(line);
     for (const mutation of [content.replace(line, ""), `${content}\n${line}\n`, content.replace(line, `${line}tampered`)]) {
       writeFileSync(path, mutation);
-      expect(() => validateProvenance(root)).toThrow("Formal alpha.59 provenance digest mismatch");
+      expect(() => validateProvenance(root)).toThrow("Formal alpha.62 provenance digest mismatch");
     }
   });
 
@@ -282,15 +306,15 @@ describe("exact alpha.59 Production provenance", () => {
     "Outer ZIP SHA256: invalid", "| Outer ZIP | `invalid` |"])("rejects appended legacy declaration %s", (line) => {
     const path = join(root, dirname(authority.manifest_path), "PROVENANCE.md");
     writeFileSync(path, `${readFileSync(path, "utf8")}\n${line}\n`);
-    expect(() => validateProvenance(root)).toThrow("Formal alpha.59 provenance digest mismatch");
+    expect(() => validateProvenance(root)).toThrow("Formal alpha.62 provenance digest mismatch");
   });
 
-  it.each(["47308922243", "15827601978", approvedSource.contract_archive_sha256])("rejects altered evidence identity %s", (value) => {
+  it.each(["49288629407", "16752385417", approvedSource.contract_archive_sha256])("rejects altered evidence identity %s", (value) => {
     const path = join(root, dirname(authority.manifest_path), "PROVENANCE.md");
     const content = readFileSync(path, "utf8");
     expect(content).toContain(value);
     writeFileSync(path, content.replaceAll(value, "0".repeat(value.length)));
-    expect(() => validateProvenance(root)).toThrow("Formal alpha.59 provenance digest mismatch");
+    expect(() => validateProvenance(root)).toThrow("Formal alpha.62 provenance digest mismatch");
   });
 
   it("rejects changed SHA256SUMS", () => {
@@ -308,15 +332,15 @@ describe("exact alpha.59 Production provenance", () => {
     expect(() => validateProvenance(root, authority)).toThrow("Public OpenAPI digest mismatch");
   });
 
-  it("rejects an incorrect Artifact ID in protected metadata", () => {
-    authority.artifact_id = "10786577344";
+  it.each(["15827601978", "10786577344"])("rejects stale Artifact ID %s in protected metadata", id => {
+    authority.artifact_id = id;
     expect(() => validateProvenance(root, authority)).toThrow("Artifact ID mismatch");
   });
 
   it("rejects a stale Artifact ID in source provenance", () => {
     const path = join(root, dirname(authority.manifest_path), "PROVENANCE.md");
-    writeFileSync(path, readFileSync(path, "utf8").replace("15827601978", "10786577344"));
-    expect(() => validateProvenance(root)).toThrow("Formal alpha.59 provenance digest mismatch");
+    writeFileSync(path, readFileSync(path, "utf8").replace("16752385417", "10786577344"));
+    expect(() => validateProvenance(root)).toThrow("Formal alpha.62 provenance digest mismatch");
   });
 
   it("rejects a wrong manifest digest", () => {
@@ -363,7 +387,7 @@ describe("exact alpha.59 Production provenance", () => {
     const path = join(root, dirname(authority.manifest_path), "PROVENANCE.md");
     const content = readFileSync(path, "utf8");
     writeFileSync(path, kind === "missing" ? "missing" : `${content}\n${content}`);
-    expect(() => validateProvenance(root)).toThrow("Formal alpha.59 provenance digest mismatch");
+    expect(() => validateProvenance(root)).toThrow("Formal alpha.62 provenance digest mismatch");
   });
 
   it.each(["client", "testkit"])("rejects a mixed %s manifest version", (name) => {
@@ -376,7 +400,7 @@ describe("exact alpha.59 Production provenance", () => {
     expect(() => validateProvenance(root, authority)).toThrow("Client/Testkit mismatch");
   });
 
-  it.each(["oripa-storefront-client-2.0.0-alpha.59.tgz", "oripa-storefront-testkit-2.0.0-alpha.59.tgz", "public.openapi.json"])(
+  it.each(["oripa-storefront-client-2.0.0-alpha.62.tgz", "oripa-storefront-testkit-2.0.0-alpha.62.tgz", "public.openapi.json"])(
     "rejects changed artifact bytes: %s", (file) => {
       writeFileSync(join(root, dirname(authority.manifest_path), file), "tampered");
       expect(() => validateProvenance(root)).toThrow(/digest mismatch/);
@@ -390,7 +414,7 @@ describe("exact alpha.59 Production provenance", () => {
 
   it("rejects a mismatched lockfile pin", () => {
     const path = join(root, "pnpm-lock.yaml");
-    writeFileSync(path, readFileSync(path, "utf8").replaceAll("alpha.59", "alpha.41"));
+    writeFileSync(path, readFileSync(path, "utf8").replaceAll("alpha.62", "alpha.41"));
     expect(() => validateProvenance(root)).toThrow("lockfile pin mismatch");
   });
 
