@@ -1,6 +1,6 @@
 # Luxe Pack Storefront Codex Rules
 
-Use the OLDFAST-20261215 browser-review procedure in `docs/engineering-governance.md` after OLD Test host acceptance.
+Use the OLDFAST-20261215 browser-review procedure in `docs/engineering-governance.md` after OLD Test host acceptance. Check oldtest-mode status before using the shared URLs.
 
 ## Governance
 
