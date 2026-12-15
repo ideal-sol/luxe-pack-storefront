@@ -1,3 +1,9 @@
+## DESIGN-ADD6-20261215 — ページ移動時のスクロール位置
+
+Strict Change / R3 / Application Runtime Activation deferred。main 62d1ddf を基準に納品ZIPとパッチのSHA-256、CSS 2件の変更前後Blobを照合し、パッチを1回適用した。htmlのスクロールアンカーを無効にし、読み込み表示だけを含むページコンテナに限り高さを1画面分確保する。追加5のスクロール処理とClient／Testkit alpha.62を維持する。最終HEADの正式CIと隔離ブラウザの検証結果はPRに記録する。
+
+追加検証で、ホーム下部のカードからブラウザで戻った位置は、PC幅1280pxで基準main・読み込み高さのみが7,729px、全ページのアンカー無効化のみ・納品CSSの両方が830pxだった。Human承認に基づき、globals.cssを基準mainに戻し、アンカー無効化をオリパ詳細がある間のhtmlに限定した。読み込み表示だけの最小高さは納品どおり。基準mainでも履歴移動後に選択カードが画面外にある場合があり、カードの位置を保存するJSは追加していない。
+
 ## GRADEADOPT-20261214 — 抽選時点のグレードを返す正式Client／Testkit alpha.62を採用
 
 Strict Change / R3 / Application Runtime Activation deferred。Platform #785、台帳 #786の正式Artifact 16752385417を照合し、Client／Testkitの相対file依存、バージョンヘッダー、OLD Test専用Node検証をalpha.62に固定した。最低Public APIはalpha.56、Site Schemaはalpha.23。既存のブランド素材と過去の配布物を保持する。抽選3経路の記録済みグレード・現在の訂正名と、ID・slug両経路のラインナップの現在グレードを検証対象とした。
