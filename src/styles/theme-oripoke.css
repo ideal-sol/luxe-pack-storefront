@@ -2878,3 +2878,10 @@ body:has(.oripa-draw) .site-footer { padding-bottom: calc(var(--mobile-navigatio
   overflow-wrap: anywhere;
   pointer-events: none;
 }
+
+/* ---------- 追加6：ページを移ったときの読み込み中の高さ（2026-12-15） ----------
+   Next.js 16 は、移った先のページの上端がすでに画面の中に見えていると「いちばん上へ戻す」処理を行わない。
+   読み込み中の表示（ページ全体の読み込み中・ガチャ詳細などの読み込み中）が短いと、前のページの位置が
+   ページの下端に切り詰められて上端が見えてしまい、上へ戻らない。読み込み中だけ画面1枚分の高さにする。 */
+.page-container:has(> .loading-state:only-child),
+.page-container:has(> .catalog-loading:only-child) { min-height: 100vh; }
