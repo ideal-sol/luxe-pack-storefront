@@ -338,7 +338,7 @@ describe("production CDN build authority", () => {
     expect(brandAssetVersion).toBe("sha256-9780b2265ceb442cfec5dae0713c50f30387bec3223b4046ed54f4fcea47bc45");
     expect(workflow).toContain("sha256-e14476bb46508a7f82edab331cda7fb1b3071bda8dc63b4be693466d7ab92d12");
     expect(workflow).toContain(brandAssetVersion);
-    for (const file of ["logo.webp", "icons/favicon.ico", "pokezou_sd.webp"]) {
+    for (const file of ["logo.webp", "icons/favicon.ico", "sd_orika_egao.webp"]) {
       expect(brandAssetUrl(file, staticBase)).toBe(`${staticBase}/brand/sha256-5d603bd6eab81d6ddca776af3a5a875a9c4840859e1f57c054047f29f081df63/${file}`);
     }
     for (const file of ["sd_orika_touroku.webp", "sd_pokezou_coin.webp"]) {
@@ -439,11 +439,20 @@ describe("production CDN build authority", () => {
     }
   });
 
-  it.each(["valid", "local-only", "missing-favicon"])("checks rendered Brand URLs without runtime CDN environment: %s", (mode) => {
+  it.each(["valid", "local-only", "missing-favicon", "missing-assist", "wrong-url", "mixed-local"])("checks rendered Brand URLs without runtime CDN environment: %s", (mode) => {
     expect(brandSmoke).toBeTruthy();
     expect(workflow).toContain("env -u NEXT_PUBLIC_ASSET_PUBLIC_BASE_URL -u NEXT_PUBLIC_STATIC_ASSET_BASE_URL pnpm exec next start");
-    const files = mode === "missing-favicon" ? ["logo.webp", "pokezou_sd.webp"] : ["logo.webp", "icons/favicon.ico", "pokezou_sd.webp"];
-    const html = files.map(file => `<img src="${mode === "local-only" ? `/brand/${file}` : brandAssetUrl(file, staticBase)}">`).join("");
+    const files = ["logo.webp", "icons/favicon.ico", "sd_orika_egao.webp"];
+    const html = files.map(file => {
+      if (mode === "missing-favicon" && file === "icons/favicon.ico") return "";
+      if (mode === "missing-assist" && file === "sd_orika_egao.webp") return "";
+      if (mode === "local-only") return `<img src="/brand/${file}">`;
+      const url = brandAssetUrl(file, staticBase);
+      if (mode === "wrong-url" && file === "sd_orika_egao.webp") {
+        return `<img src="${url.replace("/static-assets/", "/wrong-path/")}">`;
+      }
+      return `<img src="${url}">`;
+    }).join("") + (mode === "mixed-local" ? '<img src="/brand/sd_orika_egao.webp">' : "");
     const result = spawnSync(process.execPath, ["--input-type=module"], {
       input: `globalThis.fetch = async () => ({ ok: true, text: async () => ${JSON.stringify(html)} });\n${brandSmoke}`,
       env: cdnEnvironment(dynamicBase, staticBase), encoding: "utf8",

@@ -7,8 +7,8 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const authorityRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const authorityPath = "docs/production-approved-source.json";
 const repository = "ideal-sol/luxe-pack-storefront";
-// Require the verified protected squash of Platform Authority PR #794.
-const approvedPlatformAuthorityMergeSha = "50f7bf26d0ffd727cc8144e90525a4fd1f4a4235";
+// Require the verified protected squash of Platform Authority PR #799.
+const approvedPlatformAuthorityMergeSha = "157f03c46b3f9e063f7bdaa919d152b6183e89af";
 const requiredChecks = ["policy-gate", "quality-gate", "security-gate", "integration-gate", "ci-gate"];
 const fullSha = /^[0-9a-f]{40}$/;
 export const approvedSource = JSON.parse(readFileSync(join(authorityRoot, authorityPath), "utf8"));
@@ -33,7 +33,7 @@ export function validateProvenance(root, authority = approvedSource) {
   const directory = dirname(authority.manifest_path);
   requireValue(directory === "vendor/oripa/GRADEATDRAW-20261214", "stale provenance authority");
   requireValue(authority.contract_version === "2.0.0-alpha.62", "unapproved contract version");
-  requireValue(authority.platform_runtime_source_sha === "e701bd6ac46d213f598672e626dc6c297caea09b"
+  requireValue(authority.platform_runtime_source_sha === "dea0b3c6ba70f0b2d449f3ab9824aa0c27394fb1"
     && authority.platform_authority_merge_sha === approvedPlatformAuthorityMergeSha,
   "Platform runtime authority mismatch");
   const manifestPath = join(root, directory, "artifact-manifest.json");

@@ -619,7 +619,7 @@ jobs:
           if (!response.ok) throw new Error("CDN Brand smoke failed");
           const html = await response.text();
           const version = "sha256-5d603bd6eab81d6ddca776af3a5a875a9c4840859e1f57c054047f29f081df63";
-          for (const file of ["logo.webp", "icons/favicon.ico", "pokezou_sd.webp"]) {
+          for (const file of ["logo.webp", "icons/favicon.ico", "sd_orika_egao.webp"]) {
             const url = `${process.env.NEXT_PUBLIC_STATIC_ASSET_BASE_URL}/brand/${version}/${file}`;
             if (!html.includes(url)) throw new Error(`Built CDN Brand URL missing: ${file}`);
             console.log(`Built CDN Brand URL verified: ${url}`);
