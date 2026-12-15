@@ -6,8 +6,8 @@ import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { approvedSource, authorize, checkRuns, validateProvenance } from "../../scripts/production-provenance.mjs";
 
-// Verify independently against the protected squash of Platform Authority PR #794.
-const expectedPlatformAuthorityMergeSha = "50f7bf26d0ffd727cc8144e90525a4fd1f4a4235";
+// Verify independently against the protected squash of Platform Authority PR #799.
+const expectedPlatformAuthorityMergeSha = "157f03c46b3f9e063f7bdaa919d152b6183e89af";
 
 let root;
 let authority;
@@ -192,7 +192,7 @@ describe("exact alpha.62 Production provenance", () => {
       contract_version: "2.0.0-alpha.62", contract_artifact_id: "16752385417",
       contract_manifest_sha256: "8f77ff7129b2768328ad00974a5445306817a3d0bd3c1e3eb712b978dfd61d5a",
       client_pin: "2.0.0-alpha.62", testkit_pin: "2.0.0-alpha.62", public_openapi_pin: "2.0.0-alpha.56",
-      platform_runtime_source_sha: "e701bd6ac46d213f598672e626dc6c297caea09b",
+      platform_runtime_source_sha: "dea0b3c6ba70f0b2d449f3ab9824aa0c27394fb1",
       platform_authority_merge_sha: expectedPlatformAuthorityMergeSha,
       contract_archive_sha256: "986fb9bc690d19185bd9e33822524a68b99fba9abed6e6870ac0f501ef3f4a06",
       platform_source_sha: "1f4672a833a59f9aac58a15ccd8ded942d557046",
@@ -222,6 +222,12 @@ describe("exact alpha.62 Production provenance", () => {
   it.each([
     ["platform_runtime_source_sha", "45539dd8e1f156d04a81560acdcc4d3d3fc9edb9"],
     ["platform_runtime_source_sha", "1f4672a833a59f9aac58a15ccd8ded942d557046"],
+    ["platform_runtime_source_sha", "e701bd6ac46d213f598672e626dc6c297caea09b"], // superseded #791
+    ["platform_runtime_source_sha", "37ff990a9e0d79992ac3868504ad34cef3db4870"], // #796 reviewed head
+    ["platform_authority_merge_sha", "50f7bf26d0ffd727cc8144e90525a4fd1f4a4235"], // superseded #794
+    ["platform_authority_merge_sha", "cb869f5634ba8c94713b660bb2395183f0033f26"], // #799 reviewed head
+    ["platform_authority_merge_sha", "dea0b3c6ba70f0b2d449f3ab9824aa0c27394fb1"], // #796 runtime
+    ["platform_runtime_source_sha", "157f03c46b3f9e063f7bdaa919d152b6183e89af"], // authority is not the runtime
     ["platform_authority_merge_sha", "3eac5b33e64f90ad917dc37c3497f4c271c1ef09"], // #794 reviewed head
     ["platform_authority_merge_sha", "12bc8a4ebd62b7ffc090218f730409cd16c9d0a1"],
     ["platform_authority_merge_sha", "e701bd6ac46d213f598672e626dc6c297caea09b"],

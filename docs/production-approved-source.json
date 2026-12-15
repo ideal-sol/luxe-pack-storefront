@@ -3,7 +3,7 @@
   "repository": "ideal-sol/luxe-pack-storefront",
   "source_sha": "a64cacbafec52790f322c557d8f21acc9090be14",
   "source_pr": 312,
-  "authority": "Human-approved exact Runtime Source: PR #312 for NEWPROD-20261216. Reviewed HEAD 198c2464debbb2edcb8ab9d6001a6f5557a234ec and common tree 24a3fe8e8f9592068c5a933552a6ce62d0f1d593. Required checks 5/5 on 49460706551 and 49470614718. Platform contract #785, ledger #786 (REL-062), immutable artifact 16752385417 from run 49288629407, adopted in #308. Platform runtime #791. Keep GTM-5DQRPNN2, canonical public URL, CDN and compiled Build ID checks. Preserve the 35 existing object keys and matching HTTPS delivery of all six PNG files. Verify five new effect images for a total of 40 brand assets. Human approval covers source selection and authority preparation only. Authority Ready/Merge and formal Production Build/Dispatch/Stage/Cutover require separate Human GO.",
+  "authority": "Human-approved exact Runtime Source: PR #312 for NEWPROD-20261216. Reviewed HEAD 198c2464debbb2edcb8ab9d6001a6f5557a234ec and common tree 24a3fe8e8f9592068c5a933552a6ce62d0f1d593. Required checks 5/5 on 49460706551 and 49470614718. Platform contract #785, ledger #786 (REL-062), immutable artifact 16752385417 from run 49288629407, adopted in #308. Platform runtime #796 (application scope through #791), authority PR #799 at its verified squash. Keep GTM-5DQRPNN2, canonical public URL, CDN and compiled Build ID checks. Preserve the 35 existing object keys and matching HTTPS delivery of all six PNG files. Verify five new effect images for a total of 40 brand assets. Human approval covers Storefront authority preparation and the rendered brand workflow correction only. Authority Ready/Merge and formal Production Build/Dispatch/Stage/Cutover require separate Human GO.",
   "activation_authorized": false,
   "contract_version": "2.0.0-alpha.62",
   "artifact_id": "16752385417",
@@ -13,8 +13,8 @@
   "client_sha256": "a98414f41d4d864fbe15bd799ab40f02c375072fa99f5c7cd97dfb5fe45af299",
   "testkit_sha256": "3736343756575a7c09827ca2b18bfaa71e90fc7ec7ef1a0757b762def360c2de",
   "public_openapi_sha256": "3abeaa9b649c17a84ec8390c43af58ad94161947697f61f6dca16078dba749de",
-  "platform_runtime_source_sha": "e701bd6ac46d213f598672e626dc6c297caea09b",
-  "platform_authority_merge_sha": "50f7bf26d0ffd727cc8144e90525a4fd1f4a4235",
+  "platform_runtime_source_sha": "dea0b3c6ba70f0b2d449f3ab9824aa0c27394fb1",
+  "platform_authority_merge_sha": "157f03c46b3f9e063f7bdaa919d152b6183e89af",
   "public_openapi_version": "2.0.0-alpha.56",
   "contract_archive_sha256": "986fb9bc690d19185bd9e33822524a68b99fba9abed6e6870ac0f501ef3f4a06"
 }

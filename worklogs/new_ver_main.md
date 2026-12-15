@@ -1,3 +1,21 @@
+## NEWPROD-CDN-20261216 — Bind Platform authority and verify the rendered brand asset
+
+R3 / Strict Change / Application Runtime Activation deferred. Issue #315.
+Keep Storefront #312 (a64cacbafec52790f322c557d8f21acc9090be14) and the immutable
+REL-062 distribution from Platform #785, ledger #786, artifact 16752385417.
+Use Platform runtime #796 (dea0b3c6ba70f0b2d449f3ab9824aa0c27394fb1) and
+Platform authority #799 (157f03c46b3f9e063f7bdaa919d152b6183e89af).
+Authority PR checks 49570945296 passed. Track protected main run 49580269049.
+Retain the #791 feature scope, GTM-5DQRPNN2, Node 22.24.0, the 40-file
+manifest and all object keys. Reject stale or interchanged source pins.
+The #312 home page renders HomeAssist. The initial HTML from the existing
+diagnostic bundle includes the versioned sd_orika_egao.webp URL alongside
+the logo and favicon with the runtime CDN variables unset. Check those
+three URLs and reject missing, wrong or local paths. Retain the manifest,
+object keys, design, runtime source and all other build and handoff gates.
+Neither previous attempt is eligible for release. Keep the PR in draft.
+No merge, issuance or activation authorized. activation_authorized=false.
+
 ## NEWPROD-20261216 — Prepare production authority for Storefront #312
 
 R3 / Strict Change / Application Runtime Activation deferred. Issue #313.
