@@ -1,3 +1,7 @@
+## OLDFAST-20261215 — pre-PR OLD Test browser review
+
+Strict Change / R3 / Application Runtime Activation deferred. Documented the pre-PR browser workflow, paired Platform commit and shared OLD Test URLs and database. Integrated main through #312 with the exact upstream stylesheet and both worklog entries. Browser acceptance awaits the reviewed Platform installation.
+
 ## DESIGN-ADD6-20261215 — ページ移動時のスクロール位置
 
 Strict Change / R3 / Application Runtime Activation deferred。main 62d1ddf を基準に納品ZIPとパッチのSHA-256、CSS 2件の変更前後Blobを照合し、パッチを1回適用した。htmlのスクロールアンカーを無効にし、読み込み表示だけを含むページコンテナに限り高さを1画面分確保する。追加5のスクロール処理とClient／Testkit alpha.62を維持する。最終HEADの正式CIと隔離ブラウザの検証結果はPRに記録する。

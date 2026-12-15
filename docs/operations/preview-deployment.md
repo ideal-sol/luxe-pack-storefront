@@ -1,5 +1,7 @@
 # Storefront Preview deployment
 
+Use `oldtest-mode fast` for ordinary browser review and `oldtest-mode formal` for integration checks on the same OLD Test URLs. Switching keeps the shared data. For local pre-PR browser iteration after OLD Test host acceptance, follow [OLDFAST-20261215](../engineering-governance.md#oldfast-20261215-browser-review).
+
 ## Scope
 
 This runbook deploys a reviewed Storefront commit to

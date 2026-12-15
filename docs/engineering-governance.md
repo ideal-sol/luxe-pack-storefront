@@ -1,5 +1,11 @@
 # Storefront engineering governance
 
+## OLDFAST-20261215 browser review
+
+After OLD Test host acceptance, run Fast Preview from a local Storefront commit and a paired local Platform commit. Check `oldtest-mode status` for fast mode. Open https://test.luxe-pack.biz/ with preview Basic credentials. The paired Admin uses https://admin-test.luxe-pack.biz/login with preview Basic. Both modes share OLD Test data, including changes made in preview. Close old tabs and log in again when switching. Use formal mode for provider integration checks. Changes to the Client or Testkit are generated and used inside this preview only. Keep the formal vendored packages and release authority in the protected PR process. After Human browser confirmation, open the PR and run the existing five checks, fresh review and squash merge. The setup change itself follows formal review and merge before activation.
+
+See the [Platform Fast Preview runbook](https://github.com/ideal-sol/oripa/blob/main/docs/operations/deployment/old-test-fast-preview.md) for commands, rollback and source selection.
+
 - Status: **Canonical**
 - Effective: **2026-08-30**
 - Decision: **Engineering Safety Strict / Git Ceremony Lite**
