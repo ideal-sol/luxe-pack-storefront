@@ -1,5 +1,7 @@
 # Storefront Preview deployment
 
+For local pre-PR browser iteration after OLD Test host acceptance, follow [OLDFAST-20261215](../engineering-governance.md#oldfast-20261215-browser-review).
+
 ## Scope
 
 This runbook deploys a reviewed Storefront commit to

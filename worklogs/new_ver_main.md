@@ -1,3 +1,7 @@
+## OLDFAST-20261215 — pre-PR OLD Test browser review
+
+Strict Change / R3 / Application Runtime Activation deferred. Documented the pre-PR browser workflow, paired Platform commit and dedicated OLD Test HTTPS origin. Formal contract pins and release verification remain in force. Browser acceptance awaits the reviewed Platform installation.
+
 ## GRADEADOPT-20261214 — 抽選時点のグレードを返す正式Client／Testkit alpha.62を採用
 
 Strict Change / R3 / Application Runtime Activation deferred。Platform #785、台帳 #786の正式Artifact 16752385417を照合し、Client／Testkitの相対file依存、バージョンヘッダー、OLD Test専用Node検証をalpha.62に固定した。最低Public APIはalpha.56、Site Schemaはalpha.23。既存のブランド素材と過去の配布物を保持する。抽選3経路の記録済みグレード・現在の訂正名と、ID・slug両経路のラインナップの現在グレードを検証対象とした。
