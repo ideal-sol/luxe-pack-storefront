@@ -75,12 +75,16 @@ describe("exact alpha.62 Production provenance", () => {
     expect(() => validateProvenance(root, authority)).toThrow("Runtime toolchain pin mismatch");
   });
 
-  it("pins the Human-approved PR312 Runtime Source independently of Workflow/main without Activation GO", () => {
-    expect(approvedSource.source_sha).toBe("a64cacbafec52790f322c557d8f21acc9090be14");
-    expect(approvedSource.source_pr).toBe(312);
+  it("pins the Human-approved PR320 Runtime Source independently of Workflow/main without Activation GO", () => {
+    expect(approvedSource.source_sha).toBe("4799fe650a1b69429adb2303f5a46c42b566786e");
+    expect(approvedSource.source_pr).toBe(320);
     expect(approvedSource.source_sha).not.toBe("1e3ba92780825a12485f651ea79025ad47f1321b");
-    expect(approvedSource.authority).toContain("24a3fe8e8f9592068c5a933552a6ce62d0f1d593");
-    expect(approvedSource.authority).toContain("198c2464debbb2edcb8ab9d6001a6f5557a234ec");
+    expect(approvedSource.authority).toContain("1726f7469d53b4af5f1f703a4d1dbb566bc64e0e");
+    expect(approvedSource.authority).toContain("b27cecefd01c3ffc9e4d401a892731ed8b277c8a");
+    expect(approvedSource.source_sha).not.toBe("a64cacbafec52790f322c557d8f21acc9090be14");
+    expect(approvedSource.authority).toContain("Required checks 5/5 on 49717825164");
+    expect(approvedSource.authority).toContain("External semver 6.3.2 and 7.8.6");
+    expect(approvedSource.authority).toContain("Stage, deployment, activation and Production GO remain unauthorized");
     expect(approvedSource.authority).toContain("49470614718");
     expect(approvedSource.authority).toContain("immutable artifact 16752385417");
     expect(approvedSource.authority).toContain("matching HTTPS delivery of all six PNG files");
@@ -188,7 +192,7 @@ describe("exact alpha.62 Production provenance", () => {
 
   it("accepts approved source pins, immutable artifact identity and every digest", () => {
     expect(validateProvenance(root)).toMatchObject({
-      source_sha: "a64cacbafec52790f322c557d8f21acc9090be14",
+      source_sha: "4799fe650a1b69429adb2303f5a46c42b566786e",
       contract_version: "2.0.0-alpha.62", contract_artifact_id: "16752385417",
       contract_manifest_sha256: "8f77ff7129b2768328ad00974a5445306817a3d0bd3c1e3eb712b978dfd61d5a",
       client_pin: "2.0.0-alpha.62", testkit_pin: "2.0.0-alpha.62", public_openapi_pin: "2.0.0-alpha.56",
