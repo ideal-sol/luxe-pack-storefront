@@ -1,3 +1,21 @@
+## SFAUTH318-20261216 — Pin production authority to Storefront PR 318
+
+R3 / Strict Change / Application Runtime Activation deferred. Issue #323.
+NEWPROD-20261216-SF318. activation_authorized=false.
+Bind production authority to the verified #318 squash and its 55-entry brand manifest. Keep REL-062, Platform #796 and #799, and the existing workflow.
+Human selected PR #318 squash 721c99a869be210fa6021b40927e8c1c97a4504d.
+Reviewed HEAD b0453ec503daa4ac0a9e08e658e35959d0cb8401, matching tree 99625a49e0024e7349c254e020f487ec0a790e4e.
+Required checks passed 5/5 on run 49751620930. Reuse the reported Formal
+Technical PASS and browser confirmation for this source. No test deployment.
+Verified the production provenance CLI, positive and negative tests, frozen
+lockfile, vendor digests, unchanged semver resolutions, 40 retained objects
+and 15 new WebP entries for the three additional effect series.
+Manifest version sha256-a43faa769f2abfb4903f6f99182ecc2fe741376b28388582444aec02ff9646ae.
+Keep the #318 application, workflow, GTM and REL-062 unchanged.
+No later runtime changes. Human approval is conditional
+on all five checks and fresh Strict review with zero findings. No deployment,
+migration, activation or GO. Preserve the current deployment on failure.
+
 ## DESIGN-ADD7-20261215 — 演出早見表の狭幅表示補正（#317、Draft PR #318）
 
 Strict Change / R3 / Application Runtime Activation deferred。Human承認に基づき、新規3編だけ説明文を狭幅で通常の折り返しに戻し、さらに狭い画面では星を説明文の下へ配置。320pxで3編、390pxでオリカ編に発生していたカード内の見切れに対応した。ポケゾウ編、グレードバッジ、画像、Manifestは変更なし。配信確認・表示検証と固定HEADのレビューはPRに記録する。環境反映なし。

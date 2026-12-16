@@ -1,9 +1,9 @@
 {
   "schema_version": "1.0",
   "repository": "ideal-sol/luxe-pack-storefront",
-  "source_sha": "4799fe650a1b69429adb2303f5a46c42b566786e",
-  "source_pr": 320,
-  "authority": "Human-approved exact Runtime Source: PR #320 for NEWPROD-20261216. Reviewed HEAD b27cecefd01c3ffc9e4d401a892731ed8b277c8a and common tree 1726f7469d53b4af5f1f703a4d1dbb566bc64e0e. Required checks 5/5 on 49717825164. External semver 6.3.2 and 7.8.6. Preserve #312 application and design (checks 49460706551 and 49470614718). Platform contract #785, ledger #786 (REL-062), immutable artifact 16752385417 from run 49288629407, adopted in #308. Platform runtime #796 (application scope through #791), authority PR #799 at its verified squash. Keep GTM-5DQRPNN2, canonical public URL, CDN and compiled Build ID checks. Preserve the 35 existing object keys and matching HTTPS delivery of all six PNG files. Verify five new effect images for a total of 40 brand assets. Authority Ready/Merge and formal Production Build/Dispatch/Stage/Cutover require separate Human GO. Human approval for stage 5-C covers conditional authority merge and one formal Storefront build after verification. Stage, deployment, activation and Production GO remain unauthorized.",
+  "source_sha": "721c99a869be210fa6021b40927e8c1c97a4504d",
+  "source_pr": 318,
+  "authority": "Human-approved exact Runtime Source: PR #318 for NEWPROD-20261216-SF318. Reviewed HEAD b0453ec503daa4ac0a9e08e658e35959d0cb8401 and common tree 99625a49e0024e7349c254e020f487ec0a790e4e. Required checks 5/5 on 49751620930. External semver 6.3.2 and 7.8.6 retained from #320. Platform contract #785, ledger #786 (REL-062), immutable artifact 16752385417 from run 49288629407, adopted in #308. Platform runtime #796 (application scope through #791), authority PR #799 at its verified squash. Keep GTM-5DQRPNN2, canonical public URL, CDN and compiled Build ID checks. Preserve all 40 existing object keys and matching HTTPS delivery of all six PNG files. Verify 15 new effect images for a total of 55 brand assets. Manifest version sha256-a43faa769f2abfb4903f6f99182ecc2fe741376b28388582444aec02ff9646ae. Authority Ready/Merge and formal Production Build/Dispatch/Stage/Cutover require separate Human GO. Human approval covers this authority merge after verification and one Storefront issuance if needed. Stage, deployment, activation and Production GO remain unauthorized.",
   "activation_authorized": false,
   "contract_version": "2.0.0-alpha.62",
   "artifact_id": "16752385417",
