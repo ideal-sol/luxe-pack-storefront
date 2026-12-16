@@ -1,3 +1,19 @@
+## SFSEMVER-20261216 — Patch external semver resolutions for production
+
+R3 / Strict Change / Application Runtime Activation deferred. Issue #319.
+NEWPROD-20261216. activation_authorized=false.
+Update only semver in the lockfile for GHSA-rfgr-cjwv-66j6. Preserve the exact development-only Site Schema pin and immutable vendor distribution.
+Frozen install with pnpm 10.12.1 on Node 22.24.0. Production audit with
+pnpm 11.25.0 went from two Moderate findings to zero across all severities.
+Full audit passed policy with two Low, eleven Moderate and zero High or Critical.
+Next 16.4.5 resolves sharp with semver 7.8.6 and Babel with 6.3.2.
+Site Schema alpha.23 still pins 7.8.5 in development. The compiled Next copy
+is separate and unchanged. Vendor integrity and audit policy tests passed.
+Keep #312 application and design, REL-062, GTM and brand assets unchanged.
+Exclude #318, new features and contract changes. Human approval is conditional
+on all five checks and fresh Strict review with zero findings. No deployment,
+migration, activation or GO. Preserve the current deployment on failure.
+
 ## NEWPROD-CDN-20261216 — Bind Platform authority and verify the rendered brand asset
 
 R3 / Strict Change / Application Runtime Activation deferred. Issue #315.
