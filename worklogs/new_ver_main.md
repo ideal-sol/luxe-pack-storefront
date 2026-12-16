@@ -1,3 +1,7 @@
+## DESIGN-ADD7-20261215 — 景品画像のグレードバッジ
+
+Strict Change / R3 / Application Runtime Activation deferred。main 60a503f3 で納品 v1.0 の変更前Blobを照合し、パッチを1回適用した。theme-oripoke.css への25行の追加のみで、グレードバッジを黄色のグラデーションと白枠に変更し、画像の種類に応じて位置とサイズを調整した。変更後Blobは 678d5142c5dfec66b976754a1806855b7219b883 で納品CSSと完全一致。等級ラベル、グレードの取得と表示条件、追加6のスクロール制御、Client／Testkit alpha.62 は変更なし。隔離Chromiumの表示確認と最終HEADのCI・レビュー結果はPRに記録する。
+
 ## NEWPROD-CDN-20261216 — Bind Platform authority and verify the rendered brand asset
 
 R3 / Strict Change / Application Runtime Activation deferred. Issue #315.
