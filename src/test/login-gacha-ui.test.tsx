@@ -78,14 +78,39 @@ describe("login Gacha detail/session", () => {
     await waitFor(() => expect(router.replace).toHaveBeenCalled());
     expect(screen.queryByRole("button", { name: "1回抽選する" })).not.toBeInTheDocument();
   });
-  it("renders dedicated detail fields and leaves rates absent", async () => {
-    const api = client(); render(wrap(<LoginGachaDetailView gachaId={id} />, api));
-    expect(await screen.findByRole("heading", { name: "Daily" })).toBeInTheDocument();
-    expect(api.getLoginGacha).toHaveBeenCalledWith(id);
+  it.each([daily, signup])("starts with collapsible notices closed and leaves rates absent for $gacha_type", async (summary) => {
+    const api = client();
+    vi.mocked(api.getLoginGacha).mockResolvedValue(response({ data: { ...detail, ...summary } }));
+    render(wrap(<LoginGachaDetailView gachaId={summary.id} />, api));
+    expect(await screen.findByRole("heading", { name: summary.title })).toBeInTheDocument();
+    expect(api.getLoginGacha).toHaveBeenCalledWith(summary.id);
     expect(screen.getByText("説明")).toBeInTheDocument();
-    expect(screen.getByText("注意事項")).toBeInTheDocument();
-    expect(screen.getByText("注意事項・ご利用条件").closest("details")).toHaveAttribute("open");
+    const toggle = screen.getByText("注意事項・ご利用条件").closest("summary")!;
+    const notices = toggle.closest("details");
+    expect(notices).toHaveClass("oripa-accordion");
+    expect(notices).not.toHaveAttribute("open");
+    fireEvent.click(toggle);
+    expect(notices).toHaveAttribute("open");
+    expect(screen.getByText("注意事項")).toBeVisible();
+    fireEvent.click(toggle);
+    expect(notices).not.toHaveAttribute("open");
     expect(screen.queryByText(/排出率|確率/)).not.toBeInTheDocument();
+  });
+  it.each([daily, signup])("uses the standard single and multi-prize layouts per rank for $gacha_type", async (summary) => {
+    const api = client();
+    const ranks = ["1等", "2等"].map((name) => ({ id: name, name, lineup_image: null, result_image: null, video: null }));
+    const prizes = ["A", "B", "C"].map((name) => ({
+      id: name, name, rank_id: name === "B" ? "1等" : "2等", exchange_points: 1, asset: null,
+    }));
+    vi.mocked(api.getLoginGacha).mockResolvedValue(response({ data: { ...detail, ...summary, ranks, prizes, notices: null } }));
+    render(wrap(<LoginGachaDetailView gachaId={summary.id} />, api));
+    const single = await screen.findByRole("region", { name: "1等" });
+    const multiple = screen.getByRole("region", { name: "2等" });
+    expect(single.querySelector(".oripa-lineup__cards")).toHaveAttribute("data-single", "true");
+    expect(multiple.querySelector(".oripa-lineup__cards")).not.toHaveAttribute("data-single");
+    expect(within(single).getByRole("group", { name: "B" }).querySelector(".oripa-lineup__photo")).toHaveTextContent("画像を準備中");
+    expect(within(multiple).getAllByRole("group").map((card) => card.getAttribute("aria-label"))).toEqual(["A", "C"]);
+    expect(screen.queryByText("注意事項・ご利用条件")).not.toBeInTheDocument();
   });
   it("discards User A detail and ignores its late request after switching to User B", async () => {
     let finish!: (value: ReturnType<typeof response<{ data: LoginGachaDetail }>>) => void;
@@ -147,6 +172,9 @@ it.each([daily, signup])("connects exchange-only purchase notices for $gacha_typ
   const prizes: LoginGachaDetail["prizes"] = ["限定B", "限定D"].map((name, i) => ({ id: String(i), name, rank_id: "r", exchange_points: 1, asset: null, exchange_only: true }));
   vi.mocked(api.getLoginGacha).mockResolvedValue(response({ data: { ...detail, ...summary, notices: null, prizes } }));
   render(wrap(<LoginGachaDetailView gachaId={summary.id} />, api));
+  const toggle = (await screen.findByText("注意事項・ご利用条件")).closest("summary")!;
+  expect(toggle.closest("details")).not.toHaveAttribute("open");
+  fireEvent.click(toggle);
   const notice = await screen.findByRole("region", { name: "コイン交換限定景品の注意事項" });
   expect(within(notice).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["限定B", "限定D"]);
 });

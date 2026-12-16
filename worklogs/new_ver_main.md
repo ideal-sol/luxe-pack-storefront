@@ -1,3 +1,9 @@
+## DESIGN-ADD9-20261216 — ログインボーナス・新規登録限定オリパ詳細の表示統一
+
+Strict Change / R3 / Application Runtime Activation deferred。対象2種類で共通の詳細画面に通常オリパのアコーディオンと等級別のカード配置を適用した。注意事項を初期状態で閉じ、コイン交換限定の案内と本文を保持。1件の等級は中央に1枚、複数件は既存のレスポンシブ列を使い、画像は縦横比を保って全体を表示する。
+
+通常オリパの実装、メインバナー、等級見出し、抽選条件、固定操作パネル、契約、依存関係は変更なし。両種別の開閉、交換限定の案内、単品・複数の表示と順序をテストに追加。隔離ブラウザでの比較・正式CI・固定HEADレビューはPRに記録する。環境反映なし。
+
 ## SFAUTH318-20261216 — Pin production authority to Storefront PR 318
 
 R3 / Strict Change / Application Runtime Activation deferred. Issue #323.

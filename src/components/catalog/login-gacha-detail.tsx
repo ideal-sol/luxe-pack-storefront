@@ -63,6 +63,7 @@ function AuthenticatedDetail({ gachaId }: { readonly gachaId: string }) {
   const detail = state.detail;
   const signup = detail.gacha_type === "signup_once";
   const thumbnail = detail.thumbnail?.media_type === "image" ? detail.thumbnail : null;
+  const exchangeOnlyNames = (detail.prizes ?? []).filter((prize) => prize.exchange_only === true).map((prize) => prize.name);
   return <article className="gacha-detail">
     <nav aria-label="パンくず" className="gacha-detail__breadcrumb"><Link href="/">ホーム</Link><span aria-hidden="true">/</span><span aria-current="page">{detail.title}</span></nav>
     <section className="gacha-detail__hero">
@@ -73,13 +74,38 @@ function AuthenticatedDetail({ gachaId }: { readonly gachaId: string }) {
         <dl className="gacha-detail__facts"><div><dt>1回</dt><dd>{detail.price_points === 0 ? "無料" : `${new Intl.NumberFormat("ja-JP").format(detail.price_points)} コイン`}</dd></div></dl>
       </div>
     </section>
-    {(detail.notices || (detail.prizes ?? []).some((prize) => prize.exchange_only === true)) && <details className="gacha-notices" open><summary>注意事項・ご利用条件</summary><p>{detail.notices}</p><ExchangeOnlyNotice names={(detail.prizes ?? []).filter((prize) => prize.exchange_only === true).map((prize) => prize.name)} /></details>}
+    {(detail.notices || exchangeOnlyNames.length > 0) && (
+      <details className="oripa-accordion">
+        <summary>
+          <span className="oripa-accordion__title">注意事項・ご利用条件</span>
+          <span aria-hidden="true" className="oripa-accordion__chevron">▼</span>
+          <span className="oripa-accordion__note">※ご購入前に必ずご確認ください</span>
+        </summary>
+        <div className="oripa-accordion__body">
+          {detail.notices && <p>{detail.notices}</p>}
+          <ExchangeOnlyNotice names={exchangeOnlyNames} />
+        </div>
+      </details>
+    )}
     <section aria-labelledby="gacha-prizes" className="gacha-prizes">
       <header className="gacha-section-heading"><h2 id="gacha-prizes">景品ラインナップ</h2></header>
-      {detail.ranks.map((rank) => <section aria-labelledby={`rank-${rank.id}`} className="prize-rank" key={rank.id}>
-        <header><h3 aria-label={rank.name} id={`rank-${rank.id}`}><RankLineupImage image={rank.lineup_image} name={rank.name} /></h3></header>
-        <div className="prize-rank__grid">{detail.prizes.filter((prize) => prize.rank_id === rank.id).map((prize) => <div aria-label={prize.name} className="prize-rank__prize" key={prize.id}><CatalogAsset alt={prize.asset?.alt_text ?? prize.name} fallbackLabel="画像を準備中" src={prize.asset?.media_type === "image" ? prize.asset.path : null} /></div>)}</div>
-      </section>)}
+      {detail.ranks.map((rank) => {
+        const prizes = detail.prizes.filter((prize) => prize.rank_id === rank.id);
+        return (
+          <section aria-labelledby={`rank-${rank.id}`} className="prize-rank oripa-lineup__tier" key={rank.id}>
+            <header><h3 aria-label={rank.name} id={`rank-${rank.id}`}><RankLineupImage image={rank.lineup_image} name={rank.name} /></h3></header>
+            <div className="oripa-lineup__cards w-full" data-single={prizes.length === 1 ? "true" : undefined}>
+              {prizes.map((prize) => (
+                <div aria-label={prize.name} className="oripa-lineup__card" key={prize.id} role="group">
+                  <div className="oripa-lineup__photo">
+                    <CatalogAsset alt={prize.asset?.alt_text ?? prize.name} fallbackLabel="画像を準備中" src={prize.asset?.media_type === "image" ? prize.asset.path : null} />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        );
+      })}
     </section>
     {detail.description && <section aria-labelledby="gacha-description" className="gacha-description"><header className="gacha-section-heading"><h2 id="gacha-description">オリパ説明</h2></header><p>{detail.description}</p></section>}
     <LoginGachaDrawPanel detail={detail} />
