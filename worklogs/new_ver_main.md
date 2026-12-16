@@ -1,3 +1,19 @@
+## SFSOURCE-20261216 — Pin production authority to the reviewed semver fix
+
+R3 / Strict Change / Application Runtime Activation deferred. Issue #321.
+NEWPROD-20261216. activation_authorized=false.
+Bind the reviewed security maintenance squash to the production manifest and regression tests. Preserve Platform #796 and #799, REL-062 and the approved workflow.
+Human selected PR #320 squash 4799fe650a1b69429adb2303f5a46c42b566786e.
+Reviewed HEAD b27cecefd01c3ffc9e4d401a892731ed8b277c8a, matching tree 1726f7469d53b4af5f1f703a4d1dbb566bc64e0e.
+Run 49717825164 passed 5/5. External semver 6.3.2 and 7.8.6 cleared the two
+Production findings. Keep the development-only Site Schema pin and Next copy.
+Validated CLI provenance on the exact checkout and ran positive and negative
+provenance tests. Workflow, image checks and all contract pins unchanged.
+Keep #312 application and design, REL-062, GTM and brand assets unchanged.
+Exclude #318, new features and contract changes. Human approval is conditional
+on all five checks and fresh Strict review with zero findings. No deployment,
+migration, activation or GO. Preserve the current deployment on failure.
+
 ## SFSEMVER-20261216 — Patch external semver resolutions for production
 
 R3 / Strict Change / Application Runtime Activation deferred. Issue #319.
