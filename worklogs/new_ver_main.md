@@ -2,6 +2,38 @@
 
 Strict Change / R3 / Application Runtime Activation deferred。main 60a503f3 で納品 v1.0 の変更前Blobを照合し、パッチを1回適用した。theme-oripoke.css への25行の追加のみで、グレードバッジを黄色のグラデーションと白枠に変更し、画像の種類に応じて位置とサイズを調整した。変更後Blobは 678d5142c5dfec66b976754a1806855b7219b883 で納品CSSと完全一致。等級ラベル、グレードの取得と表示条件、追加6のスクロール制御、Client／Testkit alpha.62 は変更なし。隔離Chromiumの表示確認と最終HEADのCI・レビュー結果はPRに記録する。
 
+## SFSOURCE-20261216 — Pin production authority to the reviewed semver fix
+
+R3 / Strict Change / Application Runtime Activation deferred. Issue #321.
+NEWPROD-20261216. activation_authorized=false.
+Bind the reviewed security maintenance squash to the production manifest and regression tests. Preserve Platform #796 and #799, REL-062 and the approved workflow.
+Human selected PR #320 squash 4799fe650a1b69429adb2303f5a46c42b566786e.
+Reviewed HEAD b27cecefd01c3ffc9e4d401a892731ed8b277c8a, matching tree 1726f7469d53b4af5f1f703a4d1dbb566bc64e0e.
+Run 49717825164 passed 5/5. External semver 6.3.2 and 7.8.6 cleared the two
+Production findings. Keep the development-only Site Schema pin and Next copy.
+Validated CLI provenance on the exact checkout and ran positive and negative
+provenance tests. Workflow, image checks and all contract pins unchanged.
+Keep #312 application and design, REL-062, GTM and brand assets unchanged.
+Exclude #318, new features and contract changes. Human approval is conditional
+on all five checks and fresh Strict review with zero findings. No deployment,
+migration, activation or GO. Preserve the current deployment on failure.
+
+## SFSEMVER-20261216 — Patch external semver resolutions for production
+
+R3 / Strict Change / Application Runtime Activation deferred. Issue #319.
+NEWPROD-20261216. activation_authorized=false.
+Update only semver in the lockfile for GHSA-rfgr-cjwv-66j6. Preserve the exact development-only Site Schema pin and immutable vendor distribution.
+Frozen install with pnpm 10.12.1 on Node 22.24.0. Production audit with
+pnpm 11.25.0 went from two Moderate findings to zero across all severities.
+Full audit passed policy with two Low, eleven Moderate and zero High or Critical.
+Next 16.4.5 resolves sharp with semver 7.8.6 and Babel with 6.3.2.
+Site Schema alpha.23 still pins 7.8.5 in development. The compiled Next copy
+is separate and unchanged. Vendor integrity and audit policy tests passed.
+Keep #312 application and design, REL-062, GTM and brand assets unchanged.
+Exclude #318, new features and contract changes. Human approval is conditional
+on all five checks and fresh Strict review with zero findings. No deployment,
+migration, activation or GO. Preserve the current deployment on failure.
+
 ## NEWPROD-CDN-20261216 — Bind Platform authority and verify the rendered brand asset
 
 R3 / Strict Change / Application Runtime Activation deferred. Issue #315.
