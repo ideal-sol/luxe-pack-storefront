@@ -1,3 +1,7 @@
+## DESIGN-ADD7-20261215 — 演出早見表の狭幅表示補正（#317、Draft PR #318）
+
+Strict Change / R3 / Application Runtime Activation deferred。Human承認に基づき、新規3編だけ説明文を狭幅で通常の折り返しに戻し、さらに狭い画面では星を説明文の下へ配置。320pxで3編、390pxでオリカ編に発生していたカード内の見切れに対応した。ポケゾウ編、グレードバッジ、画像、Manifestは変更なし。配信確認・表示検証と固定HEADのレビューはPRに記録する。環境反映なし。
+
 ## DESIGN-ADD7-20261215 — 追加7・追加8の統合（#317、Draft PR #318）
 
 Strict Change / R3 / Application Runtime Activation deferred。main 71abea9c のsemver修正と本番Source指定を取り込み、追加7を保持したまま追加8の納品パッチを適用した。統合後のCSSは指定Blobと一致。ポケゾウ編に続いて遺跡編・バトル編・オリカ編を表示し、各編の入口を既存の詳細画面から開けるようにした。
