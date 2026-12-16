@@ -3,7 +3,25 @@ import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join, extname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const BRAND_FILE_COUNT = 40;
+export const BRAND_FILE_COUNT = 55;
+export const POKEZOU_BRAND_VERSION = "sha256-9780b2265ceb442cfec5dae0713c50f30387bec3223b4046ed54f4fcea47bc45";
+const NEW_SERIES_IMAGE_PATHS = new Map([
+  ["effects/battle_hiza.webp", "2769f5d4aa40a5690906a8dd831307cb7b8a1049f46e1ca950e7b136aca01377"],
+  ["effects/battle_shogeki.webp", "2d6f3b0e689d4cba6b52728c560cc344bb0137d34229634b5a1fae80da29ea14"],
+  ["effects/battle_sukedachi.webp", "29894d19583e23632a9fc7a33c7ccb6d2553d753c1a98bf8717f5ba0e7d669aa"],
+  ["effects/battle_taiketsu.webp", "f383e5b1494020f6516637efcc638b77b01141ad5009056708ece010c9a8c4ee"],
+  ["effects/battle_tatsu.webp", "4553aab4fb0d60307c92e62e715e963b0819c9c047101bc6a37448ffdc592b1c"],
+  ["effects/iseki_cutin.webp", "6d48275b3fd9a690080dad2bebecd9d35f9f601bef165f3eab624f8337d6c37e"],
+  ["effects/iseki_kokuchi.webp", "516186e78eb4006a0598924ecf5c5c4c6bd229b60844ea9ded8d173813ba8d0a"],
+  ["effects/iseki_mamorigami.webp", "6ac7eb114e7836548764e7c8613bffb24990e5da4bad22d7be9ae0f0bf5ac4ff"],
+  ["effects/iseki_tobira.webp", "0e4cf793c572450aee4b8734a409e279a16253a416ad28512b219efe0852d5a6"],
+  ["effects/iseki_tsujo.webp", "ff2b2734c0963f50582a4fa0e025d978cdf946523571b1c9bd3b6fa0a9ff686e"],
+  ["effects/orika_cardmau.webp", "ded3583d043fbd97dc5e412b1dfa1022f8ac253e7beea21a50d83b7df85530db"],
+  ["effects/orika_daremo.webp", "0366c570cd5b77d6f5e3f51bcaafe38bcb091894f01445aabd39362712113f36"],
+  ["effects/orika_gyoretsu.webp", "4735d9ebebc219e7c274993d217296f6e121b27c6725c36ec04d280592f2f572"],
+  ["effects/orika_hitori.webp", "a311cb87dae7a4b07d606331c13eba2b019d5ead8b2eea2303a666e1e0954045"],
+  ["effects/orika_niji.webp", "37eb4ea967c87430abcbee95cbc4bb159d3eca4d20b4ca1910341a401bf05b38"],
+]);
 export const CARD_BRAND_VERSION = "sha256-20f54ff39b4ae5e8d9a7272494fd9914df0f8835d780729f22ca1a3006566ac3";
 export const EFFECT_IMAGE_PATHS = new Map([
   ["effects/pokezou_bench1.webp", "ce84a1a32896fac40632e39371060b26d1801797deb1096cf5c7153a370f4734"],
@@ -67,7 +85,8 @@ export function generateBrandManifest(root = "public/brand") {
     const bytes = readFileSync(join(root, relative_path));
     return { relative_path, content_type: contentType(relative_path, bytes), byte_size: bytes.length, sha256: digest(bytes) };
   });
-  const cardPrior = entries.filter(entry => !EFFECT_IMAGE_PATHS.has(entry.relative_path));
+  const effectPrior = entries.filter(entry => !NEW_SERIES_IMAGE_PATHS.has(entry.relative_path));
+  const cardPrior = effectPrior.filter(entry => !EFFECT_IMAGE_PATHS.has(entry.relative_path));
   const flowPrior = cardPrior.filter(entry => !CARD_BRAND_IMAGE_PATHS.has(entry.relative_path));
   const paymentPrior = flowPrior.filter(entry => !FLOW_STEP_IMAGE_PATHS.has(entry.relative_path));
   const prior = paymentPrior.filter(entry => !PAYMENT_IMAGE_PATHS.has(entry.relative_path));
@@ -98,15 +117,19 @@ export function generateBrandManifest(root = "public/brand") {
   if (cardPrior.length !== 35 || `sha256-${digest(JSON.stringify(cardPrior))}` !== CARD_BRAND_VERSION) {
     throw new Error("Existing card brand assets changed; allocate a new immutable asset version");
   }
-  for (const [path, sha] of EFFECT_IMAGE_PATHS) {
+  for (const [path, sha] of [...EFFECT_IMAGE_PATHS, ...NEW_SERIES_IMAGE_PATHS]) {
     if (entries.find(entry => entry.relative_path === path)?.sha256 !== sha) throw new Error(`Effect image changed: ${path}`);
+  }
+  if (effectPrior.length !== 40 || `sha256-${digest(JSON.stringify(effectPrior))}` !== POKEZOU_BRAND_VERSION) {
+    throw new Error("Existing effect assets changed; allocate a new immutable asset version");
   }
   return {
     schema_version: 1,
     version,
     files: entries.map((entry) => {
       const path = entry.relative_path;
-      const assetVersion = EFFECT_IMAGE_PATHS.has(path) ? version
+      const assetVersion = NEW_SERIES_IMAGE_PATHS.has(path) ? version
+        : EFFECT_IMAGE_PATHS.has(path) ? POKEZOU_BRAND_VERSION
         : CARD_BRAND_IMAGE_PATHS.has(path) ? CARD_BRAND_VERSION
         : FLOW_STEP_IMAGE_PATHS.has(path) ? FLOW_STEP_BRAND_VERSION
         : PAYMENT_IMAGE_PATHS.has(path) ? PAYMENT_BRAND_VERSION

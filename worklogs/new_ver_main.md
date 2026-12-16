@@ -1,3 +1,9 @@
+## DESIGN-ADD7-20261215 — 追加7・追加8の統合（#317、Draft PR #318）
+
+Strict Change / R3 / Application Runtime Activation deferred。main 71abea9c のsemver修正と本番Source指定を取り込み、追加7を保持したまま追加8の納品パッチを適用した。統合後のCSSは指定Blobと一致。ポケゾウ編に続いて遺跡編・バトル編・オリカ編を表示し、各編の入口を既存の詳細画面から開けるようにした。
+
+納品WebP 15枚のハッシュと寸法を照合し、既存40件のキーと内容を維持して55件のManifestを生成した。本番用Workflowは新しい55件版を検証対象に加え、過去の版も引き続き検証する。対象テストとCIの記録はPRに集約する。S3への配置は後続のHuman作業。ブラウザ確認と固定HEADレビューも後続工程とし、環境反映は行わない。
+
 ## DESIGN-ADD7-20261215 — 景品画像のグレードバッジ
 
 Strict Change / R3 / Application Runtime Activation deferred。main 60a503f3 で納品 v1.0 の変更前Blobを照合し、パッチを1回適用した。theme-oripoke.css への25行の追加のみで、グレードバッジを黄色のグラデーションと白枠に変更し、画像の種類に応じて位置とサイズを調整した。変更後Blobは 678d5142c5dfec66b976754a1806855b7219b883 で納品CSSと完全一致。等級ラベル、グレードの取得と表示条件、追加6のスクロール制御、Client／Testkit alpha.62 は変更なし。隔離Chromiumの表示確認と最終HEADのCI・レビュー結果はPRに記録する。

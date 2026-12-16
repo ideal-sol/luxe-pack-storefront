@@ -2912,3 +2912,49 @@ body:has(.oripa-draw) .site-footer { padding-bottom: calc(var(--mobile-navigatio
 html:has(.gacha-detail-page) { overflow-anchor: none; }
 .page-container:has(> .loading-state:only-child),
 .page-container:has(> .catalog-loading:only-child) { min-height: 100vh; }
+
+/* ---------- 追加8：演出早見表の編ごとの色（2026-12-16） ----------
+   デザイン 2026-12-16 の _演出早見表_色.css をそのまま移したもの。.ens-stage に iseki・battle・orika を付けると色が変わる
+   （付けなければポケゾウ編の紫）。 */
+.ens-stage.iseki{background:
+  repeating-conic-gradient(from 0deg at 50% 10%,rgba(255,255,255,.055) 0deg 4deg,rgba(255,255,255,0) 4deg 9deg),
+  radial-gradient(90% 55% at 50% 6%,#1F6B4A 0%,#0D3B2C 42%,#071A14 100%);}
+.ens-stage.iseki::before,.ens-stage.iseki::after{background:repeating-linear-gradient(135deg,#FFD54A 0 22px,#19A06A 22px 44px);}
+.ens-stage.iseki .ens-pick a:not(.on){color:#FFECCD;}
+.ens-stage.iseki .ens-ttl h3{text-shadow:0 3px 0 #0B6B45,0 0 16px rgba(255,210,70,.6);}
+.ens-stage.iseki .ens-ttl .ld,.ens-stage.iseki .ens-secret .ds{color:#FFECCD;}
+.ens-stage.iseki .ens .ds{color:#F0E6D2;}
+.ens-stage.iseki .ens .it .in{background:linear-gradient(180deg,rgba(0,0,0,.55),rgba(0,0,0,.8)),linear-gradient(180deg,#0D3B2C,#071A14);}
+.ens-stage.iseki .ens-secret .sc{border-color:#FFB62D;background:linear-gradient(180deg,rgba(0,0,0,.5),rgba(0,0,0,.75)),linear-gradient(180deg,#1F6B4A,#071A14);}
+.ens-stage.iseki .ens-secret .q{border-color:#FFB62D;color:#FFB62D;text-shadow:0 0 12px #FFB62D;}
+
+.ens-stage.battle{background:
+  repeating-conic-gradient(from 0deg at 50% 10%,rgba(255,255,255,.055) 0deg 4deg,rgba(255,255,255,0) 4deg 9deg),
+  radial-gradient(90% 55% at 50% 6%,#B02A1F 0%,#5C0F0F 42%,#1A0707 100%);}
+.ens-stage.battle::before,.ens-stage.battle::after{background:repeating-linear-gradient(135deg,#FFD54A 0 22px,#FF3D1F 22px 44px);}
+.ens-stage.battle .ens-pick a:not(.on){color:#FFECCD;}
+.ens-stage.battle .ens-ttl h3{text-shadow:0 3px 0 #8A0F0F,0 0 16px rgba(255,210,70,.6);}
+.ens-stage.battle .ens-ttl .ld,.ens-stage.battle .ens-secret .ds{color:#FFECCD;}
+.ens-stage.battle .ens .ds{color:#F0E6D2;}
+.ens-stage.battle .ens .it .in{background:linear-gradient(180deg,rgba(0,0,0,.55),rgba(0,0,0,.8)),linear-gradient(180deg,#5C0F0F,#1A0707);}
+.ens-stage.battle .ens-secret .sc{border-color:#FF6A3D;background:linear-gradient(180deg,rgba(0,0,0,.5),rgba(0,0,0,.75)),linear-gradient(180deg,#B02A1F,#1A0707);}
+.ens-stage.battle .ens-secret .q{border-color:#FF6A3D;color:#FF6A3D;text-shadow:0 0 12px #FF6A3D;}
+
+.ens-stage.orika{background:
+  repeating-conic-gradient(from 0deg at 50% 10%,rgba(255,255,255,.055) 0deg 4deg,rgba(255,255,255,0) 4deg 9deg),
+  radial-gradient(90% 55% at 50% 6%,#2A9FD6 0%,#0F4F73 42%,#06202E 100%);}
+.ens-stage.orika::before,.ens-stage.orika::after{background:repeating-linear-gradient(135deg,#FFD54A 0 22px,#2AD0FF 22px 44px);}
+.ens-stage.orika .ens-pick a:not(.on){color:#FFECCD;}
+.ens-stage.orika .ens-ttl h3{text-shadow:0 3px 0 #0A5F8A,0 0 16px rgba(255,210,70,.6);}
+.ens-stage.orika .ens-ttl .ld,.ens-stage.orika .ens-secret .ds{color:#FFECCD;}
+.ens-stage.orika .ens .ds{color:#F0E6D2;}
+.ens-stage.orika .ens .it .in{background:linear-gradient(180deg,rgba(0,0,0,.55),rgba(0,0,0,.8)),linear-gradient(180deg,#0F4F73,#06202E);}
+.ens-stage.orika .ens-secret .sc{border-color:#2AD0FF;background:linear-gradient(180deg,rgba(0,0,0,.5),rgba(0,0,0,.75)),linear-gradient(180deg,#2A9FD6,#06202E);}
+.ens-stage.orika .ens-secret .q{border-color:#2AD0FF;color:#2AD0FF;text-shadow:0 0 12px #2AD0FF;}
+
+.ens-stage.iseki .ens-ttl .ld,
+.ens-stage.iseki .ds,
+.ens-stage.battle .ens-ttl .ld,
+.ens-stage.battle .ds,
+.ens-stage.orika .ens-ttl .ld,
+.ens-stage.orika .ds{text-wrap:balance;word-break:auto-phrase;}
