@@ -5,11 +5,22 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { generateBrandManifest, serializeBrandManifest, verifyBrandManifest, manifestPath } from "../../scripts/brand-assets.mjs";
 
-it("checks all 40 paths, keys, MIME signatures, bytes and SHA-256 against retained files", () => {
+it("checks all 55 paths, keys, MIME signatures, bytes and SHA-256 against retained files", () => {
   const text = readFileSync(manifestPath, "utf8");
   const manifest = JSON.parse(text);
   verifyBrandManifest(manifest);
-  expect(manifest.files).toHaveLength(40);
+  expect(manifest.files).toHaveLength(55);
+  const added = manifest.files.filter(file => /^effects\/(iseki|battle|orika)_/.test(file.relative_path));
+  expect(added).toHaveLength(15);
+  expect(new Set(added.map(file => file.sha256)).size).toBe(15);
+  const prior = {
+    ...manifest,
+    version: "sha256-9780b2265ceb442cfec5dae0713c50f30387bec3223b4046ed54f4fcea47bc45",
+    files: manifest.files.filter(file => !added.includes(file)),
+  };
+  expect(prior.files).toHaveLength(40);
+  expect(createHash("sha256").update(serializeBrandManifest(prior)).digest("hex"))
+    .toBe("92d6bd71feb06652cb428e9aa1bf890120cae78fbb0db7413e3a896c0991bec9");
   const cardManifest = {
     ...manifest,
     version: "sha256-20f54ff39b4ae5e8d9a7272494fd9914df0f8835d780729f22ca1a3006566ac3",
@@ -63,11 +74,11 @@ it("preserves all prior immutable keys and rejects modified supplied logos or ex
     writeFileSync(join(root, "mark.svg"), `${readFileSync(join(root, "mark.svg"), "utf8")}\n`);
     expect(() => generateBrandManifest(root)).toThrow("Existing Brand assets changed");
     writeFileSync(join(root, "extra.svg"), "<svg />");
-    expect(() => generateBrandManifest(root)).toThrow("exactly 40");
+    expect(() => generateBrandManifest(root)).toThrow("exactly 55");
     unlinkSync(join(root, "extra.svg"));
     writeFileSync(join(root, "mark.svg"), "wrong format");
     expect(() => generateBrandManifest(root)).toThrow("MIME");
     unlinkSync(join(root, "mark.svg"));
-    expect(() => generateBrandManifest(root)).toThrow("exactly 40");
+    expect(() => generateBrandManifest(root)).toThrow("exactly 55");
   } finally { rmSync(root, { recursive: true, force: true }); }
 });

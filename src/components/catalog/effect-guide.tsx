@@ -4,7 +4,8 @@ import { gachaDetailRoute, gachaEffectGuideRoute } from "@/lib/routes/navigation
 
 /**
  * 演出早見表（デザイン第2便「12 演出早見表」）。固定の中身を出すだけで、Platform には問い合わせない。
- * 色を変えるのは .ens-stage の中だけ。戻るリンクと見出しは、ほかの画面と同じ部品。
+ * 色を変えるのは .ens-stage の中だけ（編ごとの色は .ens-stage にキー〔iseki・battle・orika〕を付ける。ポケゾウ編は付けない）。
+ * 戻るリンクと見出しは、ほかの画面と同じ部品。
  */
 export function EffectGuide({ seriesKey, slug }: { readonly seriesKey?: string | undefined; readonly slug: string }) {
   const all = availableEffectSeries();
@@ -13,7 +14,7 @@ export function EffectGuide({ seriesKey, slug }: { readonly seriesKey?: string |
     <article className="effect-guide">
       <Link className="prize-rate__back" href={gachaDetailRoute(slug)}><span aria-hidden="true">←</span>オリパ詳細へ戻る</Link>
       {current ? (
-        <div className="ens-stage">
+        <div className={current.key === "pokezou" ? "ens-stage" : `ens-stage ${current.key}`}>
           {all.length > 1 && (
             <nav aria-label="演出のシリーズ" className="ens-pick">
               {all.map((entry) => (
@@ -39,7 +40,7 @@ function SeriesBody({ series }: { readonly series: EffectSeries }) {
         <p className="ld">{series.lead.text}<b>{series.lead.emphasis}</b></p>
       </div>
 
-      <h4 className="ens-h"><b>何が始まった？</b><i aria-hidden="true" /></h4>
+      <h4 className="ens-h"><b>{series.effectsHeading}</b><i aria-hidden="true" /></h4>
       <ol className="ens">
         {series.effects.map((effect, index) => {
           const image = effectImageUrl(effect.image);

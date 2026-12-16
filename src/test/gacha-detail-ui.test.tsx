@@ -78,16 +78,22 @@ describe("gacha detail UI", () => {
     expect(cards.map((card) => card.querySelector(".oripa-lineup__photo .prize-grade-badge")?.textContent ?? null)).toEqual(["PSA10", "BGS10", null, null]);
   });
 
-  it("links the configured effect guide immediately after the prize rates", async () => {
-    renderDetail(publicClient({ getGachaBySlug: vi.fn().mockResolvedValue(response({ data: { ...detail, effect_series: "pokezou" } })) }));
+  it.each([
+    ["pokezou", "pokezou_bench2"],
+    ["iseki", "iseki_mamorigami"],
+    ["battle", "battle_shogeki"],
+    ["orika", "orika_niji"],
+  ])("links the %s effect guide immediately after the prize rates", async (series, image) => {
+    renderDetail(publicClient({ getGachaBySlug: vi.fn().mockResolvedValue(response({ data: { ...detail, effect_series: series } })) }));
     const rate = await screen.findByText("提供割合（確率）を見る", { selector: "a" });
     const guide = screen.getByText("この企画で流れる演出").closest("a");
     expect(guide).toHaveAccessibleName(/この企画で流れる演出/);
     expect(rate.nextElementSibling).toBe(guide);
-    expect(guide).toHaveAttribute("href", `/gachas/${detail.slug}/effect-guide?series=pokezou`);
+    expect(guide).toHaveAttribute("href", `/gachas/${detail.slug}/effect-guide?series=${series}`);
+    expect(guide?.querySelector("img")).toHaveAttribute("src", `/brand/effects/${image}.webp`);
   });
 
-  it.each([null, "unknown", "iseki"])("omits the effect guide for series %s", async (series) => {
+  it.each([null, "unknown"])("omits the effect guide for series %s", async (series) => {
     renderDetail(publicClient({ getGachaBySlug: vi.fn().mockResolvedValue(response({ data: { ...detail, effect_series: series } })) }));
     expect(await screen.findByText("提供割合（確率）を見る", { selector: "a" })).toBeInTheDocument();
     expect(screen.queryByText("この企画で流れる演出")).not.toBeInTheDocument();

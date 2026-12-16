@@ -1,7 +1,112 @@
 {
   "schema_version": 1,
-  "version": "sha256-9780b2265ceb442cfec5dae0713c50f30387bec3223b4046ed54f4fcea47bc45",
+  "version": "sha256-a43faa769f2abfb4903f6f99182ecc2fe741376b28388582444aec02ff9646ae",
   "files": [
+    {
+      "relative_path": "effects/battle_hiza.webp",
+      "content_type": "image/webp",
+      "byte_size": 29026,
+      "sha256": "2769f5d4aa40a5690906a8dd831307cb7b8a1049f46e1ca950e7b136aca01377",
+      "object_key": "static-assets/brand/sha256-a43faa769f2abfb4903f6f99182ecc2fe741376b28388582444aec02ff9646ae/effects/battle_hiza.webp"
+    },
+    {
+      "relative_path": "effects/battle_shogeki.webp",
+      "content_type": "image/webp",
+      "byte_size": 28252,
+      "sha256": "2d6f3b0e689d4cba6b52728c560cc344bb0137d34229634b5a1fae80da29ea14",
+      "object_key": "static-assets/brand/sha256-a43faa769f2abfb4903f6f99182ecc2fe741376b28388582444aec02ff9646ae/effects/battle_shogeki.webp"
+    },
+    {
+      "relative_path": "effects/battle_sukedachi.webp",
+      "content_type": "image/webp",
+      "byte_size": 25120,
+      "sha256": "29894d19583e23632a9fc7a33c7ccb6d2553d753c1a98bf8717f5ba0e7d669aa",
+      "object_key": "static-assets/brand/sha256-a43faa769f2abfb4903f6f99182ecc2fe741376b28388582444aec02ff9646ae/effects/battle_sukedachi.webp"
+    },
+    {
+      "relative_path": "effects/battle_taiketsu.webp",
+      "content_type": "image/webp",
+      "byte_size": 29000,
+      "sha256": "f383e5b1494020f6516637efcc638b77b01141ad5009056708ece010c9a8c4ee",
+      "object_key": "static-assets/brand/sha256-a43faa769f2abfb4903f6f99182ecc2fe741376b28388582444aec02ff9646ae/effects/battle_taiketsu.webp"
+    },
+    {
+      "relative_path": "effects/battle_tatsu.webp",
+      "content_type": "image/webp",
+      "byte_size": 27928,
+      "sha256": "4553aab4fb0d60307c92e62e715e963b0819c9c047101bc6a37448ffdc592b1c",
+      "object_key": "static-assets/brand/sha256-a43faa769f2abfb4903f6f99182ecc2fe741376b28388582444aec02ff9646ae/effects/battle_tatsu.webp"
+    },
+    {
+      "relative_path": "effects/iseki_cutin.webp",
+      "content_type": "image/webp",
+      "byte_size": 17844,
+      "sha256": "6d48275b3fd9a690080dad2bebecd9d35f9f601bef165f3eab624f8337d6c37e",
+      "object_key": "static-assets/brand/sha256-a43faa769f2abfb4903f6f99182ecc2fe741376b28388582444aec02ff9646ae/effects/iseki_cutin.webp"
+    },
+    {
+      "relative_path": "effects/iseki_kokuchi.webp",
+      "content_type": "image/webp",
+      "byte_size": 9582,
+      "sha256": "516186e78eb4006a0598924ecf5c5c4c6bd229b60844ea9ded8d173813ba8d0a",
+      "object_key": "static-assets/brand/sha256-a43faa769f2abfb4903f6f99182ecc2fe741376b28388582444aec02ff9646ae/effects/iseki_kokuchi.webp"
+    },
+    {
+      "relative_path": "effects/iseki_mamorigami.webp",
+      "content_type": "image/webp",
+      "byte_size": 24124,
+      "sha256": "6ac7eb114e7836548764e7c8613bffb24990e5da4bad22d7be9ae0f0bf5ac4ff",
+      "object_key": "static-assets/brand/sha256-a43faa769f2abfb4903f6f99182ecc2fe741376b28388582444aec02ff9646ae/effects/iseki_mamorigami.webp"
+    },
+    {
+      "relative_path": "effects/iseki_tobira.webp",
+      "content_type": "image/webp",
+      "byte_size": 17262,
+      "sha256": "0e4cf793c572450aee4b8734a409e279a16253a416ad28512b219efe0852d5a6",
+      "object_key": "static-assets/brand/sha256-a43faa769f2abfb4903f6f99182ecc2fe741376b28388582444aec02ff9646ae/effects/iseki_tobira.webp"
+    },
+    {
+      "relative_path": "effects/iseki_tsujo.webp",
+      "content_type": "image/webp",
+      "byte_size": 19882,
+      "sha256": "ff2b2734c0963f50582a4fa0e025d978cdf946523571b1c9bd3b6fa0a9ff686e",
+      "object_key": "static-assets/brand/sha256-a43faa769f2abfb4903f6f99182ecc2fe741376b28388582444aec02ff9646ae/effects/iseki_tsujo.webp"
+    },
+    {
+      "relative_path": "effects/orika_cardmau.webp",
+      "content_type": "image/webp",
+      "byte_size": 32896,
+      "sha256": "ded3583d043fbd97dc5e412b1dfa1022f8ac253e7beea21a50d83b7df85530db",
+      "object_key": "static-assets/brand/sha256-a43faa769f2abfb4903f6f99182ecc2fe741376b28388582444aec02ff9646ae/effects/orika_cardmau.webp"
+    },
+    {
+      "relative_path": "effects/orika_daremo.webp",
+      "content_type": "image/webp",
+      "byte_size": 21926,
+      "sha256": "0366c570cd5b77d6f5e3f51bcaafe38bcb091894f01445aabd39362712113f36",
+      "object_key": "static-assets/brand/sha256-a43faa769f2abfb4903f6f99182ecc2fe741376b28388582444aec02ff9646ae/effects/orika_daremo.webp"
+    },
+    {
+      "relative_path": "effects/orika_gyoretsu.webp",
+      "content_type": "image/webp",
+      "byte_size": 29360,
+      "sha256": "4735d9ebebc219e7c274993d217296f6e121b27c6725c36ec04d280592f2f572",
+      "object_key": "static-assets/brand/sha256-a43faa769f2abfb4903f6f99182ecc2fe741376b28388582444aec02ff9646ae/effects/orika_gyoretsu.webp"
+    },
+    {
+      "relative_path": "effects/orika_hitori.webp",
+      "content_type": "image/webp",
+      "byte_size": 29072,
+      "sha256": "a311cb87dae7a4b07d606331c13eba2b019d5ead8b2eea2303a666e1e0954045",
+      "object_key": "static-assets/brand/sha256-a43faa769f2abfb4903f6f99182ecc2fe741376b28388582444aec02ff9646ae/effects/orika_hitori.webp"
+    },
+    {
+      "relative_path": "effects/orika_niji.webp",
+      "content_type": "image/webp",
+      "byte_size": 30872,
+      "sha256": "37eb4ea967c87430abcbee95cbc4bb159d3eca4d20b4ca1910341a401bf05b38",
+      "object_key": "static-assets/brand/sha256-a43faa769f2abfb4903f6f99182ecc2fe741376b28388582444aec02ff9646ae/effects/orika_niji.webp"
+    },
     {
       "relative_path": "effects/pokezou_bench1.webp",
       "content_type": "image/webp",
