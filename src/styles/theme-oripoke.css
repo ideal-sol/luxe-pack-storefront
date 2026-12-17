@@ -467,8 +467,7 @@ body {
 
 /* ---------- ガチャ詳細 ---------- */
 .gacha-detail__hero { border: 2px solid var(--line); box-shadow: 0 12px 30px rgba(0, 190, 177, .12); }
-.gacha-detail__visual { align-self: start; aspect-ratio: 1551 / 1014; background: var(--paper-deep); width: 100%; }
-.gacha-detail__visual .catalog-asset img { object-fit: cover; }
+.gacha-detail__visual { align-self: start; aspect-ratio: 1551 / 1014; background: var(--paper-deep); min-height: 0; width: 100%; }
 .gacha-detail__badges span { background: var(--button-primary); }
 .gacha-detail__badges span:first-child { background: var(--button-accent); color: var(--ink); }
 .gacha-detail__summary h1 { font-size: clamp(1.4rem, 5vw, 1.9rem); line-height: 1.4; }
@@ -480,9 +479,8 @@ body {
 .gacha-eligibility { border-left: 4px solid var(--teal); }
 .prize-rank { background: var(--white); border: 2px solid var(--line); border-radius: 14px; padding: 16px; }
 .prize-rank h3 { font-size: 1.1rem; }
+.prize-rank.oripa-lineup__tier { gap: 0; }
 .prize-rank.oripa-lineup__tier > header { min-width: 0; }
-.prize-rank.oripa-lineup__tier .rank-lineup-image { margin-inline: auto; }
-.prize-rank.oripa-lineup__tier .rank-lineup-image img { object-position: center; }
 .prize-rank__prize { border: 2px solid var(--line); border-radius: 8px; }
 .gacha-draw-tray { background: linear-gradient(160deg, #0e6e70, #12857f 55%, var(--teal-dd)); box-shadow: 0 -6px 20px rgba(0, 0, 0, .18); }
 .gacha-draw-tray__summary p span, .gacha-draw-tray__summary p small, .gacha-draw-tray__action small { color: #bee7e2; }

@@ -1,3 +1,29 @@
+## SFAUTH334-20261217 — Pin production authority to Storefront PR 334
+
+R3 / Strict Change / Application Runtime Activation deferred. Issue #335.
+NEWPROD-20261217-SF334. activation_authorized=false.
+Bind production authority to the verified #334 squash and its 55-entry brand manifest. Keep REL-062, Platform #796 and #799, and the existing workflow.
+Human selected PR #334 squash 0eba9f4b847c13e4877f722fcaa3064ce478f526.
+Reviewed HEAD 8bb39ab1c073dcb9fde94f644bf55a391fa86213, matching tree 2349bacee6a012be40f15f78b017409e32a40c93.
+Required checks passed 5/5 on run 50003874163. Reused Formal Technical PASS and
+nine-width isolated browser checks. Human confirmed OLD Test browser acceptance.
+No new deployment or browser testing.
+Verified the production provenance CLI, positive and negative tests, frozen
+lockfile, vendor digests, Vite 8.2.6, Rolldown 1.2.18, unchanged semver
+resolutions and all 55 retained brand assets and keys.
+Manifest version sha256-a43faa769f2abfb4903f6f99182ecc2fe741376b28388582444aec02ff9646ae.
+Keep the #334 application, workflow, GTM and REL-062 unchanged.
+No later runtime changes. Human approval is conditional
+on all five checks and fresh Strict review with zero findings. No deployment,
+migration, activation or GO. Preserve the current deployment on failure.
+
+## DESIGN-ADD9-V12-20261217 — Match login and signup detail images to the standard layout
+
+R3 / Strict Change / Application Runtime Activation deferred. Base b939f2567b9fabba7bf1e98a9532c2587b1d2366.
+Remove the 520px minimum from the themed hero and retain the existing contain fit. Reuse the standard rank heading layout without stacking the legacy grid gap.
+Isolated Chromium at 320, 768 and 1280px showed matching rank and prize dimensions with Testkit data and Next Image. Keep prize cards, draw controls, normal routes, dependencies and production authority unchanged.
+Added image and text fallback coverage for both variants. Record final checks, browser comparisons and fixed-head review in the PR. No activation.
+
 ## SFAUTH328-20261217 — Pin production authority to Storefront PR 328
 
 R3 / Strict Change / Application Runtime Activation deferred. Issue #331.
@@ -2671,3 +2697,9 @@ R3 / Strict Change / Application Runtime Activation deferred。Issueなし。Sto
 - 隔離環境でfrozen-lockfile、Artifact、境界9種、Lint、型検査、Vitestを分割実施。初回の検査で不足したSource Inventoryの2パスを追加し、関連検査を再確認。GTM検証の10件のタイムアウトは制限値を変えず同ファイル単独で44件PASS。依存監査は本番依存0件、全体はModerate 11件・Low 2件で既存基準内。
 - 合成データのChromiumで320・390・1280pxのホーム、一覧、詳細、確認、再抽選、長い金額、固定下部との間隔を確認。390pxの購入導線からのブラウザ戻りで位置復元と再取得を確認。実会員・実決済は使用していない。
 - OLDFAST-20261215によりローカルコミット後、PR前のHumanブラウザ確認待ち。OLD Testは状態確認のみでFormal。対向Platform `7e4ba29f7a5ef3734b151f59e07f3135792dbcba` のPublic alpha.57、Migration 000125、依存の整合を共有環境で確認してから受入を行う。共有環境変更、Migration作成・適用、Runtime Activationはいずれも0。Draft PR、CIと固定HEADのFresh Strict Self-reviewは受入後。正式Merge・本番反映は対象外。
+
+### CHARGESF-20261217 再開とHuman決定の記録
+
+追跡Issue #337。初回コミット `bde268f82c5571b0352c6c7d1f1df510a088e394` を保持し、main `1fa582ef41aa88cfa9a9ebccae855840ae46d68b` を統合。#334の限定ガチャ画像修正と#336の本番承認対象を維持し、両変更の関連テスト2ファイル209件がPASS。機能差分と正式配布物は初回検証時と同一。
+
+上記のPR前待機は最新のHuman決定で解除。AGENTS.mdおよび現行GovernanceのOLDFAST-20261215と運用が異なるため、ここに記録する。Fast Previewは使用せず、今回の範囲はDraft PR、Required Checks 5件、固定HEADのFresh Strict Self-reviewまで。正式Mergeには別途Human承認が必要。Humanブラウザ確認は正式MergeとOLD TestへのFormal反映後に実施し、本番前の実環境受入を必須とする。規約、共有環境、DB、本番承認記録はこのPRで変更しない。

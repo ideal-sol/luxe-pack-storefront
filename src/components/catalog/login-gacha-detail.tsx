@@ -93,7 +93,9 @@ function AuthenticatedDetail({ gachaId }: { readonly gachaId: string }) {
         const prizes = detail.prizes.filter((prize) => prize.rank_id === rank.id);
         return (
           <section aria-labelledby={`rank-${rank.id}`} className="prize-rank oripa-lineup__tier" key={rank.id}>
-            <header><h3 aria-label={rank.name} id={`rank-${rank.id}`}><RankLineupImage image={rank.lineup_image} name={rank.name} /></h3></header>
+            <header className="oripa-lineup__cap">
+              <h3 aria-label={rank.name} id={`rank-${rank.id}`}><RankLineupImage image={rank.lineup_image} name={rank.name} /></h3>
+            </header>
             <div className="oripa-lineup__cards w-full" data-single={prizes.length === 1 ? "true" : undefined}>
               {prizes.map((prize) => (
                 <div aria-label={prize.name} className="oripa-lineup__card" key={prize.id} role="group">
