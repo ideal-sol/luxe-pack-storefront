@@ -1,3 +1,9 @@
+## DESIGN-ADD9-RANK-20261217 — ログインボーナス・新規限定ガチャ詳細の等級画像を中央配置
+
+Strict Change / R3 / Application Runtime Activation deferred。両詳細の等級に限定して画像枠の左右余白を自動にし、枠内の画像も中央に配置した。既存の画像サイズ、縦横比、上下余白、景品グリッド、大見出し、注意事項、通常ガチャ、抽選処理は変更なし。
+
+320pxでは等級画像のある見出しがグリッドの最小幅を押し広げていたため、見出しを利用可能幅まで縮小できるようにした。画像の既存の最大幅と縦横比を使用する。関連テスト、隔離ブラウザでの4幅の中心差・修正前後の比較、正式CI、固定HEADレビューの結果はPRに記録する。環境反映なし。
+
 ## VITESEC-20261217 — 開発用のViteを8.2.6に固定
 
 Strict Change / R3 / Application Runtime Activation deferred。GHSA-p4f5-76q4-ffq7への対応としてVitest経由のViteを8.2.4から8.2.6へ更新。Viteの指定範囲を満たす最小版のRolldown 1.2.18と、それが指定する各環境向けバイナリ15件、@oxc-project/types 0.156.0のみ連動更新した。
