@@ -2703,3 +2703,9 @@ R3 / Strict Change / Application Runtime Activation deferred。Issueなし。Sto
 追跡Issue #337。初回コミット `bde268f82c5571b0352c6c7d1f1df510a088e394` を保持し、main `1fa582ef41aa88cfa9a9ebccae855840ae46d68b` を統合。#334の限定ガチャ画像修正と#336の本番承認対象を維持し、両変更の関連テスト2ファイル209件がPASS。機能差分と正式配布物は初回検証時と同一。
 
 上記のPR前待機は最新のHuman決定で解除。AGENTS.mdおよび現行GovernanceのOLDFAST-20261215と運用が異なるため、ここに記録する。Fast Previewは使用せず、今回の範囲はDraft PR、Required Checks 5件、固定HEADのFresh Strict Self-reviewまで。正式Mergeには別途Human承認が必要。Humanブラウザ確認は正式MergeとOLD TestへのFormal反映後に実施し、本番前の実環境受入を必須とする。規約、共有環境、DB、本番承認記録はこのPRで変更しない。
+
+### CHARGESF-20261217 PR #338 権利不足409後の回数再選択
+
+詳細と抽選結果の共通パネルで、購入案内を出さない場合に権利不足のエラーも消えていた。再取得後に残数があり、Platformが抽選回数を選択可能としているときは「引ける回数が足りません。抽選回数を選び直してください。」と表示する。残り0回の購入案内、上限・終了・完売時の非誘導、冪等性、二重送信防止を維持。自動再抽選はしない。
+
+両画面で別操作により残り5回から3回となり、5回抽選が409となるケースを修正前に再現。修正後に購入権利21件、再抽選6件、抽選操作20件がPASS。並行検査中に既存の再抽選表示1件が待機時間を超えたため、設定を変えず同ファイルを単独で再確認した。変更ファイルのLint、型検査、抽選境界検査がPASS。新HEADの必須チェックとFresh Strict Self-reviewは同じDraft PRに記録する。環境変更なし。

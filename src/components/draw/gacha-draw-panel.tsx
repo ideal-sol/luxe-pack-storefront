@@ -110,7 +110,12 @@ export function GachaDrawPanel({
   const offer = right?.kind === "purchase";
   const capped = right?.kind === "cap";
   const login = !saleEnded && enabled && presentation.cta.action === "login";
-  const problem = failure?.purchaseRightConflict && !offer ? null : failure?.message;
+  let problem = failure?.message;
+  if (failure?.purchaseRightConflict && !offer) {
+    problem = right?.kind === "remaining" && drawEnabled && presentation.allowed_draw_counts.length > 0
+      ? "引ける回数が足りません。抽選回数を選び直してください。"
+      : undefined;
+  }
 
   /** 回数のボタンから、直接、確認の画面へ進む。 */
   function confirmCount(count: StorefrontDrawCount) {

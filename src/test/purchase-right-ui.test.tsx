@@ -134,6 +134,30 @@ describe("チャージオリパ", () => {
     expect(view.createDraw).toHaveBeenCalledOnce();
   });
 
+  it("別操作で残り5回から3回に減り5回抽選が409になると、購入ではなく再選択を案内する", async () => {
+    const right = { ...member, max_count: 5, earned_count: "5", used_count: "0", remaining_count: "5", amount_to_next: null };
+    const view = show({ ...eligible, allowed_draw_counts: [1, 5], purchase_right: right }, {
+      ...detail, presentation: { ...settings, purchase_right: { ...common, max_count: 5 } },
+    });
+    view.createDraw.mockRejectedValue(new ApiProblemError(conflict));
+    await screen.findByText("あと 5回 引けます");
+    fireEvent.click(screen.getByText("5回引く"));
+    view.next({ ...eligible, purchase_right: { ...right, used_count: "2", remaining_count: "3" } });
+    fireEvent.click(screen.getByText("オリパを引く"));
+
+    await screen.findByText("あと 3回 引けます");
+    expect(screen.getByRole("alert")).toHaveTextContent("引ける回数が足りません。抽選回数を選び直してください。");
+    expect(screen.queryByText(/コインを購入する|コインを購入すると/)).toBeNull();
+    expect(screen.queryByText("5回引く")).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(view.getGachaPresentation).toHaveBeenCalledTimes(2);
+    expect(view.createDraw).toHaveBeenCalledWith(detail.id, 5, expect.objectContaining({ idempotency_key: expect.any(String) }));
+    fireEvent.click(screen.getByText("1回引く"));
+    expect(screen.getByRole("dialog")).toHaveTextContent("1回");
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(view.createDraw).toHaveBeenCalledOnce();
+  });
+
   it("権利があってもコイン不足は既存の案内と残数を併記する", async () => {
     const view = show(eligible);
     const points = PUBLIC_DRAW_PROBLEM_FIXTURES.find(p => p.code === "INSUFFICIENT_POINTS")!;
