@@ -1,3 +1,10 @@
+## DESIGN-ADD9-V12-20261217 — Match login and signup detail images to the standard layout
+
+R3 / Strict Change / Application Runtime Activation deferred. Base b939f2567b9fabba7bf1e98a9532c2587b1d2366.
+Remove the 520px minimum from the themed hero and retain the existing contain fit. Reuse the standard rank heading layout without stacking the legacy grid gap.
+Isolated Chromium at 320, 768 and 1280px showed matching rank and prize dimensions with Testkit data and Next Image. Keep prize cards, draw controls, normal routes, dependencies and production authority unchanged.
+Added image and text fallback coverage for both variants. Record final checks, browser comparisons and fixed-head review in the PR. No activation.
+
 ## SFAUTH328-20261217 — Pin production authority to Storefront PR 328
 
 R3 / Strict Change / Application Runtime Activation deferred. Issue #331.
