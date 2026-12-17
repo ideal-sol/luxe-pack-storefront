@@ -480,6 +480,7 @@ body {
 .gacha-eligibility { border-left: 4px solid var(--teal); }
 .prize-rank { background: var(--white); border: 2px solid var(--line); border-radius: 14px; padding: 16px; }
 .prize-rank h3 { font-size: 1.1rem; }
+.prize-rank.oripa-lineup__tier > header { min-width: 0; }
 .prize-rank.oripa-lineup__tier .rank-lineup-image { margin-inline: auto; }
 .prize-rank.oripa-lineup__tier .rank-lineup-image img { object-position: center; }
 .prize-rank__prize { border: 2px solid var(--line); border-radius: 8px; }
