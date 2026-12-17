@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { ApiProblemError } from "@oripa/storefront-client";
-import { PUBLIC_DRAW_FIXTURE } from "@oripa/storefront-testkit";
+import { PUBLIC_CATALOG_FIXTURE, PUBLIC_DRAW_FIXTURE } from "@oripa/storefront-testkit";
 import { HomeLoginBonusFeed } from "@/components/catalog/home-login-bonus";
 import { LoginGachaDetailView } from "@/components/catalog/login-gacha-detail";
 import { PublicClientProvider } from "@/components/catalog/public-client-provider";
@@ -98,7 +98,10 @@ describe("login Gacha detail/session", () => {
   });
   it.each([daily, signup])("uses the standard single and multi-prize layouts per rank for $gacha_type", async (summary) => {
     const api = client();
-    const ranks = ["1等", "2等"].map((name) => ({ id: name, name, lineup_image: null, result_image: null, video: null }));
+    const ranks = ["1等", "2等"].map((name) => ({
+      id: name, name, lineup_image: name === "1等" ? PUBLIC_CATALOG_FIXTURE.data.ranks[0].lineup_image : null,
+      result_image: null, video: null,
+    }));
     const prizes = ["A", "B", "C"].map((name) => ({
       id: name, name, rank_id: name === "B" ? "1等" : "2等", exchange_points: 1, asset: null,
     }));
@@ -106,6 +109,9 @@ describe("login Gacha detail/session", () => {
     render(wrap(<LoginGachaDetailView gachaId={summary.id} />, api));
     const single = await screen.findByRole("region", { name: "1等" });
     const multiple = screen.getByRole("region", { name: "2等" });
+    const firstRank = within(single).getByRole("heading", { name: "1等" });
+    expect(within(firstRank).getByRole("img").closest(".oripa-lineup__cap")).toBeInTheDocument();
+    expect(within(multiple).getByRole("heading", { name: "2等" })).toHaveTextContent("2等");
     expect(single.querySelector(".oripa-lineup__cards")).toHaveAttribute("data-single", "true");
     expect(multiple.querySelector(".oripa-lineup__cards")).not.toHaveAttribute("data-single");
     expect(within(single).getByRole("group", { name: "B" }).querySelector(".oripa-lineup__photo")).toHaveTextContent("画像を準備中");
