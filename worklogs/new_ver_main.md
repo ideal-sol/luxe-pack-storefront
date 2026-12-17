@@ -1,3 +1,22 @@
+## SFAUTH334-20261217 — Pin production authority to Storefront PR 334
+
+R3 / Strict Change / Application Runtime Activation deferred. Issue #335.
+NEWPROD-20261217-SF334. activation_authorized=false.
+Bind production authority to the verified #334 squash and its 55-entry brand manifest. Keep REL-062, Platform #796 and #799, and the existing workflow.
+Human selected PR #334 squash 0eba9f4b847c13e4877f722fcaa3064ce478f526.
+Reviewed HEAD 8bb39ab1c073dcb9fde94f644bf55a391fa86213, matching tree 2349bacee6a012be40f15f78b017409e32a40c93.
+Required checks passed 5/5 on run 50003874163. Reused Formal Technical PASS and
+nine-width isolated browser checks. Human confirmed OLD Test browser acceptance.
+No new deployment or browser testing.
+Verified the production provenance CLI, positive and negative tests, frozen
+lockfile, vendor digests, Vite 8.2.6, Rolldown 1.2.18, unchanged semver
+resolutions and all 55 retained brand assets and keys.
+Manifest version sha256-a43faa769f2abfb4903f6f99182ecc2fe741376b28388582444aec02ff9646ae.
+Keep the #334 application, workflow, GTM and REL-062 unchanged.
+No later runtime changes. Human approval is conditional
+on all five checks and fresh Strict review with zero findings. No deployment,
+migration, activation or GO. Preserve the current deployment on failure.
+
 ## DESIGN-ADD9-V12-20261217 — Match login and signup detail images to the standard layout
 
 R3 / Strict Change / Application Runtime Activation deferred. Base b939f2567b9fabba7bf1e98a9532c2587b1d2366.
