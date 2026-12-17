@@ -14,7 +14,8 @@ import { staticPageRoute } from "@/lib/routes/navigation";
 import {
   gachaPresentationReasonButtonLabels,
   gachaPresentationReasonLabels,
-  gachaSaleStateLabels,
+  purchaseRightClosed,
+  purchaseRightDisplay,
 } from "@/components/catalog/gacha-presentation";
 
 const number = new Intl.NumberFormat("ja-JP");
@@ -74,11 +75,15 @@ interface PendingOperation {
 export function GachaDrawPanel({
   detail,
   hasNotices = false,
+  onRefresh,
+  refreshing = false,
   presentation,
   variant = "page",
 }: {
   readonly detail: GachaDetail;
   readonly hasNotices?: boolean;
+  readonly onRefresh?: () => void;
+  readonly refreshing?: boolean;
   readonly presentation: GachaPresentationState;
   /** "inline" は抽選結果の「同じオリパをもう一度引く」用。画面下に固定せず、回数ごとのボタンにコイン数を併記する。 */
   readonly variant?: "page" | "inline";
@@ -89,47 +94,56 @@ export function GachaDrawPanel({
   const [selectedCount, setSelectedCount] = useState<StorefrontDrawCount | null>(
     presentation.allowed_draw_counts[0] ?? null,
   );
-  const [confirming, setConfirming] = useState(false);
+  const [confirmationState, setConfirmationState] = useState<GachaPresentationState | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
+  const [failure, setFailure] = useState<ReturnType<typeof presentDrawProblem> | null>(null);
   const [recoveryId, setRecoveryId] = useState<string | null>(null);
   const pendingOperation = useRef<PendingOperation | null>(null);
   const submittingRef = useRef(false);
   const commerceHref = useCommerceDisclosureHref();
   const enabled = presentation.cta.state === "enabled";
-  const drawEnabled = enabled && presentation.cta.action === "draw";
+  const saleEnded = purchaseRightClosed(presentation) || detail.presentation?.purchase_right?.closed === true;
+  const right = saleEnded ? null : purchaseRightDisplay(presentation);
+  const drawEnabled = !saleEnded && enabled && presentation.cta.action === "draw";
+  const confirming = confirmationState === presentation && drawEnabled && selectedCount !== null &&
+    presentation.allowed_draw_counts.includes(selectedCount) && !refreshing;
+  const offer = right?.kind === "purchase";
+  const capped = right?.kind === "cap";
+  const login = !saleEnded && enabled && presentation.cta.action === "login";
+  const problem = failure?.purchaseRightConflict && !offer ? null : failure?.message;
 
   /** 回数のボタンから、直接、確認の画面へ進む。 */
   function confirmCount(count: StorefrontDrawCount) {
     // 同じ回数をもう一度押したときは、前回の操作のキーを保つ（通信の失敗後のやり直しで、二重に抽選しないため）。
     if (pendingOperation.current?.count !== count) pendingOperation.current = null;
-    setProblem(null);
+    setFailure(null);
     setSelectedCount(count);
-    setConfirming(true);
+    setConfirmationState(presentation);
   }
 
   async function executeDraw() {
-    if (!client || !selectedCount || submittingRef.current) return;
+    if (!client || !selectedCount || !confirming || submittingRef.current || recoveryId) return;
     const operation = pendingOperation.current?.count === selectedCount
       ? pendingOperation.current
       : { count: selectedCount, idempotencyKey: createIdempotencyKey() };
     pendingOperation.current = operation;
     submittingRef.current = true;
     setSubmitting(true);
-    setProblem(null);
+    setFailure(null);
     try {
       const { data } = await client.createDraw(detail.id, operation.count, {
         idempotency_key: operation.idempotencyKey,
       });
       setRecoveryId(data.id);
-      setConfirming(false);
+      setConfirmationState(null);
       void refreshWallet();
       router.push(drawResultRoute(data.id));
     } catch (error) {
-      const presentation = presentDrawProblem(error);
-      setProblem(presentation.message);
-      setConfirming(false);
-      if (!presentation.retryable) pendingOperation.current = null;
+      const failure = presentDrawProblem(error);
+      setFailure(failure);
+      setConfirmationState(null);
+      if (!failure.retryable) pendingOperation.current = null;
+      if (failure.purchaseRightConflict) onRefresh?.();
     } finally {
       submittingRef.current = false;
       setSubmitting(false);
@@ -147,23 +161,32 @@ export function GachaDrawPanel({
     );
 
   const dailyLimit = presentation.daily_limit;
-  const saleEnded = presentation.sale_state === "sold_out" || presentation.sale_state === "ended";
+  if (refreshing) return <p role="status">抽選条件を確認中…</p>;
+  const reason = presentation.ineligible_reason ?? presentation.cta.reason;
+  const endedLabel = presentation.sale_state === "sold_out" ? "完売" : "販売終了";
+  const endedButton = presentation.sale_state === "sold_out" ? "SOLD OUT" : endedLabel;
+  const disabledLabel = saleEnded ? endedButton : capped ? "上限に到達" : disabledActionLabel(presentation);
+  const showStatus = !drawEnabled && !offer && !login && !capped &&
+    (!saleEnded || reason === "sale_ended" || reason === "sold_out");
   const tray = variant === "inline" ? (
     // 抽選結果の「同じオリパをもう一度引く」。回数ごとのボタンにコイン数を併記し、押すと確認へ進む。
     <div aria-label="抽選オプション" className="result-again__panel" data-cta-state={presentation.cta.state} role="group">
-      {drawEnabled ? (
+      {right && <p className="result-again__status">{right.message}</p>}
+      {offer ? (
+        <Link className="result-again__link" href="/points">コインを購入する</Link>
+      ) : drawEnabled ? (
         <div aria-label="抽選回数" className="result-again__buttons" role="group">
           {presentation.allowed_draw_counts.map((count) => (
-            <button aria-label={`${number.format(count)}回引く`} disabled={!configurationAvailable || submitting} key={count} onClick={() => confirmCount(count)} type="button">
+            <button aria-label={`${number.format(count)}回引く`} disabled={!configurationAvailable || submitting || recoveryId !== null} key={count} onClick={() => confirmCount(count)} type="button">
               {number.format(count)}回引く
               <b>{number.format(detail.price_points * count)}コイン</b>
             </button>
           ))}
         </div>
-      ) : presentation.cta.action === "login" && enabled ? (
+      ) : login ? (
         <Link className="result-again__link" href="/login">ログインして引く</Link>
       ) : (
-        <p className="result-again__status">{statusMessage(presentation)}</p>
+        !capped && <p className="result-again__status">{saleEnded ? endedLabel : statusMessage(presentation)}</p>
       )}
       {submitting && <p className="result-again__status" role="status">抽選結果を確認中…</p>}
       {!configurationAvailable && <p className="result-again__status">エラーが発生しました、運営までお問い合わせください</p>}
@@ -178,7 +201,7 @@ export function GachaDrawPanel({
         {saleEnded && (
           <div className="oripa-draw__row">
             <p className="oripa-draw__price" />
-            <p className="oripa-draw__rest oripa-draw__ended">{gachaSaleStateLabels[presentation.sale_state]}</p>
+            <p className="oripa-draw__rest oripa-draw__ended">{endedLabel}</p>
           </div>
         )}
         {!saleEnded && <>
@@ -196,22 +219,25 @@ export function GachaDrawPanel({
             {dailyLimit.remaining !== null && <>（本日の残り {number.format(dailyLimit.remaining)}口）</>}
           </p>
         )}
-        {drawEnabled ? (
+        {right && <p className="oripa-draw__limit oripa-draw__right">{right.message}</p>}
+        {offer ? (
+          <div className="oripa-draw__buttons"><Link href="/points">コインを購入する</Link></div>
+        ) : drawEnabled ? (
           <div aria-label="抽選回数" className="oripa-draw__buttons" role="group">
             {presentation.allowed_draw_counts.map((count) => (
-              <button disabled={!configurationAvailable || submitting} key={count} onClick={() => confirmCount(count)} type="button">
+              <button disabled={!configurationAvailable || submitting || recoveryId !== null} key={count} onClick={() => confirmCount(count)} type="button">
                 {number.format(count)}回引く
               </button>
             ))}
           </div>
         ) : (
           <div className="oripa-draw__buttons">
-            {presentation.cta.action === "login" && enabled
+            {login
               ? <Link href="/login">ログインして引く</Link>
-              : <button disabled type="button">{disabledActionLabel(presentation)}</button>}
+              : <button disabled type="button">{disabledLabel}</button>}
           </div>
         )}
-        {!drawEnabled && !(presentation.cta.action === "login" && enabled) && <p className="oripa-draw__status">{statusMessage(presentation)}</p>}
+        {showStatus && <p className="oripa-draw__status">{statusMessage(presentation)}</p>}
         {submitting && <p className="oripa-draw__status" role="status">抽選結果を確認中…</p>}
         {!configurationAvailable && <p className="oripa-draw__status">エラーが発生しました、運営までお問い合わせください</p>}
         {problem && <p className="oripa-draw__error" role="alert">{problem}</p>}
@@ -233,12 +259,12 @@ export function GachaDrawPanel({
               {commerceHref && <Link href={commerceHref} rel="noopener" target="_blank">特定商取引法に基づく表記</Link>}
               {commerceHref && hasNotices && " ／ "}
               {/* 注意事項は、オリパ詳細の画面にあるときだけ開ける */}
-              {hasNotices && <button onClick={() => { if (!submitting) { setConfirming(false); openGachaNotices(); } }} type="button">注意事項・ご利用条件</button>}
+              {hasNotices && <button onClick={() => { if (!submitting) { setConfirmationState(null); openGachaNotices(); } }} type="button">注意事項・ご利用条件</button>}
             </>
           ),
         })}
         hideTitle
-        onCancel={() => { if (!submitting) setConfirming(false); }}
+        onCancel={() => { if (!submitting) setConfirmationState(null); }}
         onConfirm={() => { void executeDraw(); }}
         open={confirming}
         title="抽選内容を確認"

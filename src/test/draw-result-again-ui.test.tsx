@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { PUBLIC_AUTH_FIXTURE, PUBLIC_CATALOG_FIXTURE, PUBLIC_DRAW_FIXTURE, PUBLIC_GACHA_PRESENTATION_FIXTURE } from "@oripa/storefront-testkit";
+import { PUBLIC_AUTH_FIXTURE, PUBLIC_CATALOG_FIXTURE, PUBLIC_DRAW_FIXTURE, PUBLIC_GACHA_PRESENTATION_FIXTURE, PUBLIC_GACHA_CATALOG_DISPLAY_FIXTURES } from "@oripa/storefront-testkit";
 import { vi } from "vitest";
 import { SessionProvider } from "@/components/auth/session-provider";
 import { PublicClientProvider } from "@/components/catalog/public-client-provider";
@@ -78,4 +78,28 @@ describe("抽選結果の「同じオリパをもう一度引く」", () => {
     expect(await screen.findByRole("link", { name: "ほかのオリパを探す" })).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "同じオリパをもう一度引く" })).not.toBeInTheDocument();
   });
+});
+
+it("再抽選も復帰時に最新の残数と許可回数を使い、終了後は案内しない", async () => {
+  const blocked = PUBLIC_GACHA_CATALOG_DISPLAY_FIXTURES.charge_insufficient.presentation;
+  const getGachaPresentation = vi.fn()
+    .mockResolvedValueOnce(response({ data: blocked }))
+    .mockResolvedValueOnce(response({ data: {
+      ...presentation, allowed_draw_counts: [5, 1],
+      purchase_right: { ...blocked.purchase_right, max_count: null, remaining_count: "5" },
+    } }))
+    .mockResolvedValueOnce(response({ data: {
+      ...blocked, purchase_right: { ...blocked.purchase_right, closed: true },
+    } }));
+  const c = { ...catalog(10, "on_sale"), getGachaPresentation };
+  renderWith(c);
+  expect(await screen.findByText("コインを購入する")).toHaveAttribute("href", "/points");
+  fireEvent(window, new PageTransitionEvent("pageshow", { persisted: true }));
+  await screen.findByText("あと 5回 引けます");
+  expect(within(screen.getByLabelText("抽選回数")).getAllByRole("button").map(b => b.getAttribute("aria-label"))).toEqual(["5回引く", "1回引く"]);
+  fireEvent(window, new PopStateEvent("popstate"));
+  await screen.findByText("ほかのオリパを探す");
+  expect(screen.queryByText(/あと 5回|コインを購入する/)).toBeNull();
+  expect(c.getGacha).toHaveBeenCalledTimes(3);
+  expect(getGachaPresentation).toHaveBeenCalledTimes(3);
 });

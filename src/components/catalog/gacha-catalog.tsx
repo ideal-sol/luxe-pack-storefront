@@ -9,6 +9,7 @@ import type {
   PlatformProblemPresentation,
 } from "@/lib/platform";
 import { presentPlatformProblem } from "@/lib/platform";
+import { useGachaRestore } from "./use-gacha-restore";
 import { usePublicClient } from "./public-client-provider";
 import { CatalogLoading, CatalogMessage } from "./catalog-message";
 import { GachaCard, LoginGachaCard } from "./gacha-card";
@@ -58,14 +59,18 @@ export function GachaCatalog({ initialCategory }: { readonly initialCategory?: s
   useEffect(() => {
     if (!client) return;
     let active = true;
-    void client.listGachas({ limit: gachaSortFetchLimit, ...(category ? { category } : {}) })
-      .then(({ data }) => { if (active) setState({ status: "ready", collection: data }); })
-      .catch((error: unknown) => { if (active) setState({ status: "error", problem: presentPlatformProblem(error) }); });
+    queueMicrotask(() => {
+      if (!active) return;
+      void client.listGachas({ limit: gachaSortFetchLimit, ...(category ? { category } : {}) })
+        .then(({ data }) => { if (active) setState({ status: "ready", collection: data }); })
+        .catch((error: unknown) => { if (active) setState({ status: "error", problem: presentPlatformProblem(error) }); });
+    });
     return () => { active = false; };
   }, [category, client, requestKey]);
 
   function selectCategory(nextCategory: string) {
     if (nextCategory === category) return;
+    setLoadingMore(false);
     setCategory(nextCategory);
     setState({ status: "loading" });
     const query = new URLSearchParams();
@@ -73,7 +78,10 @@ export function GachaCatalog({ initialCategory }: { readonly initialCategory?: s
     router.replace(query.size > 0 ? `/gachas?${query.toString()}` : "/gachas");
   }
 
+  useGachaRestore(retry);
+
   function retry() {
+    setLoadingMore(false);
     setState({ status: "loading" });
     setRequestKey((current) => current + 1);
   }
@@ -85,7 +93,7 @@ export function GachaCatalog({ initialCategory }: { readonly initialCategory?: s
     setLoadingMore(true);
     try {
       const { data } = await client.listGachas({ cursor, limit: gachaSortFetchLimit, ...(category ? { category } : {}) });
-      setState({
+      setState((current) => current !== state ? current : {
         status: "ready",
         collection: {
           data: [...state.collection.data, ...data.data],
@@ -93,7 +101,7 @@ export function GachaCatalog({ initialCategory }: { readonly initialCategory?: s
         },
       });
     } catch (error) {
-      setState({ status: "error", problem: presentPlatformProblem(error) });
+      setState((current) => current !== state ? current : { status: "error", problem: presentPlatformProblem(error) });
     } finally {
       setLoadingMore(false);
     }

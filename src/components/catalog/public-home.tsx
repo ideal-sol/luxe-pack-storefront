@@ -11,6 +11,7 @@ import type {
 } from "@/lib/platform";
 import { presentPlatformProblem } from "@/lib/platform";
 import { PageContainer } from "@/components/layout/page-container";
+import { useGachaRestore } from "./use-gacha-restore";
 import { usePublicClient } from "./public-client-provider";
 import { CatalogLoading, CatalogMessage } from "./catalog-message";
 import { GachaCard, LoginGachaCard } from "./gacha-card";
@@ -56,16 +57,19 @@ export function PublicHome() {
   useEffect(() => {
     if (!client) return;
     let active = true;
-    void client.listGachas({ limit: homeGachaLimit }).then(({ data }) => {
-      if (active) setGachaState({ status: "ready", gachas: data.data });
-    }).catch((error: unknown) => {
-      if (active) setGachaState({ status: "error", problem: presentPlatformProblem(error) });
-    });
-    // ログインボーナスは取得できなくても、通常のオリパの表示を止めない。
-    void client.listLoginGachas().then(({ data }) => {
-      if (active) setLoginGachas(data.items);
-    }).catch(() => {
-      if (active) setLoginGachas([]);
+    queueMicrotask(() => {
+      if (!active) return;
+      void client.listGachas({ limit: homeGachaLimit }).then(({ data }) => {
+        if (active) setGachaState({ status: "ready", gachas: data.data });
+      }).catch((error: unknown) => {
+        if (active) setGachaState({ status: "error", problem: presentPlatformProblem(error) });
+      });
+      // ログインボーナスは取得できなくても、通常のオリパの表示を止めない。
+      void client.listLoginGachas().then(({ data }) => {
+        if (active) setLoginGachas(data.items);
+      }).catch(() => {
+        if (active) setLoginGachas([]);
+      });
     });
     return () => { active = false; };
   }, [client, gachaRequestKey]);
@@ -82,6 +86,8 @@ export function PublicHome() {
       .catch(() => { if (active) setNoticeState({ status: "error" }); });
     return () => { active = false; };
   }, [client]);
+
+  useGachaRestore(retryGachas);
 
   function retryGachas() {
     setGachaState({ status: "loading" });

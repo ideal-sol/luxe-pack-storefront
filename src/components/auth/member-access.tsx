@@ -45,6 +45,10 @@ export function MemberRouteAccess({ children }: { readonly children: React.React
 
 export function SessionBoundContent({ children }: { readonly children: React.ReactNode }) {
   const { state, smsAccess } = useSession();
+  // Do not start member-specific reads for a transient session or SMS identity.
+  if (state.status === "loading" || (state.status === "authenticated" && smsAccess === "loading")) {
+    return <LoadingState />;
+  }
   const identity = state.status === "authenticated" ? `${state.session.user?.id}:${smsAccess}` : state.status;
   return <Fragment key={identity}>{children}</Fragment>;
 }

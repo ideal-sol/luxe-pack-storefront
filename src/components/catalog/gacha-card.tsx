@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import type { GachaSummary, LoginGachaSummary } from "@/lib/platform";
 import { CatalogAsset } from "./catalog-asset";
-import { gachaSaleStateLabels } from "./gacha-presentation";
+import { gachaSaleStateLabels, purchaseRightDisplay } from "./gacha-presentation";
 import { isSaleEnded } from "./gacha-sort";
 
 const points = new Intl.NumberFormat("ja-JP");
@@ -96,10 +96,12 @@ export function GachaCard({
   const showPricePoints = !ended && (display?.show_price_points ?? true);
   const showTotalCount = display?.show_total_count ?? true;
   const saleState = presentation?.sale_state;
+  const badge = purchaseRightDisplay(presentation)?.badge;
   const tags: OripaCardTag[] = [
     ...(saleState ? [{ label: gachaSaleStateLabels[saleState], tone: saleState === "on_sale" ? "sale" as const : "muted" as const }] : []),
     { label: gacha.category.name, tone: "category" },
   ];
+  if (badge) tags.push({ label: badge, tone: "free" });
   return (
     <OripaCard
       dimmed={ended}

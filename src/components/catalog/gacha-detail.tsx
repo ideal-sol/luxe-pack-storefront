@@ -17,7 +17,8 @@ import { isPlatformNotFound, presentPlatformProblem } from "@/lib/platform";
 import { RankLineupImage } from "./rank-lineup-image";
 import { CatalogAsset } from "./catalog-asset";
 import { CatalogLoading, CatalogMessage } from "./catalog-message";
-import { gachaSaleStateLabels } from "./gacha-presentation";
+import { useGachaRestore } from "./use-gacha-restore";
+import { gachaSaleStateLabels, purchaseRightClosed } from "./gacha-presentation";
 import { usePublicClient } from "./public-client-provider";
 import { GachaDrawPanel } from "@/components/draw/gacha-draw-panel";
 import { gachaNoticesId } from "@/components/draw/gacha-draw-panel";
@@ -30,6 +31,7 @@ type DetailState =
   | { readonly status: "error"; readonly problem: PlatformProblemPresentation }
   | {
       readonly status: "ready";
+      readonly requestKey: number;
       readonly detail: GachaDetail;
       readonly presentation: GachaPresentationState;
     };
@@ -96,14 +98,21 @@ function PrizeSections({ detail }: { readonly detail: GachaDetail }) {
  * サムネイルの下のタイトル・単価・残り口数・メーターは出さず、画面の下に貼り付くエリア（GachaDrawPanel）にまとめる。
  * 注意事項・ご利用条件は、最初は閉じた状態。PC はサムネイルと説明を左右に並べる。
  */
-function DetailContent({ detail, presentation }: { readonly detail: GachaDetail; readonly presentation: GachaPresentationState }) {
+function DetailContent({ detail, presentation, refresh, refreshing }: {
+  readonly detail: GachaDetail;
+  readonly presentation: GachaPresentationState;
+  readonly refresh: () => void;
+  readonly refreshing: boolean;
+}) {
   const asset = detail.presentation_asset?.media_type === "image" ? detail.presentation_asset : null;
   const publishEnd = formatDateTime(detail.publish_end_at);
   // ログイン前かどうかは、Platform が返す表示状態（user_state）で見る。Storefront 側のセッションからは判定しない。
   const guest = presentation.user_state === "unauthenticated";
   const exchangeOnlyNames = (detail.prizes ?? []).filter((prize) => prize.exchange_only === true).map((prize) => prize.name);
-  const hasNotices = Boolean(detail.notices || exchangeOnlyNames.length);
-  const panel = <GachaDrawPanel detail={detail} hasNotices={hasNotices} presentation={presentation} />;
+  const settings = detail.presentation?.purchase_right;
+  const notice = settings && !settings.closed && !purchaseRightClosed(presentation) && !refreshing ? settings : null;
+  const hasNotices = Boolean(notice || detail.notices || exchangeOnlyNames.length);
+  const panel = <GachaDrawPanel detail={detail} hasNotices={hasNotices} onRefresh={refresh} presentation={presentation} refreshing={refreshing} />;
   return (
     <article className="oripa-detail">
       <nav aria-label="パンくず" className="oripa-detail__crumb">
@@ -133,6 +142,9 @@ function DetailContent({ detail, presentation }: { readonly detail: GachaDetail;
                 <span className="oripa-accordion__note">※ご購入前に必ずご確認ください</span>
               </summary>
               <div className="oripa-accordion__body">
+                {notice && (
+                  <p>公開からのコイン購入 {number.format(notice.unit_amount)}円ごとに 1回 引けます{notice.max_count != null && `（お一人様 ${number.format(notice.max_count)}回まで）`}。引くには 1回 {number.format(detail.price_points)}コインが必要です。</p>
+                )}
                 {detail.notices && <p>{detail.notices}</p>}
                 <ExchangeOnlyNotice names={exchangeOnlyNames} />
               </div>
@@ -154,7 +166,7 @@ function DetailContent({ detail, presentation }: { readonly detail: GachaDetail;
 }
 
 export function GachaDetailView({ slug }: { readonly slug: string }) {
-  return <SessionBoundContent><GachaDetailReader slug={slug} /></SessionBoundContent>;
+  return <SessionBoundContent><GachaDetailReader key={slug} slug={slug} /></SessionBoundContent>;
 }
 
 function GachaDetailReader({ slug }: { readonly slug: string }) {
@@ -167,10 +179,13 @@ function GachaDetailReader({ slug }: { readonly slug: string }) {
   useEffect(() => {
     if (!client) return;
     let active = true;
-    void client.getGachaBySlug(slug)
-      .then(async ({ data }) => {
+    void Promise.resolve()
+      .then(async () => {
+        if (!active) return;
+        const { data } = await client.getGachaBySlug(slug);
+        if (!active) return;
         const presentation = await client.getGachaPresentation(data.data.id);
-        if (active) setState({ detail: data.data, presentation: presentation.data.data, status: "ready" });
+        if (active) setState({ requestKey, detail: data.data, presentation: presentation.data.data, status: "ready" });
       })
       .catch((error: unknown) => {
         if (!active) return;
@@ -180,6 +195,11 @@ function GachaDetailReader({ slug }: { readonly slug: string }) {
       });
     return () => { active = false; };
   }, [client, requestKey, slug]);
+
+  function refresh() {
+    setRequestKey((current) => current + 1);
+  }
+  useGachaRestore(refresh);
 
   function retry() {
     setState({ status: "loading" });
@@ -196,5 +216,5 @@ function GachaDetailReader({ slug }: { readonly slug: string }) {
   if (state.status === "error") {
     return <CatalogMessage action={retry} description={state.problem.message} title="オリパ詳細を取得できませんでした" tone="error" />;
   }
-  return <DetailContent detail={state.detail} presentation={state.presentation} />;
+  return <DetailContent detail={state.detail} presentation={state.presentation} refresh={refresh} refreshing={state.requestKey !== requestKey} />;
 }
