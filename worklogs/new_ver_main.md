@@ -1,3 +1,9 @@
+## VITESEC-20261217 — 開発用のViteを8.2.6に固定
+
+Strict Change / R3 / Application Runtime Activation deferred。GHSA-p4f5-76q4-ffq7への対応としてVitest経由のViteを8.2.4から8.2.6へ更新。Viteの指定範囲を満たす最小版のRolldown 1.2.18と、それが指定する各環境向けバイナリ15件、@oxc-project/types 0.156.0のみ連動更新した。
+
+既存の固定バージョンテストの期待値を更新。Vitest本体、実行時依存、監査基準、例外、ブランド素材検証とタイムアウトは変更なし。依存差分、監査、関連テスト、正式CIと固定HEADレビューをPRに記録する。環境反映なし。
+
 ## DESIGN-ADD9-20261216 — ログインボーナス・新規登録限定オリパ詳細の表示統一
 
 Strict Change / R3 / Application Runtime Activation deferred。対象2種類で共通の詳細画面に通常オリパのアコーディオンと等級別のカード配置を適用した。注意事項を初期状態で閉じ、コイン交換限定の案内と本文を保持。1件の等級は中央に1枚、複数件は既存のレスポンシブ列を使い、画像は縦横比を保って全体を表示する。
