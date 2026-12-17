@@ -75,22 +75,24 @@ describe("exact alpha.62 Production provenance", () => {
     expect(() => validateProvenance(root, authority)).toThrow("Runtime toolchain pin mismatch");
   });
 
-  it("pins the Human-approved PR318 Runtime Source independently of Workflow/main without Activation GO", () => {
-    expect(approvedSource.source_sha).toBe("721c99a869be210fa6021b40927e8c1c97a4504d");
-    expect(approvedSource.source_pr).toBe(318);
+  it("pins the Human-approved PR328 Runtime Source independently of Workflow/main without Activation GO", () => {
+    expect(approvedSource.source_sha).toBe("9d9044b3e9b63263b506a4b73436d016acad5cf9");
+    expect(approvedSource.source_pr).toBe(328);
+    expect(approvedSource.source_sha).not.toBe("721c99a869be210fa6021b40927e8c1c97a4504d");
+    expect(approvedSource.authority).toContain("Vite 8.2.6 and Rolldown 1.2.18");
     expect(approvedSource.source_sha).not.toBe("1e3ba92780825a12485f651ea79025ad47f1321b");
-    expect(approvedSource.authority).toContain("99625a49e0024e7349c254e020f487ec0a790e4e");
-    expect(approvedSource.authority).toContain("b0453ec503daa4ac0a9e08e658e35959d0cb8401");
+    expect(approvedSource.authority).toContain("f97ac62f47264945ff182bf4c175caeba36141eb");
+    expect(approvedSource.authority).toContain("3ff7f5859d717c720e5a777a4f767a3affab1039");
     expect(approvedSource.source_sha).not.toBe("a64cacbafec52790f322c557d8f21acc9090be14");
-    expect(approvedSource.authority).toContain("Required checks 5/5 on 49751620930");
+    expect(approvedSource.authority).toContain("Required checks 5/5 on 49955740689");
     expect(approvedSource.authority).toContain("External semver 6.3.2 and 7.8.6");
     expect(approvedSource.authority).toContain("Stage, deployment, activation and Production GO remain unauthorized");
     expect(approvedSource.source_sha).not.toBe("4799fe650a1b69429adb2303f5a46c42b566786e");
     expect(approvedSource.authority).toContain("immutable artifact 16752385417");
     expect(approvedSource.authority).toContain("matching HTTPS delivery of all six PNG files");
     expect(approvedSource.authority).toContain("sha256-a43faa769f2abfb4903f6f99182ecc2fe741376b28388582444aec02ff9646ae");
-    expect(approvedSource.authority).toContain("40 existing object keys");
-    expect(approvedSource.authority).toContain("15 new effect images for a total of 55 brand assets");
+    expect(approvedSource.authority).toContain("55 existing object keys");
+    expect(approvedSource.authority).toContain("all 20 effect images within the 55 brand assets");
     expect(approvedSource.authority).toContain("GTM-5DQRPNN2");
     expect(approvedSource.activation_authorized).toBe(false);
     expect(approvedSource.source_sha).not.toBe("7dc355d3174bdf8a4731741eea7aa4a80752b724");
@@ -192,7 +194,7 @@ describe("exact alpha.62 Production provenance", () => {
 
   it("accepts approved source pins, immutable artifact identity and every digest", () => {
     expect(validateProvenance(root)).toMatchObject({
-      source_sha: "721c99a869be210fa6021b40927e8c1c97a4504d",
+      source_sha: "9d9044b3e9b63263b506a4b73436d016acad5cf9",
       contract_version: "2.0.0-alpha.62", contract_artifact_id: "16752385417",
       contract_manifest_sha256: "8f77ff7129b2768328ad00974a5445306817a3d0bd3c1e3eb712b978dfd61d5a",
       client_pin: "2.0.0-alpha.62", testkit_pin: "2.0.0-alpha.62", public_openapi_pin: "2.0.0-alpha.56",

@@ -1,3 +1,22 @@
+## SFAUTH328-20261217 — Pin production authority to Storefront PR 328
+
+R3 / Strict Change / Application Runtime Activation deferred. Issue #331.
+NEWPROD-20261217-SF328. activation_authorized=false.
+Bind production authority to the verified #328 squash and its 55-entry brand manifest. Keep REL-062, Platform #796 and #799, and the existing workflow.
+Human selected PR #328 squash 9d9044b3e9b63263b506a4b73436d016acad5cf9.
+Reviewed HEAD 3ff7f5859d717c720e5a777a4f767a3affab1039, matching tree f97ac62f47264945ff182bf4c175caeba36141eb.
+Required checks passed 5/5 on run 49955740689. Reused Formal Technical PASS and
+isolated browser measurements at 320, 390, 1280 and 1660 px. Human public
+URL acceptance remains pending. No new deployment or browser testing.
+Verified the production provenance CLI, positive and negative tests, frozen
+lockfile, vendor digests, Vite 8.2.6, Rolldown 1.2.18, unchanged semver
+resolutions and all 55 retained brand assets and keys.
+Manifest version sha256-a43faa769f2abfb4903f6f99182ecc2fe741376b28388582444aec02ff9646ae.
+Keep the #328 application, workflow, GTM and REL-062 unchanged.
+No later runtime changes. Human approval is conditional
+on all five checks and fresh Strict review with zero findings. No deployment,
+migration, activation or GO. Preserve the current deployment on failure.
+
 ## DESIGN-ADD9-RANK-20261217 — ログインボーナス・新規限定ガチャ詳細の等級画像を中央配置
 
 Strict Change / R3 / Application Runtime Activation deferred。両詳細の等級に限定して画像枠の左右余白を自動にし、枠内の画像も中央に配置した。既存の画像サイズ、縦横比、上下余白、景品グリッド、大見出し、注意事項、通常ガチャ、抽選処理は変更なし。
