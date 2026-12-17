@@ -445,3 +445,34 @@ it("resolves new TOP banners, catalog cards and decorative Gacha images through 
     expect(document.querySelector('.oripa-card img[src="https://cdn.example.test/gacha/New_Card.webp"]')).toHaveAttribute("src", "https://cdn.example.test/gacha/New_Card.webp");
   } finally { vi.unstubAllEnvs(); }
 });
+
+describe("purchase rights on regular catalog cards", () => {
+  const blocked = PUBLIC_GACHA_CATALOG_DISPLAY_FIXTURES.charge_insufficient.presentation;
+  const usable = {
+    ...displayFixtures.authenticated_eligible.presentation!,
+    purchase_right: { ...blocked.purchase_right, remaining_count: "9007199254740993" },
+  };
+  it.each([PublicHome, GachaCatalog])("uses only the list response and refreshes on restore %#", async View => {
+    const listGachas = vi.fn().mockResolvedValueOnce(response({
+      ...gachaCollection, data: [{ ...summary, presentation: usable }],
+    })).mockResolvedValue(response(gachaCollection));
+    const getGachaPresentation = vi.fn();
+    renderPublic(<View />, publicClient({ listGachas, getGachaPresentation }));
+    expect(await screen.findByText("あと 9,007,199,254,740,993回")).toBeInTheDocument();
+    fireEvent(window, new PageTransitionEvent("pageshow", { persisted: true }));
+    await waitFor(() => expect(listGachas).toHaveBeenCalledTimes(2));
+    expect(screen.queryByText(/あと .*回/)).toBeNull();
+    expect(getGachaPresentation).not.toHaveBeenCalled();
+  });
+  it.each([
+    displayFixtures.charge_anonymous.presentation!,
+    displayFixtures.charge_insufficient.presentation!,
+    { ...usable, purchase_right: null },
+    { ...usable, sale_state: "ended" as const },
+    { ...usable, sale_state: "sold_out" as const },
+    { ...usable, purchase_right: { ...usable.purchase_right, closed: true } },
+  ])("omits unavailable, zero and closed balances %#", presentation => {
+    render(<GachaCard gacha={{ ...summary, presentation } as GachaSummary} />);
+    expect(screen.queryByText(/あと .*回/)).toBeNull();
+  });
+});

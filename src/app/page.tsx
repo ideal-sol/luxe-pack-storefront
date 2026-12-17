@@ -1,3 +1,4 @@
+import { SessionBoundContent } from "@/components/auth/member-access";
 import { ConnectedFirstBuyHome } from "@/components/points/first-buy-connected";
 import { HomeFirstBuy } from "@/components/points/first-buy-home";
 import { FirstBuyLayoutNotice } from "@/components/points/first-buy-layout-preview";
@@ -54,7 +55,7 @@ export default async function HomePage({
       {!layoutState && <ConnectedFirstBuyHome />}
       {layoutState && <HomeFirstBuy key={`${layoutState}-${query?.popup === "1"}`} offer={firstBuyLayoutOffer(layoutState)} showPopup={query?.popup === "1"} />}
       {layoutState && <FirstBuyLayoutNotice path="/" state={layoutState} />}
-      <PublicHome />
+      <SessionBoundContent><PublicHome /></SessionBoundContent>
       <HomeAssist />
     </>
   );

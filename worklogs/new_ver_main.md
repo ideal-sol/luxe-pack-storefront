@@ -2687,3 +2687,25 @@ Strict Change / R3 / Application Runtime Activation deferred。Storefront main `
 景品の絞り込み・一括選択、画像なし表示、履歴・お届け先・LINE連携・コンテンツ・共通状態の見た目を更新。小さい景品サムネイル内でも代替文が収まるよう高さを補正した。事前登録の枠・SMS表示を保護し、StatePanelの英字は通常画面でのみ非表示とする。CatalogMessageの既存呼び出し型、日本語の説明と再試行操作、読み上げ用見出しを維持。固定ファイルと関連ルートのハッシュ、320・390・1280pxの隔離Chromium検証、最終HEADのCI・Self-reviewはDraft PRに記録する。Client／Testkitはalpha.60、Site Schemaはalpha.23。実環境への反映は後続工程。
 
 固定済みのCSS処理系では段階5の `@scope` が出力に残るため、Chrome 111・Safari 16.4を含む既存対象で使える通常セレクタに変更した。共用パネルには事前登録の除外条件を付け、SMS・購入結果の英字は固定マークアップの見出し位置で判別する。表示検証と新HEADの証跡はPR #288に記録する。
+
+## CHARGESF-20261217 チャージオリパ v1.4 と正式 Client・Testkit alpha.63
+
+R3 / Strict Change / Application Runtime Activation deferred。Issueなし。Storefront main `b939f2567b9fabba7bf1e98a9532c2587b1d2366` を基点に、専用Worktreeの `feat/CHARGESF-20261217` で実装。正式Artifact 17085837754の外側Digest、配布5点、発行元と確定台帳を照合し、ClientとTestkit（推移依存を含む）を2.0.0-alpha.63に固定。最低Public alpha.57、Site Schema alpha.23。従来のグレード契約の検査を保持し、alpha.62からの追加差分を別途検証。[発行元・ハッシュ](../vendor/oripa/ORIPA-20261211/PROVENANCE.md)
+
+ホーム・一覧の通常カード、詳細の注意事項・下部操作、結果の再抽選でPlatformの会員別残数、次の必要額、上限と許可回数を使用。コイン消費を明記。終了・完売、他の制限、会員切替、購入画面からの復帰と権利不足409に対応し、古い確認からの送信を防止。抽選の再送キー、既存の決済処理と通常オリパを維持。Stripe離脱処理は版ヘッダーのみ更新。
+
+- 隔離環境でfrozen-lockfile、Artifact、境界9種、Lint、型検査、Vitestを分割実施。初回の検査で不足したSource Inventoryの2パスを追加し、関連検査を再確認。GTM検証の10件のタイムアウトは制限値を変えず同ファイル単独で44件PASS。依存監査は本番依存0件、全体はModerate 11件・Low 2件で既存基準内。
+- 合成データのChromiumで320・390・1280pxのホーム、一覧、詳細、確認、再抽選、長い金額、固定下部との間隔を確認。390pxの購入導線からのブラウザ戻りで位置復元と再取得を確認。実会員・実決済は使用していない。
+- OLDFAST-20261215によりローカルコミット後、PR前のHumanブラウザ確認待ち。OLD Testは状態確認のみでFormal。対向Platform `7e4ba29f7a5ef3734b151f59e07f3135792dbcba` のPublic alpha.57、Migration 000125、依存の整合を共有環境で確認してから受入を行う。共有環境変更、Migration作成・適用、Runtime Activationはいずれも0。Draft PR、CIと固定HEADのFresh Strict Self-reviewは受入後。正式Merge・本番反映は対象外。
+
+### CHARGESF-20261217 再開とHuman決定の記録
+
+追跡Issue #337。初回コミット `bde268f82c5571b0352c6c7d1f1df510a088e394` を保持し、main `1fa582ef41aa88cfa9a9ebccae855840ae46d68b` を統合。#334の限定ガチャ画像修正と#336の本番承認対象を維持し、両変更の関連テスト2ファイル209件がPASS。機能差分と正式配布物は初回検証時と同一。
+
+上記のPR前待機は最新のHuman決定で解除。AGENTS.mdおよび現行GovernanceのOLDFAST-20261215と運用が異なるため、ここに記録する。Fast Previewは使用せず、今回の範囲はDraft PR、Required Checks 5件、固定HEADのFresh Strict Self-reviewまで。正式Mergeには別途Human承認が必要。Humanブラウザ確認は正式MergeとOLD TestへのFormal反映後に実施し、本番前の実環境受入を必須とする。規約、共有環境、DB、本番承認記録はこのPRで変更しない。
+
+### CHARGESF-20261217 PR #338 権利不足409後の回数再選択
+
+詳細と抽選結果の共通パネルで、購入案内を出さない場合に権利不足のエラーも消えていた。再取得後に残数があり、Platformが抽選回数を選択可能としているときは「引ける回数が足りません。抽選回数を選び直してください。」と表示する。残り0回の購入案内、上限・終了・完売時の非誘導、冪等性、二重送信防止を維持。自動再抽選はしない。
+
+両画面で別操作により残り5回から3回となり、5回抽選が409となるケースを修正前に再現。修正後に購入権利21件、再抽選6件、抽選操作20件がPASS。並行検査中に既存の再抽選表示1件が待機時間を超えたため、設定を変えず同ファイルを単独で再確認した。変更ファイルのLint、型検査、抽選境界検査がPASS。新HEADの必須チェックとFresh Strict Self-reviewは同じDraft PRに記録する。環境変更なし。

@@ -21,11 +21,19 @@ time, so changing a deployed name requires a new build and artifact activation.
 ## Platform client
 
 The current Client/Testkit artifacts are vendored at
-`vendor/oripa/GRADEATDRAW-20261214` and fixed to version `2.0.0-alpha.62` using
-Repository-relative `file:` dependencies. The minimum Public API contract is `2.0.0-alpha.56`. Historical bundles remain immutable. Run
+`vendor/oripa/ORIPA-20261211` and fixed to version `2.0.0-alpha.63` using
+Repository-relative `file:` dependencies. The minimum Public API contract is `2.0.0-alpha.57`. Historical bundles remain immutable. Run
 `pnpm artifact:check` to verify the Manifest, SHA-256 values, package identities,
 archive paths, Lifecycle Script boundary, and absence of server-specific file
 dependencies.
+
+The [alpha.63 release](vendor/oripa/ORIPA-20261211/PROVENANCE.md) adds purchase-based
+draw rights to regular gachas. Public details explain the purchase threshold and
+the separate coin cost. Cards use the authenticated list response. Detail and
+draw-again controls use the current presentation, including allowed counts and
+sale state. Returning from a purchase or receiving the purchase-right conflict
+refreshes the current conditions. Adoption requires a compatible Platform with
+migration 000125 and Public alpha.57 before preview acceptance.
 
 Browser authentication is exposed only through `src/lib/platform`. The canonical
 client owns endpoint paths, cookie credentials, CSRF initialization, protocol
@@ -126,7 +134,7 @@ Production; activation requires a separate Human-authorized operation.
 # OLD Test Node security maintenance
 
 Node is pinned to 22.24.0 with pnpm 10.12.1, Next.js 16.4.5 and the formal
-alpha.62 Client/Testkit. This Source update does not replace
+alpha.63 Client/Testkit. This Source update does not replace
 the shared host Node or authorize any Runtime activation.
 
 After Source Merge and OLD Test Source Authority approval, reuse the existing

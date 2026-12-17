@@ -15,6 +15,8 @@ import { LoadingState } from "@/components/common/loading-state";
 import { LoginRequiredState } from "@/components/common/state-panel";
 import { presentPlatformProblem, type DrawResponse, type PlatformProblemPresentation } from "@/lib/platform";
 import type { GachaDetail, GachaPresentationState } from "@/lib/platform";
+import { purchaseRightClosed } from "@/components/catalog/gacha-presentation";
+import { useGachaRestore } from "@/components/catalog/use-gacha-restore";
 import { GachaDrawPanel } from "./gacha-draw-panel";
 import { gachaDetailRoute } from "@/lib/routes/navigation";
 import { useDrawClient } from "./draw-client-provider";
@@ -195,7 +197,7 @@ function SnapshotResults({ result, strip = false }: { readonly result: DrawRespo
 
 type DrawAgainState =
   | { readonly status: "loading" }
-  | { readonly status: "available"; readonly detail: GachaDetail; readonly presentation: GachaPresentationState }
+  | { readonly status: "available"; readonly refresh: () => void; readonly refreshing: boolean; readonly detail: GachaDetail; readonly presentation: GachaPresentationState }
   | { readonly status: "sold-out"; readonly title: string; readonly slug: string }
   | { readonly status: "unavailable" };
 
@@ -208,21 +210,33 @@ type DrawAgainState =
 function useDrawAgain(gachaId: string): DrawAgainState {
   const client = useOptionalPublicClient();
   const [state, setState] = useState<DrawAgainState>(client ? { status: "loading" } : { status: "unavailable" });
+  const [requestKey, setRequestKey] = useState(0);
+  const refresh = useCallback(() => {
+    setState((previous) => previous.status === "available" ? { ...previous, refreshing: true } : { status: "loading" });
+    setRequestKey((key) => key + 1);
+  }, []);
+  useGachaRestore(refresh);
   useEffect(() => {
     if (!client) return;
     let active = true;
-    void Promise.all([client.getGacha(gachaId), client.getGachaPresentation(gachaId)])
-      .then(([detailResponse, presentationResponse]) => {
+    void Promise.resolve()
+      .then(async () => {
+        if (!active) return;
+        const [detailResponse, presentationResponse] = await Promise.all([
+          client.getGacha(gachaId), client.getGachaPresentation(gachaId),
+        ]);
         if (!active) return;
         const detail = detailResponse.data.data;
         const presentation = presentationResponse.data.data;
         if (presentation.sale_state === "sold_out" || detail.remaining_count <= 0) setState({ slug: detail.slug, status: "sold-out", title: detail.title });
-        else if (presentation.sale_state === "on_sale") setState({ detail, presentation, status: "available" });
+        else if (presentation.sale_state === "on_sale" && !purchaseRightClosed(presentation) && !detail.presentation?.purchase_right?.closed) {
+          setState({ detail, presentation, refresh, refreshing: false, status: "available" });
+        }
         else setState({ status: "unavailable" });
       })
       .catch(() => { if (active) setState({ status: "unavailable" }); });
     return () => { active = false; };
-  }, [client, gachaId]);
+  }, [client, gachaId, refresh, requestKey]);
   return state;
 }
 
@@ -241,7 +255,7 @@ function DrawAgain({ state }: { readonly state: DrawAgainState }) {
   return (
     <section aria-labelledby="draw-again-heading" className="result-again">
       <h2 id="draw-again-heading">同じオリパをもう一度引く</h2>
-      <GachaDrawPanel detail={detail} presentation={presentation} variant="inline" />
+      <GachaDrawPanel detail={detail} onRefresh={state.refresh} presentation={presentation} refreshing={state.refreshing} variant="inline" />
       <Link className="result-again__link" href={gachaDetailRoute(detail.slug)}>オリパの詳細に戻る</Link>
     </section>
   );

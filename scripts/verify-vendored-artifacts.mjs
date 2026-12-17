@@ -7,16 +7,38 @@ import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 
 const root = process.cwd();
-const vendor = path.join(root, "vendor/oripa/GRADEATDRAW-20261214");
+const vendor = path.join(root, "vendor/oripa/ORIPA-20261211");
 const alpha52Vendor = path.join(root, "vendor/oripa/LINE-ALPHA52-20261110");
 const retainedVendor = path.join(root, "vendor/oripa/SHIPONLY-20260926");
 const schemaVendor = path.join(root, "vendor/oripa/MIG-063B");
-const bundleVersion = "2.0.0-alpha.62";
-const predecessorBundleVersion = "2.0.0-alpha.61";
-const publicApiVersion = "2.0.0-alpha.56";
+const bundleVersion = "2.0.0-alpha.63";
+const predecessorBundleVersion = "2.0.0-alpha.62";
+const publicApiVersion = "2.0.0-alpha.57";
 const siteSchemaVersion = "2.0.0-alpha.23";
-const sourceCommit = "1f4672a833a59f9aac58a15ccd8ded942d557046";
+const sourceCommit = "7102daca526a3f2ce3bf23ccf16b90b0ddde0025";
 const expected = new Map([
+  [
+    "SHA256SUMS",
+    "fde83ef695612317e8b754a812208c15e2803f7a7597d9e486f893dec57e884a"
+  ],
+  [
+    "artifact-manifest.json",
+    "a9741dcd5e5eb0d36a038b0d7311efb6febb6f60f4145763acdf94996bd1cb4f"
+  ],
+  [
+    "oripa-storefront-client-2.0.0-alpha.63.tgz",
+    "0e1336e2f3c1c1cd57ac247e3366e93e7534f5636603793aa18773006f08f941"
+  ],
+  [
+    "oripa-storefront-testkit-2.0.0-alpha.63.tgz",
+    "4aae60e9c86a543270e9b845421b3c494885e481fccf4eeeeef0def4009f0ddb"
+  ],
+  [
+    "public.openapi.json",
+    "1d92a0d0b558ecfc6d552c4da7783408f00bfc7f9532061c59865c6fd1f99c54"
+  ]
+]);
+const alpha62Expected = new Map([
   [
     "SHA256SUMS",
     "cdae31dd28cae9996199230aa4b0490754e22c4c0395d099d6b509d0b42ed201"
@@ -38,6 +60,17 @@ const expected = new Map([
     "3abeaa9b649c17a84ec8390c43af58ad94161947697f61f6dca16078dba749de"
   ]
 ]);
+const alpha62Vendor = path.join(root, "vendor/oripa/GRADEATDRAW-20261214");
+for (const [file, digest] of alpha62Expected) {
+  if (sha256(path.join(alpha62Vendor, file)) !== digest) throw new Error(`Retained alpha.62 digest mismatch: ${file}`);
+}
+if (!isDeepStrictEqual(readdirSync(alpha62Vendor).sort(), [...alpha62Expected.keys(), "PROVENANCE.md"].sort())) {
+  throw new Error("Retained alpha.62 inventory mismatch");
+}
+const gradeManifest = JSON.parse(readFileSync(path.join(alpha62Vendor, "artifact-manifest.json"), "utf8"));
+if (gradeManifest.bundle.release_mode !== "contract-breaking" || gradeManifest.public_openapi.breaking_change !== true) {
+  throw new Error("Invalid retained grade contract classification");
+}
 const alpha61Expected = new Map([
   [
     "SHA256SUMS",
@@ -424,11 +457,11 @@ const retainedExpected = new Map([
 ]);
 const publishedPackages = new Map([
   ["@oripa/storefront-client", {
-    file: "oripa-storefront-client-2.0.0-alpha.62.tgz",
+    file: "oripa-storefront-client-2.0.0-alpha.63.tgz",
     version: bundleVersion,
   }],
   ["@oripa/storefront-testkit", {
-    file: "oripa-storefront-testkit-2.0.0-alpha.62.tgz",
+    file: "oripa-storefront-testkit-2.0.0-alpha.63.tgz",
     version: bundleVersion,
   }],
 ]);
@@ -536,8 +569,8 @@ const sums = new Map(
     }),
 );
 for (const file of [
-  "oripa-storefront-client-2.0.0-alpha.62.tgz",
-  "oripa-storefront-testkit-2.0.0-alpha.62.tgz",
+  "oripa-storefront-client-2.0.0-alpha.63.tgz",
+  "oripa-storefront-testkit-2.0.0-alpha.63.tgz",
   "public.openapi.json",
 ]) {
   if (sums.get(file) !== expected.get(file)) throw new Error(`SHA256SUMS mismatch: ${file}`);
@@ -545,18 +578,18 @@ for (const file of [
 if (sums.size !== 3) throw new Error("SHA256SUMS entry set is invalid");
 
 const manifest = JSON.parse(readFileSync(path.join(vendor, "artifact-manifest.json"), "utf8"));
-if (manifest.task_id !== "GRADEATDRAW-20261214" || manifest.source_commit !== sourceCommit) {
+if (manifest.task_id !== "ORIPA-20261211" || manifest.source_commit !== sourceCommit) {
   throw new Error("Artifact provenance mismatch");
 }
 if (manifest.bundle?.version !== bundleVersion || manifest.bundle?.predecessor !== predecessorBundleVersion ||
-    manifest.bundle?.release_mode !== "contract-breaking" || manifest.bundle?.immutable !== true) {
+    manifest.bundle?.release_mode !== "contract-additive" || manifest.bundle?.immutable !== true) {
   throw new Error("Contract bundle declaration mismatch");
 }
 if (manifest.public_openapi?.file !== "public.openapi.json" ||
     manifest.public_openapi?.version !== publicApiVersion ||
     manifest.public_openapi?.sha256 !== expected.get("public.openapi.json") ||
     manifest.public_openapi?.operation_count !== 101 ||
-    manifest.public_openapi?.breaking_change !== true) {
+    manifest.public_openapi?.breaking_change !== false) {
   throw new Error("Referenced Public OpenAPI manifest entry mismatch");
 }
 const manifestPackages = new Map((manifest.packages ?? []).map((entry) => [entry.name, entry]));
@@ -578,7 +611,7 @@ if (schemaEntry?.disposition !== "referenced" || schemaEntry.file !== undefined 
 if (manifestPackages.size !== 3 || manifest.packages?.length !== 3) throw new Error("Package manifest is incomplete");
 
 const provenance = readFileSync(path.join(vendor, "PROVENANCE.md"), "utf8");
-for (const value of [bundleVersion, publicApiVersion, siteSchemaVersion, sourceCommit, "GRADEATDRAW-20261214", "49288629407", "16752385417", "986fb9bc690d19185bd9e33822524a68b99fba9abed6e6870ac0f501ef3f4a06", ...expected.values(), referencedSiteSchema.sha256]) {
+for (const value of [bundleVersion, publicApiVersion, siteSchemaVersion, sourceCommit, "ORIPA-20261211", "49989171019", "17085837754", "2913175668973bbcf1a5bc0fea2e302455abcd078062aadd411d721b1194d931", ...expected.values(), referencedSiteSchema.sha256]) {
   if (!provenance.includes(value)) throw new Error(`Artifact provenance is incomplete: ${value}`);
 }
 if (/\/(?:var\/(?:www|lib)|home)\//.test(provenance)) {
@@ -1208,8 +1241,8 @@ for (const content of [packageJsonText, lockfileText]) {
     throw new Error("Server-specific file dependency");
   }
   for (const required of [
-    "vendor/oripa/GRADEATDRAW-20261214/oripa-storefront-client-2.0.0-alpha.62.tgz",
-    "vendor/oripa/GRADEATDRAW-20261214/oripa-storefront-testkit-2.0.0-alpha.62.tgz",
+    "vendor/oripa/ORIPA-20261211/oripa-storefront-client-2.0.0-alpha.63.tgz",
+    "vendor/oripa/ORIPA-20261211/oripa-storefront-testkit-2.0.0-alpha.63.tgz",
     "vendor/oripa/MIG-063B/oripa-site-schema-2.0.0-alpha.23.tgz",
   ]) {
     if (!content.includes(required)) throw new Error(`Canonical package pin is missing: ${required}`);
@@ -1221,6 +1254,8 @@ if (JSON.parse(packageJsonText).dependencies?.["@fincode/js"] !== "1.1.0" ||
   throw new Error("Canonical fincode SDK dependency is not exactly pinned");
 }
 for (const obsolete of [
+  "oripa-storefront-client-2.0.0-alpha.62.tgz",
+  "oripa-storefront-testkit-2.0.0-alpha.62.tgz",
   "oripa-storefront-client-2.0.0-alpha.61.tgz",
   "oripa-storefront-testkit-2.0.0-alpha.61.tgz",
   "oripa-storefront-client-2.0.0-alpha.60.tgz",
@@ -1382,7 +1417,41 @@ const alpha59 = JSON.parse(readFileSync(path.join(alpha59Vendor, "public.openapi
 const callbackPath = "/auth/external/line/callback";
 const alpha60 = JSON.parse(readFileSync(path.join(alpha60Vendor, "public.openapi.json"), "utf8"));
 const alpha61 = JSON.parse(readFileSync(path.join(alpha61Vendor, "public.openapi.json"), "utf8"));
-const drawNormalized = structuredClone(openApi);
+const alpha62 = JSON.parse(readFileSync(path.join(alpha62Vendor, "public.openapi.json"), "utf8"));
+// Construct the only allowed additive delta, including the public/member split.
+const charge = structuredClone(alpha62);
+charge.info.version = publicApiVersion;
+const chargeSchemas = charge.components.schemas;
+for (const [key, anchor, addition] of [
+  ["DrawProblemCode", "GACHA_PURCHASE_AMOUNT_NOT_ELIGIBLE", "GACHA_PURCHASE_RIGHT_INSUFFICIENT"],
+  ["GachaPresentationReason", "purchase_amount_not_eligible", "purchase_right_insufficient"],
+]) {
+  const values = chargeSchemas[key].enum;
+  values.splice(values.indexOf(anchor) + 1, 0, addition);
+}
+const settings = {
+  unit_amount: { type: "integer", minimum: 1, maximum: Number.MAX_SAFE_INTEGER },
+  max_count: { type: ["integer", "null"], minimum: 1, maximum: 1000000 },
+  counting_started_at: { $ref: "#/components/schemas/UtcDateTime" },
+  closed: { type: "boolean" },
+};
+const decimal = { type: "string", pattern: "^[0-9]+$" };
+const member = {
+  ...settings, counted_amount: decimal, earned_count: decimal, used_count: decimal, remaining_count: decimal,
+  amount_to_next: { ...decimal, type: ["string", "null"] },
+};
+function rightSchema(properties) {
+  return { type: "object", additionalProperties: false, required: Object.keys(properties), properties };
+}
+chargeSchemas.PublicGachaPurchaseRight = rightSchema(settings);
+chargeSchemas.MemberGachaPurchaseRight = rightSchema(member);
+const commonRight = { $ref: "#/components/schemas/PublicGachaPurchaseRight" };
+chargeSchemas.GachaDetail.properties.presentation.properties.purchase_right = { oneOf: [commonRight, { type: "null" }] };
+chargeSchemas.GachaPresentationState.properties.purchase_right = {
+  oneOf: [commonRight, { $ref: "#/components/schemas/MemberGachaPurchaseRight" }, { type: "null" }],
+};
+if (!isDeepStrictEqual(openApi, charge)) throw new Error("Unexpected change outside the purchase right contract");
+const drawNormalized = structuredClone(alpha62);
 if (!isDeepStrictEqual(drawNormalized["x-oripa-draw-prize-display"], {
   change_id: "GRADEATDRAW-20261214", grade_label: "draw_time", name: "currently_corrected",
 })) throw new Error("Unexpected draw prize display semantics");
@@ -1505,13 +1574,19 @@ delete lineNormalized.paths["/auth/external/line/callback"].get.responses["303"]
 if (!isDeepStrictEqual(lineNormalized, alpha51)) throw new Error("Contract changed outside the published LINE alpha.52 delta");
 const sourcePackage = JSON.parse(packageJsonText);
 for (const [name, section] of [["@oripa/storefront-client", "dependencies"], ["@oripa/storefront-testkit", "devDependencies"]]) {
-  const pin = `file:vendor/oripa/GRADEATDRAW-20261214/${publishedPackages.get(name).file}`;
+  const pin = `file:vendor/oripa/ORIPA-20261211/${publishedPackages.get(name).file}`;
   if (sourcePackage[section]?.[name] !== pin ||
       !lockfileText.includes(`      '${name}':\n        specifier: ${pin}\n        version: ${pin}\n`)) {
     throw new Error(`Source package/lock exact pin mismatch: ${name}`);
   }
 }
-if (sourcePackage.pnpm?.overrides?.["@oripa/storefront-client@2.0.0-alpha.62"] !== sourcePackage.dependencies["@oripa/storefront-client"]) {
+if (sourcePackage.pnpm?.overrides?.["@oripa/storefront-client@2.0.0-alpha.63"] !== sourcePackage.dependencies["@oripa/storefront-client"]) {
   throw new Error("Client override version mismatch");
+}
+const exactClient = sourcePackage.dependencies["@oripa/storefront-client"];
+const exactTestkit = sourcePackage.devDependencies["@oripa/storefront-testkit"];
+if (!lockfileText.includes(`  '@oripa/storefront-client@${bundleVersion}': ${exactClient}\n`) ||
+    !lockfileText.includes(`  '@oripa/storefront-testkit@${exactTestkit}':\n    dependencies:\n      '@oripa/site-schema': ${sourcePackage.devDependencies["@oripa/site-schema"]}\n      '@oripa/storefront-client': ${exactClient}\n`)) {
+  throw new Error("Testkit dependency lock mismatch");
 }
 console.log("artifact-check: passed");

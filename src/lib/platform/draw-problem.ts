@@ -4,11 +4,19 @@ import { isDrawProblemError } from "./draw-client";
 export interface DrawProblemPresentation {
   readonly message: string;
   readonly retryable: boolean;
+  readonly purchaseRightConflict?: true;
 }
 
 export function presentDrawProblem(error: unknown): DrawProblemPresentation {
   let message: string | null = null;
 
+  if (isDrawProblemError(error, "GACHA_PURCHASE_RIGHT_INSUFFICIENT") && error.status === 409) {
+    return {
+      message: "引ける回数が足りません。コインを購入すると引けるようになります。",
+      purchaseRightConflict: true,
+      retryable: false,
+    };
+  }
   if (isDrawProblemError(error, "INSUFFICIENT_POINTS")) {
     message = "コインが不足しているため抽選できません。";
   } else if (isDrawProblemError(error, "AUTHENTICATION_REQUIRED")) {

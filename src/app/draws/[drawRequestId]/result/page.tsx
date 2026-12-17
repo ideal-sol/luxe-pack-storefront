@@ -1,3 +1,4 @@
+import { SessionBoundContent } from "@/components/auth/member-access";
 import { DrawClientProvider } from "@/components/draw/draw-client-provider";
 import { DrawResultView } from "@/components/draw/draw-result";
 import { PrizeClientProvider } from "@/components/prizes/prize-client-provider";
@@ -13,7 +14,7 @@ export default async function DrawResultPage({
     <PageContainer className="draw-result-page">
       <DrawClientProvider>
         <PrizeClientProvider>
-          <DrawResultView drawRequestId={drawRequestId} />
+          <SessionBoundContent><DrawResultView drawRequestId={drawRequestId} /></SessionBoundContent>
         </PrizeClientProvider>
       </DrawClientProvider>
     </PageContainer>
