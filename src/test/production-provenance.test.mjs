@@ -75,16 +75,18 @@ describe("exact alpha.62 Production provenance", () => {
     expect(() => validateProvenance(root, authority)).toThrow("Runtime toolchain pin mismatch");
   });
 
-  it("pins the Human-approved PR328 Runtime Source independently of Workflow/main without Activation GO", () => {
-    expect(approvedSource.source_sha).toBe("9d9044b3e9b63263b506a4b73436d016acad5cf9");
-    expect(approvedSource.source_pr).toBe(328);
+  it("pins the Human-approved PR334 Runtime Source independently of Workflow/main without Activation GO", () => {
+    expect(approvedSource.source_sha).toBe("0eba9f4b847c13e4877f722fcaa3064ce478f526");
+    expect(approvedSource.source_pr).toBe(334);
+    expect(approvedSource.source_sha).not.toBe("9d9044b3e9b63263b506a4b73436d016acad5cf9");
+    expect(approvedSource.authority).toContain("PR #334 for NEWPROD-20261217-SF334");
     expect(approvedSource.source_sha).not.toBe("721c99a869be210fa6021b40927e8c1c97a4504d");
     expect(approvedSource.authority).toContain("Vite 8.2.6 and Rolldown 1.2.18");
     expect(approvedSource.source_sha).not.toBe("1e3ba92780825a12485f651ea79025ad47f1321b");
-    expect(approvedSource.authority).toContain("f97ac62f47264945ff182bf4c175caeba36141eb");
-    expect(approvedSource.authority).toContain("3ff7f5859d717c720e5a777a4f767a3affab1039");
+    expect(approvedSource.authority).toContain("2349bacee6a012be40f15f78b017409e32a40c93");
+    expect(approvedSource.authority).toContain("8bb39ab1c073dcb9fde94f644bf55a391fa86213");
     expect(approvedSource.source_sha).not.toBe("a64cacbafec52790f322c557d8f21acc9090be14");
-    expect(approvedSource.authority).toContain("Required checks 5/5 on 49955740689");
+    expect(approvedSource.authority).toContain("Required checks 5/5 on 50003874163");
     expect(approvedSource.authority).toContain("External semver 6.3.2 and 7.8.6");
     expect(approvedSource.authority).toContain("Stage, deployment, activation and Production GO remain unauthorized");
     expect(approvedSource.source_sha).not.toBe("4799fe650a1b69429adb2303f5a46c42b566786e");
@@ -194,7 +196,7 @@ describe("exact alpha.62 Production provenance", () => {
 
   it("accepts approved source pins, immutable artifact identity and every digest", () => {
     expect(validateProvenance(root)).toMatchObject({
-      source_sha: "9d9044b3e9b63263b506a4b73436d016acad5cf9",
+      source_sha: "0eba9f4b847c13e4877f722fcaa3064ce478f526",
       contract_version: "2.0.0-alpha.62", contract_artifact_id: "16752385417",
       contract_manifest_sha256: "8f77ff7129b2768328ad00974a5445306817a3d0bd3c1e3eb712b978dfd61d5a",
       client_pin: "2.0.0-alpha.62", testkit_pin: "2.0.0-alpha.62", public_openapi_pin: "2.0.0-alpha.56",
