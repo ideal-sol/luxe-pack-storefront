@@ -60,7 +60,7 @@ afterEach(() => {
 describe("Storefront exact dev-tool security policy", () => {
   it("accepts the exact installed dev chain and reports the vulnerability honestly", () => {
     expect(manifest.dependencies["sanitize-html"]).toBe("2.18.1");
-    expect(manifest.pnpm.overrides.vite).toBe("8.2.4");
+    expect(manifest.pnpm.overrides.vite).toBe("8.2.6");
     expect(manifest.devDependencies.vitest).toBe("4.1.10");
     expect(manifest.devDependencies.vite).toBeUndefined();
     expect(validateEvidence(evidence())).toMatchObject({
