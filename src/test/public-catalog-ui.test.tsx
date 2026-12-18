@@ -458,21 +458,39 @@ describe("purchase rights on regular catalog cards", () => {
     })).mockResolvedValue(response(gachaCollection));
     const getGachaPresentation = vi.fn();
     renderPublic(<View />, publicClient({ listGachas, getGachaPresentation }));
-    expect(await screen.findByText("あと 9,007,199,254,740,993回")).toBeInTheDocument();
+    expect(await screen.findByText("9,007,199,254,740,993回")).toBeInTheDocument();
     fireEvent(window, new PageTransitionEvent("pageshow", { persisted: true }));
     await waitFor(() => expect(listGachas).toHaveBeenCalledTimes(2));
-    expect(screen.queryByText(/あと .*回/)).toBeNull();
+    await waitFor(() => expect(document.querySelector(".oripa-charge")).toBeNull());
     expect(getGachaPresentation).not.toHaveBeenCalled();
   });
   it.each([
-    displayFixtures.charge_anonymous.presentation!,
-    displayFixtures.charge_insufficient.presentation!,
     { ...usable, purchase_right: null },
     { ...usable, sale_state: "ended" as const },
     { ...usable, sale_state: "sold_out" as const },
     { ...usable, purchase_right: { ...usable.purchase_right, closed: true } },
-  ])("omits unavailable, zero and closed balances %#", presentation => {
+  ])("omits the charge panel when unavailable or closed %#", presentation => {
     render(<GachaCard gacha={{ ...summary, presentation } as GachaSummary} />);
+    expect(document.querySelector(".oripa-charge")).toBeNull();
     expect(screen.queryByText(/あと .*回/)).toBeNull();
+  });
+  const cells = () => [...document.querySelectorAll(".oripa-charge__cell")].map(cell => cell.textContent);
+  it("shows the next charge, usable count and slots for a member who still needs to buy", () => {
+    render(<GachaCard gacha={{ ...summary, presentation: blocked } as GachaSummary} />);
+    expect(cells()).toEqual(["チャージあと ¥3,000¥2,000 / ¥5,000", "今引ける0回", "残り挑戦枠3 / 3"]);
+  });
+  it("shows zero for guests and keeps the slots at the cap", () => {
+    render(<GachaCard gacha={{ ...summary, presentation: displayFixtures.charge_anonymous.presentation! } as GachaSummary} />);
+    expect(cells()).toEqual(["チャージあと ¥5,000¥0 / ¥5,000", "今引ける0回", "残り挑戦枠3 / 3"]);
+  });
+  it("counts slots as the cap minus draws and marks the cap", () => {
+    const right = { ...blocked.purchase_right, counted_amount: "16000", earned_count: "3", used_count: "3", remaining_count: "0", amount_to_next: null };
+    render(<GachaCard gacha={{ ...summary, presentation: { ...blocked, purchase_right: right } } as GachaSummary} />);
+    expect(cells()).toEqual(["チャージ上限に到達お一人様 3回まで", "今引ける0回", "残り挑戦枠0 / 3"]);
+  });
+  it("keeps the progress at zero after a refund and hides slots without a cap", () => {
+    const right = { ...blocked.purchase_right, max_count: null, counted_amount: "4000", earned_count: "0", used_count: "1", remaining_count: "0", amount_to_next: "6000" };
+    render(<GachaCard gacha={{ ...summary, presentation: { ...blocked, purchase_right: right } } as GachaSummary} />);
+    expect(cells()).toEqual(["チャージあと ¥6,000¥0 / ¥5,000", "今引ける0回"]);
   });
 });

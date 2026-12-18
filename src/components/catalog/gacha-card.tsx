@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import type { GachaSummary, LoginGachaSummary } from "@/lib/platform";
 import { CatalogAsset } from "./catalog-asset";
-import { gachaSaleStateLabels, purchaseRightDisplay } from "./gacha-presentation";
+import { gachaSaleStateLabels, purchaseRightPanel, type PurchaseRightPanel } from "./gacha-presentation";
 import { isSaleEnded } from "./gacha-sort";
 
 const points = new Intl.NumberFormat("ja-JP");
@@ -20,6 +20,7 @@ export interface OripaCardTag {
 
 export function OripaCard({
   dimmed = false,
+  extra = null,
   highlight = false,
   href,
   imageAlt,
@@ -34,6 +35,8 @@ export function OripaCard({
 }: {
   /** 販売を終えたオリパ。サムネイルを白黒にして暗くする */
   readonly dimmed?: boolean;
+  /** メーターの下に足す欄（チャージオリパの枠）。単価・残り・メーターの位置は変えない */
+  readonly extra?: ReactNode;
   /** 黄色の枠で目立たせる（ホームの先頭、一覧でいちばん単価が高い1枚） */
   readonly highlight?: boolean;
   readonly href: string;
@@ -71,6 +74,7 @@ export function OripaCard({
               <span style={{ width: `${Math.min(100, Math.max(0, meterRatio * 100))}%` }} />
             </div>
           )}
+        {extra}
       </Link>
     </article>
   );
@@ -96,15 +100,15 @@ export function GachaCard({
   const showPricePoints = !ended && (display?.show_price_points ?? true);
   const showTotalCount = display?.show_total_count ?? true;
   const saleState = presentation?.sale_state;
-  const badge = purchaseRightDisplay(presentation)?.badge;
+  const panel = ended ? null : purchaseRightPanel(presentation);
   const tags: OripaCardTag[] = [
     ...(saleState ? [{ label: gachaSaleStateLabels[saleState], tone: saleState === "on_sale" ? "sale" as const : "muted" as const }] : []),
     { label: gacha.category.name, tone: "category" },
   ];
-  if (badge) tags.push({ label: badge, tone: "free" });
   return (
     <OripaCard
       dimmed={ended}
+      extra={panel && <PurchaseRightBox panel={panel} />}
       highlight={highlight}
       href={`/gachas/${gacha.slug}`}
       imageAlt={asset?.alt_text ?? gacha.title}
@@ -142,5 +146,39 @@ export function LoginGachaCard({ gacha, priority = false }: { readonly gacha: Lo
       tags={[{ label: signupOnce ? "新規登録限定" : "ログインボーナス", tone: "free" }]}
       title={gacha.title}
     />
+  );
+}
+
+/** チャージオリパの枠：チャージ（次の1回まで）・今引ける・残り挑戦枠。詳細ページの抽選の欄でも使う */
+export function PurchaseRightBox({ panel }: { readonly panel: PurchaseRightPanel }) {
+  return (
+    <div className="oripa-charge" data-columns={panel.slots ? "3" : "2"}>
+      <div className="oripa-charge__cell oripa-charge__cell--charge">
+        <span className="oripa-charge__label">チャージ</span>
+        {panel.charge ? (
+          <>
+            <b className="oripa-charge__value">あと ¥{panel.charge.toNext}</b>
+            <span className="oripa-charge__sub">¥{panel.charge.progress} / ¥{panel.charge.unit}</span>
+            <span aria-hidden="true" className="oripa-charge__bar"><span style={{ width: `${Math.min(100, Math.max(0, panel.charge.ratio * 100))}%` }} /></span>
+          </>
+        ) : (
+          <>
+            <b className="oripa-charge__value">上限に到達</b>
+            {panel.slots && <span className="oripa-charge__sub">お一人様 {panel.slots.max}回まで</span>}
+            <span aria-hidden="true" className="oripa-charge__bar" data-full="true"><span style={{ width: "100%" }} /></span>
+          </>
+        )}
+      </div>
+      <div className="oripa-charge__cell">
+        <span className="oripa-charge__label">今引ける</span>
+        <b className="oripa-charge__value" data-active={panel.usable !== "0" ? "true" : undefined}>{panel.usable}回</b>
+      </div>
+      {panel.slots && (
+        <div className="oripa-charge__cell">
+          <span className="oripa-charge__label">残り挑戦枠</span>
+          <b className="oripa-charge__value">{panel.slots.left} / {panel.slots.max}</b>
+        </div>
+      )}
+    </div>
   );
 }

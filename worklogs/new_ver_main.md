@@ -1,3 +1,10 @@
+## CHARGE-UI-ADD1-20261218 — Show purchase rights on catalog cards and the detail panel
+
+R3 / Strict Change / Application Runtime Activation deferred. Base 3a4bf6f057c906a0097ccf2a42c2d21d41f7edfb.
+Applied the six supplied files unchanged. Show progress, remaining rights and optional slots from the existing presentation response. Keep Platform eligibility, CTA, draw counts, recovery and inline redraw unchanged.
+The label 今引ける reflects remaining_count, which can differ from CTA availability. Review the disabled states and mixed card rows in isolated Chromium before acceptance.
+Focused catalog and purchase-right tests passed (69). Record the final CI, browser observations and fixed-head review in the PR. No activation or asset changes.
+
 ## SFAUTH334-20261217 — Pin production authority to Storefront PR 334
 
 R3 / Strict Change / Application Runtime Activation deferred. Issue #335.

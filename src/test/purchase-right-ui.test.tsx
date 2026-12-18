@@ -97,6 +97,23 @@ describe("チャージオリパ", () => {
     expect(view.createDraw).not.toHaveBeenCalled();
   });
 
+  const cells = () => [...document.querySelectorAll(".oripa-draw .oripa-charge__cell")].map(cell => cell.textContent);
+  it("抽選の欄に、一覧と同じチャージ・今引ける・残り挑戦枠を出す", async () => {
+    show(insufficient);
+    await screen.findByText("あと 2,000円のコイン購入で 1回 引けます");
+    expect(cells()).toEqual(["チャージあと ¥2,000¥3,000 / ¥5,000", "今引ける0回", "残り挑戦枠3 / 3"]);
+  });
+  it("未ログインでは今引けるを0回、残り挑戦枠を上限のままで出す", async () => {
+    show({ ...guest.presentation, allowed_draw_counts: [] });
+    await screen.findByRole("link", { name: "ログインして引く" });
+    expect(cells()).toEqual(["チャージあと ¥5,000¥0 / ¥5,000", "今引ける0回", "残り挑戦枠3 / 3"]);
+  });
+  it.each(["ended", "sold_out"] as const)("販売状態 %s ではチャージの枠を出さない", async (sale_state) => {
+    show({ ...insufficient, sale_state });
+    await screen.findByLabelText("抽選オプション");
+    expect(document.querySelector(".oripa-draw .oripa-charge")).toBeNull();
+  });
+
   it("返金後の必要額は上限や単位金額で補正せず桁落ちなく表示する", async () => {
     show({ ...insufficient, purchase_right: { ...member, amount_to_next: "9007199254740993123" } });
     expect(await screen.findByText(/9,007,199,254,740,993,123円/)).toBeInTheDocument();
