@@ -170,7 +170,7 @@ export function PurchaseRightBox({ panel }: { readonly panel: PurchaseRightPanel
         )}
       </div>
       <div className="oripa-charge__cell">
-        <span className="oripa-charge__label">今引ける</span>
+        <span className="oripa-charge__label">{panel.countLabel}</span>
         <b className="oripa-charge__value" data-active={panel.usable !== "0" ? "true" : undefined}>{panel.usable}回</b>
       </div>
       {panel.slots && (

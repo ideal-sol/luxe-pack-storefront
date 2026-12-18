@@ -2158,7 +2158,7 @@ html[data-motion="ready"] .gacha-card[data-reveal="in"]:hover { transition-delay
 .oripa-grid { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
 .oripa-card { background: var(--white); border: 2px solid var(--line); border-radius: 14px; overflow: hidden; transition: box-shadow .2s ease, transform .2s ease; }
 .oripa-card[data-highlight="true"] { border-color: var(--yellow); box-shadow: 0 3px 12px rgba(245, 166, 35, .22); }
-.oripa-card__link { color: var(--ink); display: block; text-decoration: none; }
+.oripa-card__link { color: var(--ink); display: block; height: 100%; text-decoration: none; }
 .oripa-card__link:focus-visible { outline: 3px solid rgba(0, 190, 177, .5); outline-offset: -3px; }
 .oripa-card__thumb { aspect-ratio: 1551 / 1014; }
 .oripa-card__thumb .catalog-asset { height: 100%; }

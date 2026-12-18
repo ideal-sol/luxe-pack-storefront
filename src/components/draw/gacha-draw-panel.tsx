@@ -179,7 +179,7 @@ export function GachaDrawPanel({
   const tray = variant === "inline" ? (
     // 抽選結果の「同じオリパをもう一度引く」。回数ごとのボタンにコイン数を併記し、押すと確認へ進む。
     <div aria-label="抽選オプション" className="result-again__panel" data-cta-state={presentation.cta.state} role="group">
-      {right && <p className="result-again__status">{right.message}</p>}
+      {right?.message && <p className="result-again__status">{right.message}</p>}
       {offer ? (
         <Link className="result-again__link" href="/points">コインを購入する</Link>
       ) : drawEnabled ? (
@@ -228,7 +228,7 @@ export function GachaDrawPanel({
           </p>
         )}
         {chargePanel && <PurchaseRightBox panel={chargePanel} />}
-        {right && <p className="oripa-draw__limit oripa-draw__right">{right.message}</p>}
+        {right?.message && <p className="oripa-draw__limit oripa-draw__right">{right.message}</p>}
         {offer ? (
           <div className="oripa-draw__buttons"><Link href="/points">コインを購入する</Link></div>
         ) : drawEnabled ? (

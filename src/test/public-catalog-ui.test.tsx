@@ -475,6 +475,20 @@ describe("purchase rights on regular catalog cards", () => {
     expect(screen.queryByText(/あと .*回/)).toBeNull();
   });
   const cells = () => [...document.querySelectorAll(".oripa-charge__cell")].map(cell => cell.textContent);
+  it.each([
+    { ...usable, allowed_draw_counts: [] },
+    { ...usable, eligible: false },
+    { ...usable, cta: { ...usable.cta, state: "disabled" as const } },
+    { ...usable, cta: { ...usable.cta, action: "login" as const } },
+  ])("shows held rights without promising a draw %#", presentation => {
+    render(<GachaCard gacha={{ ...summary, presentation } as GachaSummary} />);
+    expect(cells()[1]).toBe("保有権利9,007,199,254,740,993回");
+  });
+  it("keeps unused rights available at the earning cap", () => {
+    const right = { ...blocked.purchase_right, earned_count: "3", used_count: "1", remaining_count: "2", amount_to_next: null };
+    render(<GachaCard gacha={{ ...summary, presentation: { ...usable, purchase_right: right, allowed_draw_counts: [1] } } as GachaSummary} />);
+    expect(cells()).toEqual(["チャージ上限に到達お一人様 3回まで", "今引ける2回", "残り挑戦枠2 / 3"]);
+  });
   it("shows the next charge, usable count and slots for a member who still needs to buy", () => {
     render(<GachaCard gacha={{ ...summary, presentation: blocked } as GachaSummary} />);
     expect(cells()).toEqual(["チャージあと ¥3,000¥2,000 / ¥5,000", "今引ける0回", "残り挑戦枠3 / 3"]);
