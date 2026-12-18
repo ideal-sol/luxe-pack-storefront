@@ -106,6 +106,25 @@ describe("チャージオリパ", () => {
   });
 
   const cells = () => [...document.querySelectorAll(".oripa-draw .oripa-charge__cell")].map(cell => cell.textContent);
+  it("日次残りが保有権利より少ないときだけ回数の断定を避け、許可された抽選は残す", async () => {
+    const state = {
+      ...eligible, daily_limit: { ...eligible.daily_limit, limit: 10, used: 9, remaining: 1 },
+      purchase_right: { ...eligible.purchase_right, earned_count: "3", used_count: "1", remaining_count: "2" },
+    };
+    const view = show(state);
+    await screen.findByText("保有権利");
+    expect(cells()[1]).toBe("保有権利2回");
+    expect(screen.getByText(/本日の残り 1口/)).toBeInTheDocument();
+    expect(screen.queryByText(/あと .*回 引けます/)).toBeNull();
+    expect(screen.getByText("1回引く")).toBeEnabled();
+
+    view.next({ ...state, daily_limit: { ...state.daily_limit, used: 8, remaining: 2 } });
+    restored();
+    await screen.findByText("あと 2回 引けます");
+    expect(cells()[1]).toBe("今引ける2回");
+    expect(screen.getByText("1回引く")).toBeEnabled();
+    expect(view.createDraw).not.toHaveBeenCalled();
+  });
   it.each([
     ["sale_not_started", "coming_soon", "販売開始前"],
     ["sales_paused", "paused", "販売休止中"],

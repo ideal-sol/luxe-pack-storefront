@@ -450,6 +450,7 @@ describe("purchase rights on regular catalog cards", () => {
   const blocked = PUBLIC_GACHA_CATALOG_DISPLAY_FIXTURES.charge_insufficient.presentation;
   const usable = {
     ...displayFixtures.authenticated_eligible.presentation!,
+    daily_limit: { ...blocked.daily_limit, unlimited: true, remaining: null },
     purchase_right: { ...blocked.purchase_right, remaining_count: "9007199254740993" },
   };
   it.each([PublicHome, GachaCatalog])("uses only the list response and refreshes on restore %#", async View => {
@@ -459,6 +460,7 @@ describe("purchase rights on regular catalog cards", () => {
     const getGachaPresentation = vi.fn();
     renderPublic(<View />, publicClient({ listGachas, getGachaPresentation }));
     expect(await screen.findByText("9,007,199,254,740,993回")).toBeInTheDocument();
+    expect(screen.getByText("今引ける")).toBeInTheDocument();
     fireEvent(window, new PageTransitionEvent("pageshow", { persisted: true }));
     await waitFor(() => expect(listGachas).toHaveBeenCalledTimes(2));
     await waitFor(() => expect(document.querySelector(".oripa-charge")).toBeNull());
@@ -475,6 +477,15 @@ describe("purchase rights on regular catalog cards", () => {
     expect(screen.queryByText(/あと .*回/)).toBeNull();
   });
   const cells = () => [...document.querySelectorAll(".oripa-charge__cell")].map(cell => cell.textContent);
+  it("keeps the full balance when fewer draws are left today", () => {
+    const presentation = {
+      ...usable, allowed_draw_counts: [1],
+      daily_limit: { ...usable.daily_limit, unlimited: false, limit: 10, used: 9, remaining: 1 },
+      purchase_right: { ...usable.purchase_right, remaining_count: "2" },
+    };
+    render(<GachaCard gacha={{ ...summary, presentation } as GachaSummary} />);
+    expect(cells()[1]).toBe("保有権利2回");
+  });
   it.each([
     { ...usable, allowed_draw_counts: [] },
     { ...usable, eligible: false },

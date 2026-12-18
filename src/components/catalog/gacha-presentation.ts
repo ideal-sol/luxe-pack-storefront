@@ -44,9 +44,10 @@ export function purchaseRightClosed(state: GachaPresentationState) {
   return state.sale_state === "ended" || state.sale_state === "sold_out" || state.purchase_right?.closed === true;
 }
 
-function canAnnounceDraws(state: GachaPresentationState) {
+function canAnnounceDraws(state: GachaPresentationState, rights: bigint) {
+  const { unlimited, remaining } = state.daily_limit;
   return state.eligible && state.cta.action === "draw" && state.cta.state === "enabled" &&
-    state.allowed_draw_counts.length > 0;
+    state.allowed_draw_counts.length > 0 && (unlimited || remaining === null || rights <= remaining);
 }
 
 // The API supplies decimal strings, including amounts larger than Number.MAX_SAFE_INTEGER.
@@ -58,8 +59,9 @@ export function purchaseRightDisplay(state?: GachaPresentationState) {
   const remaining = right.remaining_count;
   if (!/^[0-9]+$/.test(remaining)) return null;
   if (/[1-9]/.test(remaining)) {
-    const label = `あと ${BigInt(remaining).toLocaleString("ja-JP")}回`;
-    return { kind: "remaining" as const, badge: label, message: canAnnounceDraws(state) ? `${label} 引けます` : null };
+    const rights = BigInt(remaining);
+    const label = `あと ${rights.toLocaleString("ja-JP")}回`;
+    return { kind: "remaining" as const, badge: label, message: canAnnounceDraws(state, rights) ? `${label} 引けます` : null };
   }
 
   const reason = state.ineligible_reason ?? state.cta.reason;
@@ -76,7 +78,7 @@ export function purchaseRightDisplay(state?: GachaPresentationState) {
 
 /**
  * 一覧のカードの「チャージ・今引ける・残り挑戦枠」の枠（2026-12-18）。
- * 残数はそのまま表示し、Platform が抽選を許可していないときは保有権利として示す。
+ * 抽選不可または日次残数が権利数より少ないときは、残数をそのまま保有権利として示す。
  * ログイン前は会員ごとの値が無いので、購入額0・今引ける0回・残り挑戦枠は上限のまま、として出す。
  * 販売終了・完売・チャージの受付を締めた後は出さない。
  */
@@ -117,7 +119,7 @@ export function purchaseRightPanel(state?: GachaPresentationState): PurchaseRigh
   const left = max === null ? null : (max > used ? max - used : 0n);
   return {
     charge,
-    countLabel: usable > 0n && !canAnnounceDraws(state) ? "保有権利" : "今引ける",
+    countLabel: usable > 0n && !canAnnounceDraws(state, usable) ? "保有権利" : "今引ける",
     usable: yen(usable),
     slots: max === null || left === null ? null : { left: yen(left), max: yen(max) },
   };
