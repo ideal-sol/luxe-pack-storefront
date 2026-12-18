@@ -1,3 +1,15 @@
+## CHARGE-UI-ADD1-20261218 — Show purchase rights on catalog cards and the detail panel
+
+v1.1 follow-up / Issue #339. When the reported daily remainder is lower than the balance, show 保有権利 with the full balance and omit the draw promise. Keep the daily remainder, CTA and allowed counts unchanged. Focused catalog, purchase-right and redraw tests passed (89), including the transition to an equal daily remainder.
+
+v1.1 / Issue #339. Address the two review findings on PR #340. Show positive balances as 保有権利 and suppress the draw promise unless Platform reports eligibility, an enabled draw CTA and selectable counts. Preserve the balance, reasons and controls. Extend the existing link to the full card height in mixed rows.
+Focused catalog and purchase-right tests passed (81). Record final CI, isolated Chromium comparisons and fixed-head review in the Draft PR. Runtime activation remains deferred.
+
+R3 / Strict Change / Application Runtime Activation deferred. Base 3a4bf6f057c906a0097ccf2a42c2d21d41f7edfb.
+Applied the six supplied files unchanged. Show progress, remaining rights and optional slots from the existing presentation response. Keep Platform eligibility, CTA, draw counts, recovery and inline redraw unchanged.
+The label 今引ける reflects remaining_count, which can differ from CTA availability. Review the disabled states and mixed card rows in isolated Chromium before acceptance.
+Focused catalog and purchase-right tests passed (69). Record the final CI, browser observations and fixed-head review in the PR. No activation or asset changes.
+
 ## SFAUTH334-20261217 — Pin production authority to Storefront PR 334
 
 R3 / Strict Change / Application Runtime Activation deferred. Issue #335.

@@ -91,10 +91,72 @@ describe("チャージオリパ", () => {
     fireEvent.click(await screen.findByText("1回引く"));
     view.next({ ...eligible, allowed_draw_counts: [], purchase_right: { ...member, remaining_count: "1", amount_to_next: null } });
     restored();
-    expect(await screen.findByText("あと 1回 引けます")).toBeInTheDocument();
+    await screen.findByText("保有権利");
+    expect(cells()[1]).toBe("保有権利1回");
+    expect(screen.queryByText("今引ける")).toBeNull();
+    expect(screen.queryByText(/あと .*回 引けます/)).toBeNull();
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.queryByText("1回引く")).toBeNull();
     expect(view.createDraw).not.toHaveBeenCalled();
+    view.next(eligible);
+    restored();
+    await screen.findByText("あと 3回 引けます");
+    expect(cells()[1]).toBe("今引ける3回");
+    expect(screen.getByText("1回引く")).toBeEnabled();
+  });
+
+  const cells = () => [...document.querySelectorAll(".oripa-draw .oripa-charge__cell")].map(cell => cell.textContent);
+  it("日次残りが保有権利より少ないときだけ回数の断定を避け、許可された抽選は残す", async () => {
+    const state = {
+      ...eligible, daily_limit: { ...eligible.daily_limit, limit: 10, used: 9, remaining: 1 },
+      purchase_right: { ...eligible.purchase_right, earned_count: "3", used_count: "1", remaining_count: "2" },
+    };
+    const view = show(state);
+    await screen.findByText("保有権利");
+    expect(cells()[1]).toBe("保有権利2回");
+    expect(screen.getByText(/本日の残り 1口/)).toBeInTheDocument();
+    expect(screen.queryByText(/あと .*回 引けます/)).toBeNull();
+    expect(screen.getByText("1回引く")).toBeEnabled();
+
+    view.next({ ...state, daily_limit: { ...state.daily_limit, used: 8, remaining: 2 } });
+    restored();
+    await screen.findByText("あと 2回 引けます");
+    expect(cells()[1]).toBe("今引ける2回");
+    expect(screen.getByText("1回引く")).toBeEnabled();
+    expect(view.createDraw).not.toHaveBeenCalled();
+  });
+  it.each([
+    ["sale_not_started", "coming_soon", "販売開始前"],
+    ["sales_paused", "paused", "販売休止中"],
+    ["daily_limit_reached", "on_sale", "本日の上限に到達"],
+    ["member_rank_not_eligible", "on_sale", "対象外"],
+    ["audience_not_eligible", "on_sale", "対象外"],
+    ["purchase_amount_not_eligible", "on_sale", "対象外"],
+    ["purchase_count_not_eligible", "on_sale", "対象外"],
+  ] as const)("%s では保有数を残し、抽選できるとは案内しない", async (reason, sale_state, label) => {
+    show({
+      ...eligible, sale_state, eligible: false, ineligible_reason: reason,
+      cta: { state: "disabled", action: "draw", reason }, allowed_draw_counts: [],
+    });
+    await screen.findByText("保有権利");
+    expect(cells()[1]).toBe("保有権利3回");
+    expect(screen.queryByText(/あと .*回 引けます/)).toBeNull();
+    expect(screen.getByRole("button", { name: label })).toBeDisabled();
+  });
+  it("抽選の欄に、一覧と同じチャージ・今引ける・残り挑戦枠を出す", async () => {
+    show(insufficient);
+    await screen.findByText("あと 2,000円のコイン購入で 1回 引けます");
+    expect(cells()).toEqual(["チャージあと ¥2,000¥3,000 / ¥5,000", "今引ける0回", "残り挑戦枠3 / 3"]);
+  });
+  it("未ログインでは今引けるを0回、残り挑戦枠を上限のままで出す", async () => {
+    show({ ...guest.presentation, allowed_draw_counts: [] });
+    await screen.findByRole("link", { name: "ログインして引く" });
+    expect(cells()).toEqual(["チャージあと ¥5,000¥0 / ¥5,000", "今引ける0回", "残り挑戦枠3 / 3"]);
+  });
+  it.each(["ended", "sold_out"] as const)("販売状態 %s ではチャージの枠を出さない", async (sale_state) => {
+    show({ ...insufficient, sale_state });
+    await screen.findByLabelText("抽選オプション");
+    expect(document.querySelector(".oripa-draw .oripa-charge")).toBeNull();
   });
 
   it("返金後の必要額は上限や単位金額で補正せず桁落ちなく表示する", async () => {

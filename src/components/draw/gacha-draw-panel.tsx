@@ -10,12 +10,14 @@ import { createIdempotencyKey, presentDrawProblem } from "@/lib/platform";
 import { drawResultRoute } from "@/lib/routes/navigation";
 import { useDrawClient } from "./draw-client-provider";
 import { useOptionalPublicClient } from "@/components/catalog/public-client-provider";
+import { PurchaseRightBox } from "@/components/catalog/gacha-card";
 import { staticPageRoute } from "@/lib/routes/navigation";
 import {
   gachaPresentationReasonButtonLabels,
   gachaPresentationReasonLabels,
   purchaseRightClosed,
   purchaseRightDisplay,
+  purchaseRightPanel,
 } from "@/components/catalog/gacha-presentation";
 
 const number = new Intl.NumberFormat("ja-JP");
@@ -104,6 +106,7 @@ export function GachaDrawPanel({
   const enabled = presentation.cta.state === "enabled";
   const saleEnded = purchaseRightClosed(presentation) || detail.presentation?.purchase_right?.closed === true;
   const right = saleEnded ? null : purchaseRightDisplay(presentation);
+  const chargePanel = saleEnded ? null : purchaseRightPanel(presentation);
   const drawEnabled = !saleEnded && enabled && presentation.cta.action === "draw";
   const confirming = confirmationState === presentation && drawEnabled && selectedCount !== null &&
     presentation.allowed_draw_counts.includes(selectedCount) && !refreshing;
@@ -176,7 +179,7 @@ export function GachaDrawPanel({
   const tray = variant === "inline" ? (
     // 抽選結果の「同じオリパをもう一度引く」。回数ごとのボタンにコイン数を併記し、押すと確認へ進む。
     <div aria-label="抽選オプション" className="result-again__panel" data-cta-state={presentation.cta.state} role="group">
-      {right && <p className="result-again__status">{right.message}</p>}
+      {right?.message && <p className="result-again__status">{right.message}</p>}
       {offer ? (
         <Link className="result-again__link" href="/points">コインを購入する</Link>
       ) : drawEnabled ? (
@@ -224,7 +227,8 @@ export function GachaDrawPanel({
             {dailyLimit.remaining !== null && <>（本日の残り {number.format(dailyLimit.remaining)}口）</>}
           </p>
         )}
-        {right && <p className="oripa-draw__limit oripa-draw__right">{right.message}</p>}
+        {chargePanel && <PurchaseRightBox panel={chargePanel} />}
+        {right?.message && <p className="oripa-draw__limit oripa-draw__right">{right.message}</p>}
         {offer ? (
           <div className="oripa-draw__buttons"><Link href="/points">コインを購入する</Link></div>
         ) : drawEnabled ? (
