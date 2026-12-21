@@ -26,13 +26,20 @@ export function createBrowserDrawClient(
   configuration: PlatformRuntimeConfiguration = readPlatformRuntimeConfiguration(),
   overrides: BrowserClientOverrides = {},
 ): DrawClientAdapter {
-  return createBrowserStorefrontDrawClient({
+  const options = {
     base_url: configuration.baseUrl,
     default_timeout_ms: configuration.defaultTimeoutMs,
     site_version: configuration.siteVersion,
     ...overrides,
     fetch: overrides.fetch ?? callGlobalFetch,
+  };
+  const draw = createBrowserStorefrontDrawClient(options);
+  // Only the mounted member's history can publish an auth rejection.
+  const history = createBrowserStorefrontDrawClient({
+    ...options,
+    fetch: (input, init) => (overrides.fetch ?? globalThis.fetch)(input, { ...init, cache: "no-store", redirect: "error" }),
   });
+  return { ...draw, listDrawHistory: history.listDrawHistory, listGameDraws: history.listGameDraws };
 }
 
 export { createIdempotencyKey, isDrawProblemError };

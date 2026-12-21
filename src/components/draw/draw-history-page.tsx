@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { isAuthProblemError } from "@oripa/storefront-client";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { ApiProblemError, StorefrontTransportError, type PublicComponents } from "@oripa/storefront-client";
 import { useSession } from "@/components/auth/session-provider";
 import { CatalogAsset } from "@/components/catalog/catalog-asset";
 import { CatalogLoading, CatalogMessage } from "@/components/catalog/catalog-message";
@@ -11,25 +11,14 @@ import {
   type DrawHistoryEntry,
   type PlatformProblemPresentation,
 } from "@/lib/platform";
+import { SESSION_ACCESS_REJECTED } from "@/lib/platform/browser-client";
+import { useGachaRestore } from "@/components/catalog/use-gacha-restore";
+import { PrizeGradeBadge, prizeDisplayName } from "@/components/catalog/prize-grade";
 import { useDrawClient } from "./draw-client-provider";
 
-type HistoryState =
-  | { readonly status: "idle" }
-  | { readonly status: "loading" }
-  | {
-      readonly status: "error";
-      readonly authenticationRequired: boolean;
-      readonly problem: PlatformProblemPresentation;
-      readonly sessionUserId: string;
-    }
-  | {
-      readonly status: "ready";
-      readonly items: readonly DrawHistoryEntry[];
-      readonly nextCursor: string | null;
-      readonly loadingMore: boolean;
-      readonly sessionUserId: string;
-      readonly continuationProblem?: PlatformProblemPresentation;
-    };
+type GameEntry = PublicComponents["schemas"]["GameHistoryItem"];
+type Entry = GameEntry | DrawHistoryEntry;
+type Page = { items: readonly Entry[]; next: string | null };
 
 const number = new Intl.NumberFormat("ja-JP");
 
@@ -42,8 +31,9 @@ function formatOccurredAt(value: string) {
 }
 
 function authenticationRequired(error: unknown) {
-  return isAuthProblemError(error, "AUTHENTICATION_REQUIRED")
-    || isAuthProblemError(error, "SESSION_EXPIRED");
+  const status = error instanceof ApiProblemError ? error.status :
+    error instanceof StorefrontTransportError ? error.metadata?.status : undefined;
+  return status === 401 || status === 403;
 }
 
 function HistoryCard({ entry }: { readonly entry: DrawHistoryEntry }) {
@@ -77,67 +67,115 @@ function HistoryCard({ entry }: { readonly entry: DrawHistoryEntry }) {
   );
 }
 
-export function DrawHistoryPage() {
-  const { state: session } = useSession();
-  const { client, configurationAvailable } = useDrawClient();
-  const [requestKey, setRequestKey] = useState(0);
-  const [state, setState] = useState<HistoryState>({ status: "idle" });
-  const sessionUserId = session.status === "authenticated" ? session.session.user?.id ?? null : null;
+function GameHistoryCard({ entry }: { entry: GameEntry }) {
+  return <li>
+    <article className="draw-history-card game-history">
+      <div className="draw-history-card__body">
+        <div className="draw-history-card__heading">
+          <h2>{entry.title}</h2><span>ゲーム</span>
+        </div>
+        <time dateTime={entry.occurredAt}>{formatOccurredAt(entry.occurredAt)}（日本時間）</time>
+        <p>{prizeDisplayName(entry.name, entry.gradeLabel)} <PrizeGradeBadge grade={entry.gradeLabel} /></p>
+        <dl>
+          <div><dt>消費コイン</dt><dd>{number.format(entry.betCoin)}</dd></div>
+          <div><dt>交換ポイント</dt><dd>{number.format(entry.exchangePoints)} pt</dd></div>
+        </dl>
+      </div>
+    </article>
+  </li>;
+}
 
-  useEffect(() => {
-    if (!client || !sessionUserId) return;
-    let active = true;
-    void client.listDrawHistory({ limit: 10 })
-      .then(({ data }) => {
-        if (active) {
-          setState({
-            items: data.items,
-            loadingMore: false,
-            nextCursor: data.next_cursor,
-            sessionUserId,
-            status: "ready",
-          });
-        }
-      })
-      .catch((error: unknown) => {
-        if (active) {
-          setState({
-            authenticationRequired: authenticationRequired(error),
-            problem: presentPlatformProblem(error),
-            sessionUserId,
-            status: "error",
-          });
-        }
-      });
-    return () => { active = false; };
-  }, [client, requestKey, sessionUserId]);
+// Each section has its own opaque cursor. Unmounting a member invalidates
+// both initial reads and continuations, including delayed auth failures.
+function HistorySection({ game, reject }: { game: boolean; reject: () => void }) {
+  const { client } = useDrawClient();
+  const [page, setPage] = useState<Page>();
+  const [problem, setProblem] = useState<PlatformProblemPresentation>();
+  const [busy, setBusy] = useState(false);
+  const generation = useRef<symbol | null>(null);
+  const pending = useRef(false);
+  const label = game ? "ゲームガチャ履歴" : "オリパ履歴";
+  const heading = game ? "game-history-heading" : "draw-history-heading";
 
-  const loadMore = useCallback(async () => {
-    if (!client || state.status !== "ready" || state.loadingMore || !state.nextCursor) return;
-    const snapshot = state;
-    const cursor = state.nextCursor;
-    setState({ ...snapshot, loadingMore: true });
+  const load = useCallback(async (previous?: Page) => {
+    if (!client || pending.current) return;
+    const order = Symbol();
+    generation.current = order;
+    pending.current = true;
+    setBusy(true);
+    setProblem(undefined);
+    const query = { limit: 10, ...(previous?.next ? { cursor: previous.next } : {}) };
     try {
-      const { data } = await client.listDrawHistory({ cursor, limit: 10 });
-      setState({
-        items: [...snapshot.items, ...data.items],
-        loadingMore: false,
-        nextCursor: data.next_cursor,
-        sessionUserId: snapshot.sessionUserId,
-        status: "ready",
-      });
+      const { data } = await (game ? client.listGameDraws(query) : client.listDrawHistory(query));
+      if (order !== generation.current) return;
+      setPage({ items: [...(previous?.items ?? []), ...data.items],
+        next: "nextCursor" in data ? data.nextCursor : data.next_cursor });
     } catch (error) {
-      setState({
-        ...snapshot,
-        continuationProblem: presentPlatformProblem(error),
-        loadingMore: false,
-      });
+      if (order !== generation.current) return;
+      if (authenticationRequired(error)) {
+        reject();
+        const code = error instanceof ApiProblemError ? error.code : "SESSION_EXPIRED";
+        window.dispatchEvent(new CustomEvent(SESSION_ACCESS_REJECTED, { detail: code }));
+      }
+      setProblem(presentPlatformProblem(error));
+    } finally {
+      if (order === generation.current) {
+        pending.current = false;
+        setBusy(false);
+      }
     }
-  }, [client, state]);
+  }, [client, game, reject]);
 
-  if (session.status === "loading" || state.status === "idle" && session.status === "authenticated" && configurationAvailable) {
-    return <CatalogLoading label="オリパ履歴を読み込み中" />;
+  useLayoutEffect(() => {
+    let active = true;
+    queueMicrotask(() => { if (active) void load(); });
+    return () => { active = false; generation.current = null; pending.current = false; };
+  }, [load]);
+
+  if (!page) {
+    if (problem) return <CatalogMessage description={problem.message} action={() => void load()}
+      title={label + "を取得できませんでした"} tone="error" />;
+    return game ? <p>ゲームガチャ履歴を読み込み中</p> : <CatalogLoading label="オリパ履歴を読み込み中" />;
   }
+  if (!page.items.length) return <CatalogMessage description={"現在表示できる" + label + "はありません。"}
+    title={label + "はありません"} />;
+
+  return <section aria-labelledby={heading} className="draw-history">
+    <header><h2 id={heading}>{game ? "ゲームガチャ履歴" : "利用履歴"}</h2></header>
+    <ol className="draw-history__list">
+      {page.items.map(entry => "roundId" in entry
+        ? <GameHistoryCard entry={entry} key={entry.roundId} />
+        : <HistoryCard entry={entry} key={entry.id} />)}
+    </ol>
+    {problem && <p className="draw-history__continuation-error">{problem.message}</p>}
+    {page.next && <button className="button button--ghost draw-history__more" disabled={busy}
+      onClick={() => void load(page)} type="button">
+      {busy ? "読み込み中…" : game ? "ゲーム履歴をさらに表示" : "さらに表示"}
+    </button>}
+  </section>;
+}
+
+function MemberHistory() {
+  const [rejected, setRejected] = useState(false);
+  const reject = useCallback(() => setRejected(true), []);
+  if (rejected) return <LoginRequiredState />;
+  return <div className="history-sections">
+    <HistorySection game={false} reject={reject} />
+    <HistorySection game reject={reject} />
+  </div>;
+}
+
+export function DrawHistoryPage() {
+  const { state: session, refreshSession } = useSession();
+  const { configurationAvailable } = useDrawClient();
+  useGachaRestore(() => void refreshSession());
+  useLayoutEffect(() => {
+    const resume = () => { if (document.visibilityState === "visible") void refreshSession(); };
+    document.addEventListener("visibilitychange", resume);
+    return () => document.removeEventListener("visibilitychange", resume);
+  }, [refreshSession]);
+
+  if (session.status === "loading") return <CatalogLoading label="オリパ履歴を読み込み中" />;
   if (session.status === "unauthenticated" || session.status === "session-expired") return <LoginRequiredState />;
   if (session.status === "configuration-unavailable" || !configurationAvailable) {
     return <CatalogMessage description="オリパ履歴を確認できませんでした、時間をおいて再度お試しください" title="オリパ履歴を表示できません" tone="error" />;
@@ -145,42 +183,7 @@ export function DrawHistoryPage() {
   if (session.status === "error") {
     return <CatalogMessage description="現在、オリパ履歴を表示できません、時間をおいて再度お試しください" title="オリパ履歴を表示できません" tone="error" />;
   }
-  if (state.status === "loading" || state.status === "idle" || state.sessionUserId !== sessionUserId) {
-    return <CatalogLoading label="オリパ履歴を読み込み中" />;
-  }
-  if (state.status === "error") {
-    if (state.authenticationRequired) return <LoginRequiredState />;
-    return (
-      <CatalogMessage
-        action={() => {
-          setState({ status: "loading" });
-          setRequestKey((value) => value + 1);
-        }}
-        description={state.problem.message}
-        title="オリパ履歴を取得できませんでした"
-        tone="error"
-      />
-    );
-  }
-
-  if (state.items.length === 0) {
-    return <CatalogMessage description="現在表示できるオリパ履歴はありません。" title="オリパ履歴はありません" />;
-  }
-
-  return (
-    <section aria-labelledby="draw-history-heading" className="draw-history">
-      <header>
-        <h2 id="draw-history-heading">利用履歴</h2>
-      </header>
-      <ol className="draw-history__list">
-        {state.items.map((entry) => <HistoryCard entry={entry} key={entry.id} />)}
-      </ol>
-      {state.continuationProblem && <p className="draw-history__continuation-error">{state.continuationProblem.message}</p>}
-      {state.nextCursor && (
-        <button className="button button--ghost draw-history__more" disabled={state.loadingMore} onClick={() => void loadMore()} type="button">
-          {state.loadingMore ? "読み込み中…" : "さらに表示"}
-        </button>
-      )}
-    </section>
-  );
+  const member = session.session.user?.id;
+  if (!member) return <CatalogLoading label="オリパ履歴を読み込み中" />;
+  return <MemberHistory key={member} />;
 }

@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { ApiProblemError } from "@oripa/storefront-client";
 import {
   PUBLIC_AUTH_FIXTURE,
+  PUBLIC_GAME_CATALOG_FIXTURES as game,
   PUBLIC_DRAW_HISTORY_FIXTURES,
   PUBLIC_DRAW_HISTORY_PROBLEM_FIXTURES,
 } from "@oripa/storefront-testkit";
@@ -25,6 +26,7 @@ function drawClient(overrides: Partial<DrawClientAdapter> = {}) {
   return {
     createDraw: vi.fn(),
     getDrawRequest: vi.fn(),
+    listGameDraws: vi.fn().mockResolvedValue({ data: { items: [], nextCursor: null }, metadata }),
     listDrawHistory: vi.fn().mockResolvedValue({ data: PUBLIC_DRAW_HISTORY_FIXTURES.multiple, metadata }),
     ...overrides,
   } as DrawClientAdapter;
@@ -172,4 +174,63 @@ it("renders new history thumbnails through CloudFront without a draw mutation", 
     expect(rows[0]!.querySelector("img")).toHaveAttribute("src", "https://cdn.example.test/gacha/history_0.webp");
     expect(client.createDraw).not.toHaveBeenCalled();
   } finally { vi.unstubAllEnvs(); }
+});
+
+describe("member game history", () => {
+  const old = { ...game.history.items[0]!, title: "旧会員の鉱山", name: "現在の景品名（PSA10）", gradeLabel: "PSA10",
+    occurredAt: "2020-01-01T15:00:00Z" };
+  const page = { data: { items: [old], nextCursor: "opaque+/" }, metadata };
+  const rejected = (status: number) => new ApiProblemError({
+    code: status === 401 ? "SESSION_EXPIRED" : "FORBIDDEN", request_id: "request-history", status,
+    title: "Forbidden", type: "about:blank", retryable: false,
+  });
+  it("keeps game-only history, snapshot grade, points, JST and API ordering through a failed continuation", async () => {
+    const listGameDraws = vi.fn().mockResolvedValueOnce(page).mockRejectedValueOnce(new Error()).mockResolvedValue({
+      data: { items: [{ ...old, title: "次の回", roundId: "round-two", gradeLabel: null, name: "次の景品" }], nextCursor: null }, metadata,
+    });
+    const client = drawClient({ listGameDraws, listDrawHistory: vi.fn().mockResolvedValue({ data: PUBLIC_DRAW_HISTORY_FIXTURES.empty }) });
+    const { container } = renderHistory(client);
+    await screen.findByText("現在の景品名");
+    expect(screen.getByText("PSA10")).toBeInTheDocument();
+    expect(screen.getByText("100 pt")).toBeInTheDocument();
+    expect(container.querySelector("time")).toHaveTextContent("2020/01/02 0:00");
+    fireEvent.click(screen.getByText("ゲーム履歴をさらに表示"));
+    await waitFor(() => expect(container.querySelector(".draw-history__continuation-error")).toBeInTheDocument());
+    fireEvent.click(screen.getByText("ゲーム履歴をさらに表示"));
+    await screen.findByText("次の回");
+    expect([...container.querySelectorAll("li h2")].map(h => h.textContent)).toEqual(["旧会員の鉱山", "次の回"]);
+    expect(container.querySelectorAll(".prize-grade-badge")).toHaveLength(1);
+    expect(listGameDraws).toHaveBeenLastCalledWith({ limit: 10, cursor: "opaque+/" });
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(client.getDrawRequest).not.toHaveBeenCalled();
+  });
+
+  it.each([401, 403])("clears both lists on a current %s", async status => {
+    const listGameDraws = vi.fn().mockResolvedValueOnce(page).mockRejectedValue(rejected(status));
+    renderHistory(drawClient({ listGameDraws }));
+    fireEvent.click(await screen.findByText("ゲーム履歴をさらに表示"));
+    await screen.findByText("ログインしてください");
+    expect(screen.queryByRole("list")).toBeNull();
+  });
+
+  it.each(["success", "expired", "logout"])("discards previous continuations on restore (%s)", async outcome => {
+    let release!: () => void;
+    const listGameDraws = vi.fn().mockResolvedValueOnce(page).mockImplementationOnce(() =>
+      new Promise((resolve, reject) => { release = () => outcome === "expired" ? reject(rejected(401)) : resolve(page); }))
+      .mockResolvedValue({ data: game.history, metadata });
+    const session = PUBLIC_AUTH_FIXTURE.authenticated_session;
+    const getCurrentSession = vi.fn().mockResolvedValueOnce({ data: session }).mockResolvedValue({
+      data: outcome === "logout" ? PUBLIC_AUTH_FIXTURE.anonymous_session : { ...session, user: { ...session.user, id: "another" } },
+    });
+    renderHistory(drawClient({ listGameDraws }), authClient({ getCurrentSession }));
+    fireEvent.click(await screen.findByText("ゲーム履歴をさらに表示"));
+    fireEvent(window, new PageTransitionEvent("pageshow", { persisted: true }));
+    const label = outcome === "logout" ? "ログインしてください" : "ゲームガチャ履歴";
+    await screen.findByText(label);
+    release();
+    await new Promise(ok => setTimeout(ok, 0));
+    expect(screen.getByText(label)).toBeInTheDocument();
+    expect(screen.queryByText("旧会員の鉱山")).toBeNull();
+    if (outcome !== "logout") expect(listGameDraws).toHaveBeenLastCalledWith({ limit: 10 });
+  });
 });

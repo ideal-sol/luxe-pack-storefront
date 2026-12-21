@@ -1,0 +1,96 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { ApiProblemError, type PublicComponents } from "@oripa/storefront-client";
+import { gameId } from "@/lib/game-route";
+import { CatalogAsset } from "./catalog-asset";
+import { usePublicClient } from "./public-client-provider";
+import { useGachaRestore } from "./use-gacha-restore";
+
+type Card = PublicComponents["schemas"]["GameCatalogCard"];
+type Page = { category: string; items: Card[]; next: string | null; loading: boolean; failed: boolean };
+function initial(category: string): Page {
+  return { category, items: [], next: null, loading: true, failed: false };
+}
+
+export function useGameCards(category = "") {
+  const { client } = usePublicClient();
+  const [state, setState] = useState(() => initial(category));
+  const current = useRef<symbol | null>(null);
+  const pending = useRef(false);
+  const load = useCallback(async (page?: Page) => {
+    if (!client || (page && (page.category !== category || pending.current))) return;
+    pending.current = true;
+    const order = Symbol();
+    current.current = order;
+    const query = { limit: 100, ...(category ? { category } : {}) };
+    let start = page ?? initial(category);
+    setState({ ...start, loading: true, failed: false });
+    for (let attempt = 0; ; attempt++) {
+      try {
+        const { data } = await client.listGameGachas({ ...query, ...(start.next ? { cursor: start.next } : {}) });
+        if (order !== current.current) return;
+        const cards = new Map(start.items.map(card => [card.id, card]));
+        for (const card of data.items) {
+          if (gameId(card.id) && (card.publicState === "selling" || card.publicState === "paused")) cards.set(card.id, card);
+        }
+        setState({ category, items: Array.from(cards.values()), next: data.nextCursor, loading: false, failed: false });
+        break;
+      } catch (error) {
+        if (order !== current.current) return;
+        if (error instanceof ApiProblemError && error.status === 422 && error.code === "GAME_CURSOR_EXPIRED") {
+          start = initial(category);
+          setState(start);
+          if (attempt === 0) continue;
+        }
+        setState({ ...start, loading: false, failed: true });
+        break;
+      }
+    }
+    pending.current = false;
+  }, [category, client]);
+
+  useLayoutEffect(() => {
+    let active = true;
+    queueMicrotask(() => { if (active) void load(); });
+    return () => { active = false; current.current = null; pending.current = false; };
+  }, [load]);
+  useGachaRestore(() => void load());
+  const page = state.category === category ? state : initial(category);
+  return { ...page, more: () => void load(page), empty: !page.items.length && !page.failed && !page.loading };
+}
+
+export function GamePages({ page, home = false }: { page: ReturnType<typeof useGameCards>; home?: boolean }) {
+  if (page.failed) return <div className="catalog-browser__more game-more" role="alert">
+    ゲームガチャを取得できませんでした。
+    <button className="button button--ghost" onClick={page.more} type="button">ゲームガチャを再読み込み</button>
+  </div>;
+  if (!home && page.next) return <div className="catalog-browser__more">
+    <button className="button button--dark" disabled={page.loading} onClick={page.more} type="button">
+      {page.loading ? "読み込み中…" : "ゲームガチャをさらに表示"}
+    </button>
+  </div>;
+  return page.loading ? <p className="game-more">ゲームガチャを読み込み中…</p> : null;
+}
+
+const number = new Intl.NumberFormat("ja-JP");
+export function GameCards({ cards }: { cards: readonly Card[] }) {
+  return cards.map(card => (
+    <article className="oripa-card game-card" key={card.id}>
+      <Link className="oripa-card__link" href={"/game-gachas/" + card.id} aria-label={card.title + "の詳細を見る"}>
+        <div className="oripa-card__thumb">
+          <CatalogAsset alt={card.thumbnail?.alt_text ?? card.title} fallbackLabel="画像を準備中" game src={card.thumbnail?.path ?? null} />
+        </div>
+        <div className="oripa-card__tags">
+          <span className="oripa-tag oripa-tag--category">ゲーム</span>
+          <span className={"oripa-tag oripa-tag--" + (card.publicState === "paused" ? "muted" : "sale")}>
+            {card.publicState === "paused" ? "一時停止" : "販売中"}
+          </span>
+        </div>
+        <h2>{card.title}</h2>
+        <p>{number.format(card.minBetCoin)}〜{number.format(card.maxBetCoin)} コイン</p>
+      </Link>
+    </article>
+  ));
+}
