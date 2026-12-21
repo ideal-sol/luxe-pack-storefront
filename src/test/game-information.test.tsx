@@ -62,6 +62,32 @@ it("uses the official anonymous catalog and separate authenticated history trans
   expect(calls.every(c => c.init.cache === "no-store")).toBe(true);
 });
 
+it.each([502, 503, 504, "network"])("sends each game display GET once on %s", async failure => {
+  vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+    calls.push({ url, init });
+    if (typeof failure === "string") throw new TypeError("offline");
+    return problem(failure, "UNAVAILABLE");
+  });
+  const catalog = createBrowserPublicClient();
+  const draw = createBrowserDrawClient();
+  await expect(catalog.listGameGachas({ limit: 5 })).rejects.toThrow();
+  await expect(catalog.getGameLineup(id, 1000, revision)).rejects.toThrow();
+  await expect(draw.listGameDraws({ limit: 10 })).rejects.toThrow();
+  expect(calls.map(c => c.url)).toEqual([
+    prefix + "/game-gachas?limit=5",
+    root + "/lineups?betCoin=1000&publicationRevisionId=" + revision,
+    prefix + "/me/game-draws?limit=10",
+  ]);
+  expect(calls.map(c => c.init.credentials)).toEqual(["omit", "omit", "include"]);
+  expect(calls.every(c => c.init.cache === "no-store" && c.init.redirect === "error" && c.init.signal)).toBe(true);
+});
+
+it("preserves normal history retries on a transient gateway failure", async () => {
+  const fetch = vi.fn().mockImplementation(async () => problem(503, "UNAVAILABLE"));
+  await expect(createBrowserDrawClient(undefined, { fetch }).listDrawHistory({ limit: 10 })).rejects.toThrow();
+  expect(fetch).toHaveBeenCalledTimes(3);
+});
+
 it.each([1, 11, 20])("renders %i bets with JST periods, literal text and the supplied precision", async size => {
   const bets = Array.from({ length: size }, (_, i) => ({ ...bet, betCoin: 1000 + i, actualReturn: {
     ...bet.actualReturn, startAt: "2025-12-27T15:00:00Z", endExclusive: "2026-01-03T15:00:00Z",

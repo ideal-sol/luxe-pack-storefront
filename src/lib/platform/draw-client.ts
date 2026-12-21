@@ -1,5 +1,6 @@
 import {
   createIdempotencyKey,
+  createStorefrontDrawClient,
   isDrawProblemError,
   type BrowserStorefrontDrawClient,
   type DrawCount,
@@ -7,7 +8,7 @@ import {
   type PublicComponents,
 } from "@oripa/storefront-client";
 import { createBrowserStorefrontDrawClient } from "@oripa/storefront-client/browser";
-import { callGlobalFetch, type BrowserClientOverrides } from "./browser-client";
+import { callGlobalFetch, createBrowserPlatformTransport, withoutRetry, type BrowserClientOverrides } from "./browser-client";
 import {
   readPlatformRuntimeConfiguration,
   type PlatformRuntimeConfiguration,
@@ -35,11 +36,15 @@ export function createBrowserDrawClient(
   };
   const draw = createBrowserStorefrontDrawClient(options);
   // Only the mounted member's history can publish an auth rejection.
-  const history = createBrowserStorefrontDrawClient({
-    ...options,
+  const history = createBrowserPlatformTransport(configuration, {
+    ...overrides,
     fetch: (input, init) => (overrides.fetch ?? globalThis.fetch)(input, { ...init, cache: "no-store", redirect: "error" }),
   });
-  return { ...draw, listDrawHistory: history.listDrawHistory, listGameDraws: history.listGameDraws };
+  return {
+    ...draw,
+    listDrawHistory: createStorefrontDrawClient(history).listDrawHistory,
+    listGameDraws: createStorefrontDrawClient(withoutRetry(history)).listGameDraws,
+  };
 }
 
 export { createIdempotencyKey, isDrawProblemError };

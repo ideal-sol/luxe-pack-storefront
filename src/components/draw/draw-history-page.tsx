@@ -13,7 +13,6 @@ import {
   type PlatformProblemPresentation,
 } from "@/lib/platform";
 import { SESSION_ACCESS_REJECTED } from "@/lib/platform/browser-client";
-import { useGachaRestore } from "@/components/catalog/use-gacha-restore";
 import { PrizeGradeBadge, prizeDisplayName } from "@/components/catalog/prize-grade";
 import { useDrawClient } from "./draw-client-provider";
 
@@ -88,7 +87,8 @@ function GameHistoryCard({ entry }: { entry: GameEntry }) {
 
 // Each section has its own opaque cursor. Unmounting a member invalidates
 // both initial reads and continuations, including delayed auth failures.
-function HistorySection({ game, reject }: { game: boolean; reject: () => void }) {
+function HistorySection({ game }: { game: boolean }) {
+  const { confirmMember, isCurrentMember } = useSession();
   const { client } = useDrawClient();
   const [page, setPage] = useState<Page>();
   const [problem, setProblem] = useState<PlatformProblemPresentation>();
@@ -98,38 +98,44 @@ function HistorySection({ game, reject }: { game: boolean; reject: () => void })
   const label = game ? "ゲームオリパ履歴" : "オリパ履歴";
   const heading = game ? "game-history-heading" : "draw-history-heading";
 
-  const load = useCallback(async (previous?: Page) => {
+  const load = useCallback(async (previous?: Page, initial = false) => {
     if (!client || pending.current) return;
     const order = Symbol();
     generation.current = order;
     pending.current = true;
     setBusy(true);
     setProblem(undefined);
+    const ownsRequest = () => order === generation.current;
+    const active = () => ownsRequest() && isCurrentMember();
     const query = { limit: 10, ...(previous?.next ? { cursor: previous.next } : {}) };
     try {
+      // The initial read follows the route gate. Recheck before manual reads
+      // so a changed session cannot inherit the previous member's cursor.
+      if (!initial && !await confirmMember(ownsRequest)) return;
+      if (!active()) return;
       const { data } = await (game ? client.listGameDraws(query) : client.listDrawHistory(query));
-      if (order !== generation.current) return;
+      if (!await confirmMember(ownsRequest) || !active()) return;
       setPage({ items: [...(previous?.items ?? []), ...data.items],
         next: "nextCursor" in data ? data.nextCursor : data.next_cursor });
     } catch (error) {
-      if (order !== generation.current) return;
+      if (!await confirmMember(ownsRequest) || !active()) return;
       if (authenticationRequired(error)) {
-        reject();
         const code = error instanceof ApiProblemError ? error.code : "SESSION_EXPIRED";
         window.dispatchEvent(new CustomEvent(SESSION_ACCESS_REJECTED, { detail: code }));
+        return;
       }
       setProblem(presentPlatformProblem(error));
     } finally {
-      if (order === generation.current) {
+      if (active()) {
         pending.current = false;
         setBusy(false);
       }
     }
-  }, [client, game, reject]);
+  }, [client, confirmMember, game, isCurrentMember]);
 
   useLayoutEffect(() => {
     let active = true;
-    queueMicrotask(() => { if (active) void load(); });
+    queueMicrotask(() => { if (active) void load(undefined, true); });
     return () => { active = false; generation.current = null; pending.current = false; };
   }, [load]);
 
@@ -156,25 +162,9 @@ function HistorySection({ game, reject }: { game: boolean; reject: () => void })
   </section>;
 }
 
-function MemberHistory() {
-  const [rejected, setRejected] = useState(false);
-  const reject = useCallback(() => setRejected(true), []);
-  if (rejected) return <LoginRequiredState />;
-  return <div className="history-sections">
-    <HistorySection game={false} reject={reject} />
-    <HistorySection game reject={reject} />
-  </div>;
-}
-
 export function DrawHistoryPage() {
-  const { state: session, refreshSession } = useSession();
+  const { state: session } = useSession();
   const { configurationAvailable } = useDrawClient();
-  useGachaRestore(() => void refreshSession());
-  useLayoutEffect(() => {
-    const resume = () => { if (document.visibilityState === "visible") void refreshSession(); };
-    document.addEventListener("visibilitychange", resume);
-    return () => document.removeEventListener("visibilitychange", resume);
-  }, [refreshSession]);
 
   if (session.status === "loading") return <CatalogLoading label="オリパ履歴を読み込み中" />;
   if (session.status === "unauthenticated" || session.status === "session-expired") return <LoginRequiredState />;
@@ -186,5 +176,8 @@ export function DrawHistoryPage() {
   }
   const member = session.session.user?.id;
   if (!member) return <CatalogLoading label="オリパ履歴を読み込み中" />;
-  return <MemberHistory key={member} />;
+  return <div className="history-sections" key={session.sequence}>
+    <HistorySection game={false} />
+    <HistorySection game />
+  </div>;
 }

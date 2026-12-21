@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Fragment, useEffect } from "react";
+import { Fragment, useEffect, useLayoutEffect } from "react";
 import { LoadingState } from "@/components/common/loading-state";
 import { LoginRequiredState } from "@/components/common/state-panel";
 import { requiresSmsVerification } from "@/lib/routes/navigation";
@@ -37,8 +37,36 @@ function SmsRedirect() {
   return null;
 }
 
+// Keep listening even when MemberAccess removes its children during a session
+// or SMS read. Each return supersedes all earlier reads, including pending ones.
+function HistoryAccess({ children }: { readonly children: React.ReactNode }) {
+  const { refreshSession } = useSession();
+  useLayoutEffect(() => {
+    const path = window.location.pathname;
+    function resume() {
+      if (window.location.pathname === path) void refreshSession();
+    }
+    function show(event: PageTransitionEvent) {
+      if (event.persisted) resume();
+    }
+    function visible() {
+      if (document.visibilityState === "visible") resume();
+    }
+    window.addEventListener("pageshow", show);
+    window.addEventListener("popstate", resume);
+    document.addEventListener("visibilitychange", visible);
+    return () => {
+      window.removeEventListener("pageshow", show);
+      window.removeEventListener("popstate", resume);
+      document.removeEventListener("visibilitychange", visible);
+    };
+  }, [refreshSession]);
+  return <MemberAccess redirect>{children}</MemberAccess>;
+}
+
 export function MemberRouteAccess({ children }: { readonly children: React.ReactNode }) {
   const pathname = usePathname();
+  if (pathname === "/mypage/draws") return <HistoryAccess>{children}</HistoryAccess>;
   if (pathname.startsWith("/points/purchase/")) return <>{children}</>;
   return requiresSmsVerification(pathname) ? <MemberAccess redirect>{children}</MemberAccess> : <>{children}</>;
 }

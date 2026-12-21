@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { ApiProblemError } from "@oripa/storefront-client";
 import {
   PUBLIC_AUTH_FIXTURE,
@@ -7,16 +7,21 @@ import {
   PUBLIC_DRAW_HISTORY_PROBLEM_FIXTURES,
 } from "@oripa/storefront-testkit";
 import { vi } from "vitest";
+import { MemberRouteAccess } from "@/components/auth/member-access";
 import { SessionProvider } from "@/components/auth/session-provider";
 import { DrawClientProvider } from "@/components/draw/draw-client-provider";
 import { DrawHistoryPage } from "@/components/draw/draw-history-page";
 import type { AuthClientAdapter, DrawClientAdapter } from "@/lib/platform";
+
+const navigation = vi.hoisted(() => ({ pathname: "/mypage/draws" }));
+vi.mock("next/navigation", () => ({ usePathname: () => navigation.pathname, useRouter: () => ({ replace: vi.fn() }) }));
 
 const metadata = { idempotency_replayed: false, status: 200 } as const;
 
 function authClient(overrides: Partial<AuthClientAdapter> = {}) {
   return {
     getCurrentSession: vi.fn().mockResolvedValue({ data: PUBLIC_AUTH_FIXTURE.authenticated_session, metadata }),
+    getSmsVerificationStatus: vi.fn().mockResolvedValue({ data: { verified: true }, metadata }),
     logout: vi.fn(),
     ...overrides,
   } as unknown as AuthClientAdapter;
@@ -32,12 +37,12 @@ function drawClient(overrides: Partial<DrawClientAdapter> = {}) {
   } as DrawClientAdapter;
 }
 
-function renderHistory(draw = drawClient(), auth = authClient()) {
+function renderHistory(draw = drawClient(), auth = authClient(), routed = false) {
+  navigation.pathname = "/mypage/draws";
+  const history = <DrawClientProvider client={draw}><DrawHistoryPage /></DrawClientProvider>;
   return render(
     <SessionProvider client={auth}>
-      <DrawClientProvider client={draw}>
-        <DrawHistoryPage />
-      </DrawClientProvider>
+      {routed ? <MemberRouteAccess>{history}</MemberRouteAccess> : history}
     </SessionProvider>,
   );
 }
@@ -213,22 +218,97 @@ describe("member game history", () => {
     expect(screen.queryByRole("list")).toBeNull();
   });
 
+  const session = PUBLIC_AUTH_FIXTURE.authenticated_session;
+  const second = { ...session, user: { ...session.user, id: "another" } };
+  const next = { data: { ...page.data, items: [{ ...old, title: "新会員の鉱山" }] }, metadata };
+
+  it.each(["normal", "game"])("starts both sections over on a silent switch before %s retry", async failed => {
+    const getCurrentSession = vi.fn().mockResolvedValue({ data: session });
+    const listDrawHistory = vi.fn().mockResolvedValue({ data: PUBLIC_DRAW_HISTORY_FIXTURES.empty });
+    const listGameDraws = vi.fn().mockResolvedValue(next);
+    if (failed === "game") {
+      listGameDraws.mockRejectedValueOnce(new Error());
+      listDrawHistory.mockResolvedValueOnce({ data: PUBLIC_DRAW_HISTORY_FIXTURES.first_page });
+    } else {
+      listDrawHistory.mockRejectedValueOnce(new Error());
+      listGameDraws.mockResolvedValueOnce(page);
+    }
+    renderHistory(drawClient({ listDrawHistory, listGameDraws }), authClient({ getCurrentSession }), true);
+    await screen.findByRole("listitem");
+    getCurrentSession.mockResolvedValue({ data: second });
+    fireEvent.click(await screen.findByText("再読み込み"));
+    await screen.findByText("新会員の鉱山");
+    await screen.findByText("オリパ履歴はありません");
+    expect(screen.queryByText(old.title)).toBeNull();
+    expect(listGameDraws.mock.calls).toEqual([[{ limit: 10 }], [{ limit: 10 }]]);
+    expect(listDrawHistory.mock.calls).toEqual([[{ limit: 10 }], [{ limit: 10 }]]);
+  });
+
+  it("withholds a continuation until confirmed and clears both on a failed confirmation", async () => {
+    let release!: () => void;
+    const getCurrentSession = vi.fn().mockResolvedValue({ data: session });
+    const listGameDraws = vi.fn().mockResolvedValueOnce(page).mockResolvedValue(next);
+    renderHistory(drawClient({ listGameDraws }), authClient({ getCurrentSession }), true);
+    await screen.findByText(old.title);
+    await screen.findByText("利用履歴");
+    getCurrentSession.mockResolvedValueOnce({ data: session }).mockImplementationOnce(() =>
+      new Promise((_, reject) => { release = () => reject(new Error()); }));
+    fireEvent.click(screen.getByText("ゲーム履歴をさらに表示"));
+    await waitFor(() => expect(release).toBeDefined());
+    expect(screen.queryByText("新会員の鉱山")).toBeNull();
+    await act(async () => release());
+    expect(screen.queryByRole("list")).toBeNull();
+    getCurrentSession.mockResolvedValue({ data: second });
+    fireEvent.click(screen.getByText("再試行"));
+    await screen.findByText("新会員の鉱山");
+    expect(listGameDraws).toHaveBeenLastCalledWith({ limit: 10 });
+  });
+
+  it.each(["auth", "sms"])("keeps listening during %s and ignores a stale rejection", async pending => {
+    let release!: () => void;
+    const getCurrentSession = vi.fn().mockResolvedValue({ data: session });
+    const getSmsVerificationStatus = vi.fn().mockResolvedValue({ data: { verified: true } });
+    const listGameDraws = vi.fn().mockResolvedValueOnce(page).mockResolvedValue(next);
+    const auth = authClient({ getCurrentSession, getSmsVerificationStatus });
+    const view = renderHistory(drawClient({ listGameDraws }), auth, true);
+    await screen.findByText(old.title);
+    await screen.findByText("利用履歴");
+    (pending === "auth" ? getCurrentSession : getSmsVerificationStatus).mockImplementationOnce(() =>
+      new Promise((_, reject) => { release = () => reject(rejected(401)); }));
+    fireEvent(document, new Event("visibilitychange"));
+    await waitFor(() => expect(release).toBeDefined());
+    expect(screen.queryByRole("list")).toBeNull();
+    getCurrentSession.mockResolvedValue({ data: second });
+    fireEvent(window, new PopStateEvent("popstate"));
+    await screen.findByText("新会員の鉱山");
+    await act(async () => release());
+    expect(screen.getByText("新会員の鉱山")).toBeInTheDocument();
+    expect(listGameDraws).toHaveBeenCalledTimes(2);
+
+    navigation.pathname = "/mypage";
+    view.rerender(<SessionProvider client={auth}><MemberRouteAccess>別画面</MemberRouteAccess></SessionProvider>);
+    expect(screen.getByText("別画面")).toBeInTheDocument();
+    getCurrentSession.mockClear();
+    fireEvent(window, new PopStateEvent("popstate"));
+    fireEvent(document, new Event("visibilitychange"));
+    fireEvent(window, new PageTransitionEvent("pageshow", { persisted: true }));
+    expect(getCurrentSession).not.toHaveBeenCalled();
+  });
+
   it.each(["success", "expired", "logout"])("discards previous continuations on restore (%s)", async outcome => {
     let release!: () => void;
     const listGameDraws = vi.fn().mockResolvedValueOnce(page).mockImplementationOnce(() =>
       new Promise((resolve, reject) => { release = () => outcome === "expired" ? reject(rejected(401)) : resolve(page); }))
       .mockResolvedValue({ data: game.history, metadata });
-    const session = PUBLIC_AUTH_FIXTURE.authenticated_session;
-    const getCurrentSession = vi.fn().mockResolvedValueOnce({ data: session }).mockResolvedValue({
-      data: outcome === "logout" ? PUBLIC_AUTH_FIXTURE.anonymous_session : { ...session, user: { ...session.user, id: "another" } },
-    });
-    renderHistory(drawClient({ listGameDraws }), authClient({ getCurrentSession }));
+    const getCurrentSession = vi.fn().mockResolvedValue({ data: session });
+    renderHistory(drawClient({ listGameDraws }), authClient({ getCurrentSession }), true);
     fireEvent.click(await screen.findByText("ゲーム履歴をさらに表示"));
+    await waitFor(() => expect(listGameDraws).toHaveBeenCalledTimes(2));
+    getCurrentSession.mockResolvedValue({ data: outcome === "logout" ? PUBLIC_AUTH_FIXTURE.anonymous_session : second });
     fireEvent(window, new PageTransitionEvent("pageshow", { persisted: true }));
     const label = outcome === "logout" ? "ログインしてください" : "ゲームオリパ履歴";
     await screen.findByText(label);
-    release();
-    await new Promise(ok => setTimeout(ok, 0));
+    await act(async () => release());
     expect(screen.getByText(label)).toBeInTheDocument();
     expect(screen.queryByText("旧会員の鉱山")).toBeNull();
     if (outcome !== "logout") expect(listGameDraws).toHaveBeenLastCalledWith({ limit: 10 });
