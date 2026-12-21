@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { ApiProblemError } from "@oripa/storefront-client";
+import { ApiProblemError, StorefrontTransportError } from "@oripa/storefront-client";
 import {
   PUBLIC_AUTH_FIXTURE,
   PUBLIC_GAME_CATALOG_FIXTURES as game,
@@ -221,6 +221,113 @@ describe("member game history", () => {
   const session = PUBLIC_AUTH_FIXTURE.authenticated_session;
   const second = { ...session, user: { ...session.user, id: "another" } };
   const next = { data: { ...page.data, items: [{ ...old, title: "新会員の鉱山" }] }, metadata };
+
+  function pendingResponse() {
+    let resolve!: (value: unknown) => void;
+    let reject!: (error: unknown) => void;
+    const promise = new Promise((ok, fail) => { resolve = ok; reject = fail; });
+    return { promise, resolve, reject };
+  }
+
+  async function readyHistory() {
+    const getCurrentSession = vi.fn().mockResolvedValue({ data: session });
+    const listDrawHistory = vi.fn().mockResolvedValue({ data: PUBLIC_DRAW_HISTORY_FIXTURES.first_page, metadata });
+    const listGameDraws = vi.fn().mockResolvedValue(page);
+    const auth = authClient({ getCurrentSession });
+    const view = renderHistory(drawClient({ listDrawHistory, listGameDraws }), auth, true);
+    await screen.findByText("さらに表示");
+    await screen.findByText("ゲーム履歴をさらに表示");
+    return { view, auth, getCurrentSession, listDrawHistory, listGameDraws };
+  }
+
+  it.each([
+    ["normal", 401], ["normal", 403], ["game", 401], ["game", 403],
+    ["transport", 401], ["transport", 403],
+  ] as const)("removes both histories before checking a current %s %i", async (kind, status) => {
+    const { view, getCurrentSession, listDrawHistory, listGameDraws } = await readyHistory();
+    const proof = pendingResponse();
+    const history = kind === "normal" ? listDrawHistory : listGameDraws;
+    const error = kind === "transport"
+      ? new StorefrontTransportError("HTTP_ERROR", "Denied", { metadata: { ...metadata, status } })
+      : rejected(status);
+    history.mockRejectedValueOnce(error);
+    getCurrentSession.mockClear().mockResolvedValueOnce({ data: session }).mockReturnValueOnce(proof.promise);
+    fireEvent.click(screen.getByText(kind === "normal" ? "さらに表示" : "ゲーム履歴をさらに表示"));
+    await waitFor(() => expect(getCurrentSession).toHaveBeenCalledTimes(2));
+    expect(history).toHaveBeenCalledTimes(2);
+    expect(view.container.querySelector(".history-sections")).toBeNull();
+    expect(screen.queryByRole("listitem")).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.queryByText("ログインしてください")).toBeNull();
+    await act(async () => proof.resolve({ data: session }));
+    expect(await screen.findByText("ログインしてください")).toBeInTheDocument();
+    expect(history).toHaveBeenCalledTimes(2);
+  });
+
+  it.each(["success", "failure", "denial"])("drops a parallel %s while confirming a denial", async outcome => {
+    const { getCurrentSession, listDrawHistory, listGameDraws } = await readyHistory();
+    const other = pendingResponse();
+    const proof = pendingResponse();
+    listDrawHistory.mockReturnValueOnce(other.promise);
+    fireEvent.click(screen.getByText("さらに表示"));
+    await waitFor(() => expect(listDrawHistory).toHaveBeenCalledTimes(2));
+    getCurrentSession.mockClear().mockResolvedValueOnce({ data: session }).mockReturnValueOnce(proof.promise);
+    listGameDraws.mockRejectedValueOnce(rejected(403));
+    fireEvent.click(screen.getByText("ゲーム履歴をさらに表示"));
+    await waitFor(() => expect(getCurrentSession).toHaveBeenCalledTimes(2));
+    expect(screen.queryByRole("list")).toBeNull();
+    await act(async () => {
+      if (outcome === "success") other.resolve({ data: PUBLIC_DRAW_HISTORY_FIXTURES.continuation });
+      else other.reject(outcome === "denial" ? rejected(401) : new Error());
+    });
+    expect(getCurrentSession).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole("list")).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
+    listGameDraws.mockResolvedValue(next);
+    listDrawHistory.mockResolvedValue({ data: PUBLIC_DRAW_HISTORY_FIXTURES.empty });
+    getCurrentSession.mockResolvedValue({ data: second });
+    await act(async () => proof.resolve({ data: second }));
+    await screen.findByText("新会員の鉱山");
+    await screen.findByText("オリパ履歴はありません");
+    expect(listGameDraws).toHaveBeenLastCalledWith({ limit: 10 });
+    expect(listDrawHistory).toHaveBeenLastCalledWith({ limit: 10 });
+  });
+
+  it.each(["resume", "leave"])("ignores an old denial confirmation after %s", async action => {
+    const { view, auth, getCurrentSession, listGameDraws } = await readyHistory();
+    const proof = pendingResponse();
+    getCurrentSession.mockClear().mockResolvedValueOnce({ data: session }).mockReturnValueOnce(proof.promise);
+    listGameDraws.mockRejectedValueOnce(rejected(401)).mockResolvedValue(next);
+    fireEvent.click(screen.getByText("ゲーム履歴をさらに表示"));
+    await waitFor(() => expect(getCurrentSession).toHaveBeenCalledTimes(2));
+    expect(screen.queryByRole("list")).toBeNull();
+    if (action === "resume") {
+      getCurrentSession.mockResolvedValue({ data: second });
+      fireEvent(document, new Event("visibilitychange"));
+    } else {
+      navigation.pathname = "/mypage";
+      view.rerender(<SessionProvider client={auth}><MemberRouteAccess>別画面</MemberRouteAccess></SessionProvider>);
+    }
+    const label = action === "resume" ? "新会員の鉱山" : "別画面";
+    await screen.findByText(label);
+    await act(async () => proof.resolve({ data: session }));
+    expect(screen.getByText(label)).toBeInTheDocument();
+    expect(screen.queryByText("ログインしてください")).toBeNull();
+  });
+
+  it("offers recovery without old rows when checking a denial times out", async () => {
+    const { getCurrentSession, listGameDraws } = await readyHistory();
+    listGameDraws.mockRejectedValueOnce(rejected(401)).mockResolvedValue(next);
+    getCurrentSession.mockResolvedValueOnce({ data: session })
+      .mockRejectedValueOnce(new StorefrontTransportError("TIMEOUT", "timeout"));
+    fireEvent.click(screen.getByText("ゲーム履歴をさらに表示"));
+    const retry = await screen.findByRole("button", { name: "再試行" });
+    expect(screen.queryByRole("list")).toBeNull();
+    getCurrentSession.mockResolvedValue({ data: second });
+    fireEvent.click(retry);
+    await screen.findByText("新会員の鉱山");
+    expect(listGameDraws).toHaveBeenLastCalledWith({ limit: 10 });
+  });
 
   it.each(["normal", "game"])("starts both sections over on a silent switch before %s retry", async failed => {
     const getCurrentSession = vi.fn().mockResolvedValue({ data: session });

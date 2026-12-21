@@ -2,6 +2,7 @@
 
 import "@/styles/game-catalog.css";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { ApiProblemError, StorefrontTransportError, type PublicComponents } from "@oripa/storefront-client";
 import { useSession } from "@/components/auth/session-provider";
 import { CatalogAsset } from "@/components/catalog/catalog-asset";
@@ -87,7 +88,7 @@ function GameHistoryCard({ entry }: { entry: GameEntry }) {
 
 // Each section has its own opaque cursor. Unmounting a member invalidates
 // both initial reads and continuations, including delayed auth failures.
-function HistorySection({ game }: { game: boolean }) {
+function HistorySection({ game, deny }: { game: boolean; deny: (code: string) => void }) {
   const { confirmMember, isCurrentMember } = useSession();
   const { client } = useDrawClient();
   const [page, setPage] = useState<Page>();
@@ -118,12 +119,14 @@ function HistorySection({ game }: { game: boolean }) {
       setPage({ items: [...(previous?.items ?? []), ...data.items],
         next: "nextCursor" in data ? data.nextCursor : data.next_cursor });
     } catch (error) {
-      if (!await confirmMember(ownsRequest) || !active()) return;
+      if (!active()) return;
       if (authenticationRequired(error)) {
         const code = error instanceof ApiProblemError ? error.code : "SESSION_EXPIRED";
-        window.dispatchEvent(new CustomEvent(SESSION_ACCESS_REJECTED, { detail: code }));
+        // Revoke both sections and their pending reads before starting another request.
+        flushSync(() => deny(code));
         return;
       }
+      if (!await confirmMember(ownsRequest) || !active()) return;
       setProblem(presentPlatformProblem(error));
     } finally {
       if (active()) {
@@ -131,7 +134,7 @@ function HistorySection({ game }: { game: boolean }) {
         setBusy(false);
       }
     }
-  }, [client, confirmMember, game, isCurrentMember]);
+  }, [client, confirmMember, deny, game, isCurrentMember]);
 
   useLayoutEffect(() => {
     let active = true;
@@ -162,6 +165,30 @@ function HistorySection({ game }: { game: boolean }) {
   </section>;
 }
 
+function MemberHistory() {
+  const { confirmMember, isCurrentMember } = useSession();
+  const [denial, setDenial] = useState<string>();
+
+  // This confirmation belongs to the mounted session, not to a removed section.
+  // A different member goes through the provider's SMS gate with fresh cursors.
+  useLayoutEffect(() => {
+    if (denial === undefined) return;
+    let active = true;
+    void confirmMember(() => active).then(same => {
+      if (active && same && isCurrentMember()) {
+        window.dispatchEvent(new CustomEvent(SESSION_ACCESS_REJECTED, { detail: denial }));
+      }
+    });
+    return () => { active = false; };
+  }, [confirmMember, denial, isCurrentMember]);
+
+  if (denial !== undefined) return <CatalogLoading label="認証状態を確認中" />;
+  return <div className="history-sections">
+    <HistorySection game={false} deny={setDenial} />
+    <HistorySection game deny={setDenial} />
+  </div>;
+}
+
 export function DrawHistoryPage() {
   const { state: session } = useSession();
   const { configurationAvailable } = useDrawClient();
@@ -176,8 +203,5 @@ export function DrawHistoryPage() {
   }
   const member = session.session.user?.id;
   if (!member) return <CatalogLoading label="オリパ履歴を読み込み中" />;
-  return <div className="history-sections" key={session.sequence}>
-    <HistorySection game={false} />
-    <HistorySection game />
-  </div>;
+  return <MemberHistory key={session.sequence} />;
 }
