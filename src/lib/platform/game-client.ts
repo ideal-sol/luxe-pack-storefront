@@ -12,7 +12,7 @@ export class GameFailure extends Error {
   get expired() { return this.status === 401 || (this.status === 403 && !this.mismatch); }
 }
 
-type Operation = Request | { type: "session" } | { type: "detail" } | { type: "identity" };
+type Operation = Request | { type: "session" } | { type: "detail" } | { type: "identity" } | { type: "verifyPlayer" };
 
 // Per-operation transport isolates CSRF initialization, aborts and authentication
 // failures. Only the owning connection may notify the global session provider.
@@ -57,6 +57,7 @@ async function attempt(id: string, op: Operation, player: string, signal: AbortS
           : createStorefrontCatalogClient(scoped).getGameGacha(id);
       }
       case "session": return client.session(id, signal);
+      case "verifyPlayer":
       case "balanceRequest": return client.balance(id, player, signal);
       case "spinRequest": return client.spin(id, {
         playerKey: op.playerKey, spinRequestId: op.requestId, betCoin: op.betCoin,

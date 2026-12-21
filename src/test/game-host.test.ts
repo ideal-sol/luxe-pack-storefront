@@ -76,6 +76,15 @@ beforeEach(() => {
     if (currentMember && url.endsWith("/auth/session")) {
       return queue.get("identity")?.shift()?.() ?? json(identity(currentMember));
     }
+    if (currentMember && path === "balance") {
+      const owner = currentMember === "B" ? memberB : currentMember === "C" ? memberC : session;
+      const key = new Headers(init.headers).get("X-Game-Player-Key");
+      if (!url.endsWith("/game-gachas/" + id + "/balance") || key !== owner.playerKey) {
+        return json({ outcome: "error", code: "PLAYER_MISMATCH", message: "会員が変わりました" });
+      }
+      return queue.get(path)?.shift()?.() ?? json({ outcome: "balance", playerKey: owner.playerKey,
+        balanceCoin: owner.balanceCoin, balanceSeq: owner.balanceSeq + 1 });
+    }
     const next = (path === "session" && !url.endsWith("/auth/session") && queue.has("game-session")
       ? queue.get("game-session") : queue.get(path))?.shift();
     if (next) return next();
@@ -590,7 +599,7 @@ it.each([0, 50])("retires the old member before rechecking auth with a balance d
   emit(ready);
   await tick(160000);
   expect(types()).toEqual(["init"]);
-  expect(last()).toMatchObject({ playerKey: "second", balanceCoin: 1200, balanceSeq: 1 });
+  expect(last()).toMatchObject({ playerKey: "second", balanceCoin: 1200, balanceSeq: 2 });
   expect(reject).not.toHaveBeenCalled();
   expect(count("session")).toBe(8); // includes A and B's pre-init identity reads
   expect(surface.frame).toBe(frame);
@@ -779,7 +788,9 @@ it.each(["ready", "session"])("rechecks authentication on resume before first %s
   }
   expect(sent).not.toHaveBeenCalled();
   expect(refresh).toHaveBeenCalledOnce();
-  expect(count("balance")).toBe(0);
+  // A waiting for ready has already been verified. Neither case may
+  // produce a visibility balance request with an uninitialized key.
+  expect(count("balance")).toBe(late === "ready" ? 1 : 0);
   plan("session", memberB);
   await attachMember("B", refresh);
   vi.spyOn(surface.frame!.node.contentWindow!, "postMessage").mockImplementation(sent);
@@ -806,7 +817,9 @@ it.each(["stale", "state", "revision", "valid B"])("keeps the previous member gu
   emit(ready);
   await tick(200);
   if (reason === "valid B") {
-    expect(last()).toMatchObject({ playerKey: "second", balanceCoin: 1200, balanceSeq: 1 });
+    expect(sent).not.toHaveBeenCalled();
+    startChild();
+    expect(last()).toMatchObject({ playerKey: "second", balanceCoin: 1200, balanceSeq: 2 });
   } else {
     expect(sent).not.toHaveBeenCalled();
     expect(surface.frame?.node.hidden).toBe(true);
@@ -947,7 +960,9 @@ it.each(["first", "correction", "recovery", "back to B"])("withholds C from pare
   expect(last()).toMatchObject({ playerKey: valid.playerKey, balanceCoin: valid.balanceCoin });
   expect(surface.frame!.node.hidden).toBe(false);
   expect(view.ended).toBe(ended);
-  expect(count("balance")).toBe(1);
+  // Initial A proof, visible A balance, then only the confirmed member's proof.
+  expect(calls.filter(c => c.path === "balance").map(c => new Headers(c.init.headers).get("X-Game-Player-Key")))
+    .toEqual([playerKey, playerKey, valid.playerKey]);
 });
 
 it.each([503, 0, 200])("requires manual recovery on failed, delayed or incomplete identity (%i)", async status => {
@@ -1000,6 +1015,159 @@ it("stops repeated identity changes and handles a subsequent logout", async () =
   expect(view.status).toBe("guest");
   expect(surface.frame).toBeUndefined();
   expect(sent).not.toHaveBeenCalled();
+});
+
+const proofB = { outcome: "balance", playerKey: memberB.playerKey, balanceCoin: 1200, balanceSeq: 2 };
+function checkedPlayers() {
+  return calls.filter(c => c.path === "balance").map(c => new Headers(c.init.headers).get("X-Game-Player-Key"));
+}
+
+function startChild() {
+  const node = surface.frame!.node;
+  vi.spyOn(node.contentWindow!, "postMessage").mockImplementation(sent);
+  emit(ready);
+  expect(node.hidden).toBe(false);
+  expect(types()).toEqual(["init"]);
+}
+
+it.each(["consistent", "known candidate changes", "unpaired first snapshot", "equal amounts"])(
+  "pairs the candidate with the current parent before sending anything: %s", async scenario => {
+    const refresh = vi.fn();
+    const normal = scenario === "consistent";
+    const known = scenario === "known candidate changes";
+    const b12 = { ...memberB, stateVersion: 12 };
+    const other = scenario === "equal amounts" ? { ...memberC, balanceCoin: 1200 } : memberC;
+    plan(id, { ...detail, stateVersion: 12 });
+    plan("session", ...known ? [() => delayed(json({ ...memberB, stateVersion: 11 }), 40), other]
+      : [normal ? b12 : other]);
+    plan("identity", identity("B"));
+    await attachMember("B", refresh);
+    await tick(300);
+    expect(checkedPlayers()).toEqual(known ? [] : [normal ? memberB.playerKey : memberC.playerKey]);
+    if (!normal) {
+      expect(surface.frame).toBeUndefined();
+      expect(view).toEqual({ ...initial, status: "failed" });
+      await tick(160000);
+      expect(sent).not.toHaveBeenCalled();
+      expect(count("balance")).toBe(known ? 0 : 1);
+      expect(refresh).not.toHaveBeenCalled();
+      host.retry();
+      host.retry();
+      expect(refresh).toHaveBeenCalledOnce();
+      plan(id, { ...detail, stateVersion: 12 });
+      plan("session", b12);
+      await attachMember("B", refresh);
+    }
+    startChild();
+    expect(last()).toMatchObject({ playerKey: memberB.playerKey, balanceCoin: 1200, balanceSeq: 2 });
+    expect(view.status).toBe("active");
+    expect(calls.at(-1)?.path).toBe("balance");
+    const reads = count("balance");
+    plan("balance", { ...proofB, balanceCoin: 1250, balanceSeq: 3 });
+    emit(balance);
+    await tick();
+    expect(count("balance")).toBe(reads + 1);
+    expect(checkedPlayers().at(-1)).toBe(memberB.playerKey);
+    expect(types()).toEqual(["init", "balanceUpdate"]);
+    expect(last()).toMatchObject({ requestId: balance.requestId, balanceCoin: 1250, balanceSeq: 3 });
+  });
+
+it.each(["error", "missing key", "wrong key", "missing seq", "invalid amount", "conflict", "401", "503", "timeout"])(
+  "rejects invalid balance verification (%s) and recovers as B", async scenario => {
+    const refresh = vi.fn();
+    const invalid = {
+      error: { outcome: "error", code: "PLAYER_MISMATCH", message: "確認" },
+      "missing key": { ...proofB, playerKey: undefined },
+      "wrong key": { ...proofB, playerKey: memberC.playerKey },
+      "missing seq": { ...proofB, balanceSeq: undefined },
+      "invalid amount": { ...proofB, balanceCoin: -1 },
+      conflict: { ...proofB, balanceCoin: 1199, balanceSeq: 1 },
+      "401": json({}, 401), "503": json({}, 503), timeout: () => delayed(json(proofB), 7100),
+    };
+    plan("session", memberB, memberB);
+    plan("balance", invalid[scenario as keyof typeof invalid]);
+    await attachMember("B", refresh);
+    await tick(160000);
+    expect(surface.frame).toBeUndefined();
+    expect(sent).not.toHaveBeenCalled();
+    expect(checkedPlayers()).toEqual([memberB.playerKey]);
+    expect(refresh).not.toHaveBeenCalled();
+    if (scenario === "401") {
+      expect(reject).toHaveBeenCalledOnce();
+      expect(view.status).toBe("guest");
+    } else {
+      expect(view.status).toBe("failed");
+      host.retry();
+      expect(refresh).toHaveBeenCalledOnce();
+    }
+    await attachMember("B", refresh);
+    startChild();
+    expect(last()).toMatchObject({ playerKey: memberB.playerKey, balanceCoin: 1200 });
+    expect(checkedPlayers()).toEqual([memberB.playerKey, memberB.playerKey]);
+  });
+
+it.each([1, 5])("retains the newer complete balance pair when proof has sequence %i", async balanceSeq => {
+  plan("session", { ...memberB, balanceSeq: 4 });
+  plan("balance", { ...proofB, balanceCoin: 1350, balanceSeq });
+  await attachMember("B", vi.fn());
+  startChild();
+  expect(last()).toMatchObject(balanceSeq === 5
+    ? { balanceSeq: 5, balanceCoin: 1350 } : { balanceSeq: 4, balanceCoin: 1200 });
+});
+
+it.each([200, 401])("discards a superseded player check returning %i despite repeated ready and resume", async status => {
+  const refresh = vi.fn();
+  plan("session", session, memberB);
+  await attachMember("A", refresh);
+  emit(ready);
+  resume();
+  await tick();
+  plan("session", memberB, memberC);
+  plan(id, detail, { ...detail, stateVersion: 12 });
+  plan("balance", () => delayed(json(proofB, status), 500));
+  const navigate = vi.spyOn(surface.frame!.node, "setAttribute");
+  await attachMember("B", refresh);
+  const node = surface.frame!.node;
+  vi.spyOn(node.contentWindow!, "postMessage").mockImplementation(sent);
+  emit(ready);
+  emit(ready);
+  await tick();
+  expect(node.hidden).toBe(true);
+  expect(sent).not.toHaveBeenCalled();
+  expect(checkedPlayers()).toEqual([playerKey, playerKey, memberB.playerKey]);
+  expect(navigate).not.toHaveBeenCalledWith("src", expect.anything());
+  resume();
+  resume();
+  expect(refresh).toHaveBeenCalledTimes(2);
+  await attachMember("C", refresh);
+  startChild();
+  await tick(160000);
+  expect(navigate.mock.calls.filter(([attr]) => attr === "src")).toHaveLength(1);
+  expect(checkedPlayers()).toEqual([playerKey, playerKey, memberB.playerKey, memberC.playerKey]);
+  expect(reject).not.toHaveBeenCalled();
+  expect(types()).toEqual(["init"]);
+  expect(last()).toMatchObject({ playerKey: memberC.playerKey, balanceCoin: 3700 });
+});
+
+it("rechecks the publication after a delayed proof and only initializes the updated recovery session", async () => {
+  plan(id, () => delayed(json(ended), 50));
+  plan("session", memberB, { ...recovery, playerKey: memberB.playerKey, balanceSeq: 3, balanceCoin: 1150 });
+  plan("balance", () => delayed(json(proofB), 100), { ...proofB, balanceSeq: 4, balanceCoin: 1100 });
+  await attachMember("B", vi.fn());
+  await tick(60);
+  expect(surface.frame).toBeUndefined();
+  await tick(100);
+  startChild();
+  expect(view.ended).toBe(true);
+  expect(last()).toMatchObject({ playerKey: memberB.playerKey, balanceCoin: 1100, balanceSeq: 4 });
+  expect(last().bets.every((bet: { available: boolean }) => !bet.available)).toBe(true);
+  expect(checkedPlayers()).toEqual([memberB.playerKey, memberB.playerKey]);
+  plan("session", { ...recovery, playerKey: memberB.playerKey, balanceSeq: 3, balanceCoin: 1150 });
+  emit(ready);
+  await tick();
+  expect(types()).toEqual(["init", "init"]);
+  expect(last()).toMatchObject({ balanceCoin: 1100, balanceSeq: 4 });
+  expect(count("balance")).toBe(2);
 });
 
 it("waits for manual auth after visibility changes during a rejected first session", async () => {

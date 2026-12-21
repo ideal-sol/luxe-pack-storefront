@@ -52,6 +52,7 @@ export class GameConnection {
   private recheckOnRetry = false;
   private rejectedThrough = 0;
   private initialized = false;
+  private reopen = false;
   private needsInit = true;
   private floor = 0;
   private clock = 0;
@@ -81,18 +82,11 @@ export class GameConnection {
       this.update(initial);
       const f = this.surface.frame;
       if (f) {
-        // A new init alone does not clear the previous game's score or
-        // animation. Keep the pinned URL and wait for the new document's ready.
-        const changed = this.auth && f.member !== this.auth.member;
-        // A first ready may have fired while authentication was pending
-        // and the old listener was detached. Reopen the pinned document.
-        const reload = changed || !f.ready;
-        if (reload) {
-          f.member = this.auth?.member;
-          f.ready = f.compatible = false;
-        }
-        this.listen();
-        if (reload) f.node.setAttribute("src", f.node.src);
+        // Do not start a document for an unverified member. A provisional
+        // navigation can otherwise deliver its ready to the next generation.
+        this.reopen = !f.ready || Boolean(this.auth && f.member !== this.auth.member);
+        if (this.reopen) f.ready = f.compatible = false;
+        else this.listen();
       }
       document.addEventListener("visibilitychange", this.visible);
       this.read("detail");
@@ -164,7 +158,18 @@ export class GameConnection {
   }
 
   private frame(s: Session) {
-    if (this.surface.frame) return this.surface.frame;
+    const existing = this.surface.frame;
+    if (existing) {
+      if (this.reopen) {
+        // A new init alone cannot clear the old score or animation. Keep
+        // the pinned URL and wait for the verified member's own ready.
+        this.reopen = false;
+        existing.member = this.auth?.member;
+        this.listen();
+        existing.node.setAttribute("src", existing.node.src);
+      }
+      return existing;
+    }
     const origin = gameOrigin();
     if (!origin) {
       this.update({ status: "failed" });
@@ -297,25 +302,36 @@ export class GameConnection {
   // A previously observed key can disprove continuity, never establish
   // identity. Check the parent after receiving the candidate, before
   // publishing a snapshot, balance or recovery from this generation.
-  private async verifyMember(member: string, candidate: string, obsolete: () => boolean) {
-    const identity = await requestGame(this.id, { type: "identity" }, "", this.life.signal)
-      .catch((error: unknown) => {
-        if (error instanceof GameFailure && error.expired) throw error;
-        return null;
-      });
-    if (obsolete()) return;
-    if (!identity || typeof identity !== "object" || !("authenticated" in identity)) return this.stopForVerification();
-    if (identity.authenticated === false) return this.expire();
-    if (identity.authenticated !== true || !identity.user?.id) return this.stopForVerification();
-    if (identity.user.id !== member) {
-      // Allow one automatic provider refresh across generations. The new
-      // generation must fetch its own session, even if the switch is confirmed.
-      if (this.surface.reconfirming) return this.stopForVerification();
-      this.surface.reconfirming = true;
-      return this.recheckMember(true);
+  private async verifyMember(member: string, candidate: Session, obsolete: () => boolean) {
+    try {
+      const identity = await requestGame(this.id, { type: "identity" }, "", this.life.signal);
+      if (obsolete()) return;
+      requireValid(identity && typeof identity === "object" && "authenticated" in identity);
+      if (identity.authenticated === false) return this.expire();
+      requireValid(identity.authenticated === true && identity.user?.id);
+      if (identity.user.id !== member) {
+        // Allow one automatic provider refresh across generations. The new
+        // generation must fetch its own session, even if the switch is confirmed.
+        if (this.surface.reconfirming) return this.stopForVerification();
+        this.surface.reconfirming = true;
+        return this.recheckMember(true);
+      }
+      requireValid(this.surface.candidate === candidate.playerKey);
+      if (candidate.stateVersion < this.floor) return;
+
+      // Only Platform can match the uncommitted key to the signed-in member
+      // and parent. This is a fresh read, never a reply to the child.
+      const proof = await requestGame(this.id, { type: "verifyPlayer" }, candidate.playerKey, this.life.signal);
+      if (obsolete()) return;
+      requireValid("outcome" in proof && proof.outcome === "balance" && proof.playerKey === candidate.playerKey);
+      const latest = pair(proof);
+      requireValid(latest.balanceSeq !== candidate.balanceSeq || latest.balanceCoin === candidate.balanceCoin);
+      return latest.balanceSeq > candidate.balanceSeq ? { ...candidate, ...latest } : candidate;
+    } catch (error) {
+      if (obsolete()) return;
+      if (error instanceof GameFailure && error.expired) throw error;
+      this.stopForVerification();
     }
-    if (this.surface.candidate !== candidate) return this.stopForVerification();
-    return true;
   }
 
   private async read(side: Side) {
@@ -343,8 +359,10 @@ export class GameConnection {
         if (this.auth && !this.player) {
           this.surface.candidate ??= s.playerKey;
           if (s.stateVersion >= this.floor) {
-            const verified = await this.verifyMember(this.auth.member, s.playerKey, obsolete);
+            const verified = await this.verifyMember(this.auth.member, s, obsolete);
             if (!verified || obsolete()) return;
+            // accept rechecks the publication and floor after both awaits.
+            return this.accept(side, verified, order);
           }
         }
         this.accept(side, s, order);
@@ -504,7 +522,7 @@ export class GameConnection {
     this.manualSession = false;
     this.conflicts = this.retries = 0;
     this.update({ status: "checking" });
-    if (this.surface.frame && !this.surface.frame.ready) {
+    if (this.surface.frame && !this.surface.frame.ready && !this.reopen) {
       this.removeFrame(true);
       clearTimeout(this.boot);
     }
