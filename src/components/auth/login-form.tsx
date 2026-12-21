@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useLayoutEffect, useState } from "react";
 import { presentAuthProblem, type AuthProblemPresentation } from "@/lib/platform";
 import { contactLoginReturn, lineLinkLoginReturn } from "@/lib/contact-return";
+import { gameReturn } from "@/lib/game-route";
 import { smsVerificationRoute } from "@/lib/routes/navigation";
 import { isPreRegisterReturn, preRegisterRoute, preRegisterSmsRoute } from "@/lib/pre-register";
 import { AuthProblem, FieldProblem } from "./auth-problem";
@@ -46,6 +47,10 @@ export function LoginForm({ passwordUpdated = false, returnTo }: {
         const bonus = await getPreRegistrationBonus();
         if (isPreRegisterReturn(returnTo) || ["email_pending", "sms_pending", "pre_registered"].includes(bonus.status)) {
           router.replace(preRegisterSmsRoute);
+          return;
+        }
+        if (gameReturn(destination)) {
+          router.replace(destination);
           return;
         }
         const sms = await getSmsVerificationStatus();

@@ -280,7 +280,7 @@ describe("server-authoritative thanks guard and recovery", () => {
     expect(adapter.getPreRegistrationBonus).toHaveBeenCalled();
   });
 
-  it.each([undefined, preRegisterSmsRoute, "//evil.test", "/pre-register/sms?next=evil"] as const)("resumes an applicant safely from login return %s", async (returnTo) => {
+  it.each(["/game-gachas/00000000-0000-4000-8000-000000000001", undefined, preRegisterSmsRoute, "//evil.test", "/pre-register/sms?next=evil"] as const)("resumes an applicant safely from login return %s", async (returnTo) => {
     const adapter = client(fixtures.sms_pending);
     renderWithClient(<LoginForm returnTo={returnTo} />, adapter);
     fireEvent.change(screen.getByLabelText("メールアドレス"), { target: { value: "fixture@example.test" } });

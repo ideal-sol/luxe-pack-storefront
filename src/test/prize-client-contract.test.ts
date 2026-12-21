@@ -60,9 +60,9 @@ describe("MIG-062Z retained prize fulfillment contract", () => {
     expect(harness.mock.requests).toHaveLength(1);
     expect(harness.mock.requests[0]).toMatchObject({ method: "GET", credentials: "include" });
     expect(harness.mock.requests[0]?.headers["x-xsrf-token"]).toBeUndefined();
-    assertBrowserRequestBoundary(harness.mock.requests[0]!, { client_version: "2.0.0-alpha.63", site_version: "0.1.0" });
+    assertBrowserRequestBoundary(harness.mock.requests[0]!, { client_version: "2.0.0-alpha.64", site_version: "0.1.0" });
     // no-store is the formal endpoint cache policy; mock reads are not Runtime proof.
-    const contract = JSON.parse(readFileSync("vendor/oripa/ORIPA-20261211/public.openapi.json", "utf8"));
+    const contract = JSON.parse(readFileSync("vendor/oripa/GAMECAT-20261219/public.openapi.json", "utf8"));
     expect(contract.paths["/me/shipping-policy"].get).toMatchObject({
       "x-sms-verification": "required", "x-cache-policy": "no-store", security: [{ userSession: [] }],
     });
@@ -117,13 +117,13 @@ describe("MIG-062Z retained prize fulfillment contract", () => {
   it("pins the canonical immutable versions and retains existing contracts", () => {
     for (const [packageName, version] of Object.entries({
       "site-schema": "2.0.0-alpha.23",
-      "storefront-client": "2.0.0-alpha.63",
-      "storefront-testkit": "2.0.0-alpha.63",
+      "storefront-client": "2.0.0-alpha.64",
+      "storefront-testkit": "2.0.0-alpha.64",
     })) {
       const packageJson = JSON.parse(readFileSync(`node_modules/@oripa/${packageName}/package.json`, "utf8"));
       expect(packageJson.version).toBe(version);
     }
-    expect(PUBLIC_CONTRACT_FIXTURE.bundle_sha256).toBe("1d92a0d0b558ecfc6d552c4da7783408f00bfc7f9532061c59865c6fd1f99c54");
+    expect(PUBLIC_CONTRACT_FIXTURE.bundle_sha256).toBe("7a436155d16aa6dd058f4a2d1af8c53b72b94a07dec641941573c65f3974ce13");
     expect(PUBLIC_CONTRACT_FIXTURE.operation_ids).toEqual(expect.arrayContaining([
       "getUserSession",
       "loginUser",
@@ -192,7 +192,7 @@ describe("MIG-062Z retained prize fulfillment contract", () => {
     });
     expect(data.items[0]?.allowed_actions).toEqual(fixture.allowed_actions);
     expect(data.next_cursor).toBe("next-page");
-    assertBrowserRequestBoundary(harness.mock.requests[0]!, { client_version: "2.0.0-alpha.63", site_version: "0.1.0" });
+    assertBrowserRequestBoundary(harness.mock.requests[0]!, { client_version: "2.0.0-alpha.64", site_version: "0.1.0" });
     harness.mock.assertExhausted();
   });
 
@@ -233,7 +233,7 @@ describe("MIG-062Z retained prize fulfillment contract", () => {
     expect(harness.mock.requests[1]?.credentials).toBe("include");
     expect(harness.mock.requests[1]?.headers["idempotency-key"]).toBe(key);
     expect(harness.mock.requests[1]?.headers["x-xsrf-token"]).toBe(csrf);
-    assertBrowserRequestBoundary(harness.mock.requests[1]!, { client_version: "2.0.0-alpha.63", site_version: "0.1.0" });
+    assertBrowserRequestBoundary(harness.mock.requests[1]!, { client_version: "2.0.0-alpha.64", site_version: "0.1.0" });
     harness.mock.assertExhausted();
   });
 

@@ -139,6 +139,17 @@ describe("production artifact canonical audit toolchain", () => {
   });
 });
 
+describe("game frame production input", () => {
+  it("requires, validates and reads back the build origin at all three stages", () => {
+    expect(workflow).toContain("NEXT_PUBLIC_GAME_ORIGIN: ${{ inputs.game_origin }}");
+    expect(workflow).toMatch(/game_origin:\n\s+description:.*\n\s+required: true\n\s+type: string/);
+    expect(workflow).toContain('test "$NEXT_PUBLIC_SITE_URL" = "https://ori-poke.com"');
+    expect(workflow).toContain('test "$NEXT_PUBLIC_GAME_ORIGIN" = "https://game.ori-poke.com"');
+    expect(workflow).toContain("game_origin: process.env.NEXT_PUBLIC_GAME_ORIGIN");
+    expect(workflow.match(/artifact-manifest.json.*\.game_origin.*NEXT_PUBLIC_GAME_ORIGIN/g)).toHaveLength(3);
+  });
+});
+
 describe("production artifact site URL authority", () => {
   it("requires an explicit non-secret input without a domain default", () => {
     expect(workflow).toMatch(/site_url:\n\s+description:.*\n\s+required: true\n\s+type: string/);
@@ -233,7 +244,7 @@ describe("production artifact application name authority", () => {
         Object.assign(env, {
           SOURCE_SHA: "0d81ef59f6867fe806c0efcb0b2c77ea1d05ad7b",
           WORKFLOW_SHA: "b".repeat(40),
-          RUNNER_TEMP: root, NEXT_PUBLIC_APP_NAME: appName,
+          RUNNER_TEMP: root, NEXT_PUBLIC_APP_NAME: appName, NEXT_PUBLIC_GAME_ORIGIN: "https://game.example.com",
           NEXT_PUBLIC_SITE_URL: "https://example.com", NEXT_PUBLIC_PLATFORM_API_BASE_URL: apiBase,
           NEXT_PUBLIC_ASSET_PUBLIC_BASE_URL: "https://d2c0gdzoj8l46h.cloudfront.net",
           NEXT_PUBLIC_STATIC_ASSET_BASE_URL: "https://d2c0gdzoj8l46h.cloudfront.net/static-assets",
@@ -264,7 +275,7 @@ describe("production artifact application name authority", () => {
         const manifest = JSON.parse(readFileSync(join(root, "storefront-release", "artifact-manifest.json"), "utf8"));
         expect(manifest).toMatchObject({
           ...provenance,
-          app_name: appName, site_url: "https://example.com", architecture: "linux/arm64",
+          game_origin: env.NEXT_PUBLIC_GAME_ORIGIN, app_name: appName, site_url: "https://example.com", architecture: "linux/arm64",
           source_sha: env.SOURCE_SHA, git_tree: env.GIT_TREE, workflow_sha: env.WORKFLOW_SHA,
           build_id: env.BUILD_ID, build_utc: env.BUILD_UTC, file_manifest_sha256: env.FILE_MANIFEST_SHA,
           gtm_id: "GTM-5DQRPNN2", gtm_enabled: true,
@@ -453,7 +464,7 @@ describe("production CDN build authority", () => {
 
   it.each(["valid", "local-only", "missing-favicon", "missing-assist", "wrong-url", "mixed-local"])("checks rendered Brand URLs without runtime CDN environment: %s", (mode) => {
     expect(brandSmoke).toBeTruthy();
-    expect(workflow).toContain("env -u NEXT_PUBLIC_ASSET_PUBLIC_BASE_URL -u NEXT_PUBLIC_STATIC_ASSET_BASE_URL pnpm exec next start");
+    expect(workflow).toContain("env -u NEXT_PUBLIC_ASSET_PUBLIC_BASE_URL -u NEXT_PUBLIC_STATIC_ASSET_BASE_URL -u NEXT_PUBLIC_GAME_ORIGIN pnpm exec next start");
     const files = ["logo.webp", "icons/favicon.ico", "sd_orika_egao.webp"];
     const html = files.map(file => {
       if (mode === "missing-favicon" && file === "icons/favicon.ico") return "";

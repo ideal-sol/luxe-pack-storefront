@@ -1,5 +1,7 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+import { gameReturn } from "@/lib/game-route";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AuthProblem, FieldProblem } from "@/components/auth/auth-problem";
@@ -72,6 +74,12 @@ function deliveryMessage(status: SmsVerificationStatus | null) {
   return { message: "認証コードを送信しています。", tone: "pending" as const };
 }
 
+function VerifiedReturn({ destination }: { destination: string }) {
+  const router = useRouter();
+  useEffect(() => { router.replace(destination); }, [destination, router]);
+  return <Link className="sms-verification__back" href={destination}>ゲームに戻る</Link>;
+}
+
 export function SmsVerification({
   pollIntervalMs = POLL_INTERVAL_MS, preRegistration = false, onVerified,
 }: {
@@ -107,6 +115,7 @@ export function SmsVerification({
   const pollRequest = useRef<Promise<SmsVerificationStatus | null> | null>(null);
   const sessionUserId = session.status === "authenticated" ? session.session.user?.id ?? null : null;
   const completed = session.status === "authenticated" && stage === "verified" && status?.verified && !status.challenge;
+  const destination = !preRegistration && status?.verified ? smsReturnDestination() : "/mypage";
   useEffect(() => {
     if (completed && onVerified) void onVerified();
   }, [completed, onVerified]);
@@ -329,7 +338,9 @@ export function SmsVerification({
 
   return (
     <div className="sms-verification">
-      {!preRegistration && <Link className="sms-verification__back" href={status?.verified ? smsReturnDestination() : "/mypage"}>← マイページへ戻る</Link>}
+      {!preRegistration && (completed && gameReturn(destination)
+        ? <VerifiedReturn destination={destination} />
+        : <Link className="sms-verification__back" href={destination}>← マイページへ戻る</Link>)}
 
       {stage === "verified" && status?.verified && status.phone ? (
         <section aria-labelledby="sms-verification-heading" className="sms-verification-card sms-verification-card--verified">

@@ -22,6 +22,7 @@
     "auth-boundary:check": "node scripts/check-auth-boundary.mjs",
     "catalog-boundary:check": "node scripts/check-catalog-boundary.mjs",
     "gacha-detail-boundary:check": "node scripts/check-gacha-detail-boundary.mjs",
+    "game-boundary:check": "node scripts/check-game-boundary.mjs",
     "draw-boundary:check": "node scripts/check-draw-boundary.mjs",
     "line-identity-boundary:check": "node scripts/check-line-identity-boundary.mjs",
     "prize-boundary:check": "node scripts/check-prize-boundary.mjs",
@@ -31,13 +32,13 @@
     "point-boundary:check": "node scripts/check-point-boundary.mjs",
     "payment-boundary:check": "node scripts/check-payment-boundary.mjs",
     "security:check": "node scripts/check-secrets.mjs",
-    "validate": "pnpm artifact:check && pnpm policy:check && pnpm auth-boundary:check && pnpm line-identity-boundary:check && pnpm catalog-boundary:check && pnpm content-boundary:check && pnpm gacha-detail-boundary:check && pnpm draw-boundary:check && pnpm prize-boundary:check && pnpm point-boundary:check && pnpm payment-boundary:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build",
+    "validate": "pnpm artifact:check && pnpm policy:check && pnpm auth-boundary:check && pnpm line-identity-boundary:check && pnpm catalog-boundary:check && pnpm content-boundary:check && pnpm gacha-detail-boundary:check && pnpm game-boundary:check && pnpm draw-boundary:check && pnpm prize-boundary:check && pnpm point-boundary:check && pnpm payment-boundary:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build",
     "brand-assets:generate": "node scripts/brand-assets.mjs --write",
     "brand-assets:check": "node scripts/brand-assets.mjs --check"
   },
   "dependencies": {
     "@fincode/js": "1.1.0",
-    "@oripa/storefront-client": "file:vendor/oripa/ORIPA-20261211/oripa-storefront-client-2.0.0-alpha.63.tgz",
+    "@oripa/storefront-client": "file:vendor/oripa/GAMECAT-20261219/oripa-storefront-client-2.0.0-alpha.64.tgz",
     "@stripe/react-stripe-js": "7.1.0",
     "@stripe/stripe-js": "10.4.0",
     "next": "16.4.5",
@@ -47,7 +48,7 @@
   },
   "devDependencies": {
     "@oripa/site-schema": "file:vendor/oripa/MIG-063B/oripa-site-schema-2.0.0-alpha.23.tgz",
-    "@oripa/storefront-testkit": "file:vendor/oripa/ORIPA-20261211/oripa-storefront-testkit-2.0.0-alpha.63.tgz",
+    "@oripa/storefront-testkit": "file:vendor/oripa/GAMECAT-20261219/oripa-storefront-testkit-2.0.0-alpha.64.tgz",
     "@tailwindcss/postcss": "4.3.3",
     "@testing-library/dom": "10.4.1",
     "@testing-library/jest-dom": "7.0.0",
@@ -67,7 +68,7 @@
     "overrides": {
       "vite": "8.2.6",
       "@oripa/site-schema@2.0.0-alpha.23": "file:vendor/oripa/MIG-063B/oripa-site-schema-2.0.0-alpha.23.tgz",
-      "@oripa/storefront-client@2.0.0-alpha.63": "file:vendor/oripa/ORIPA-20261211/oripa-storefront-client-2.0.0-alpha.63.tgz",
+      "@oripa/storefront-client@2.0.0-alpha.64": "file:vendor/oripa/GAMECAT-20261219/oripa-storefront-client-2.0.0-alpha.64.tgz",
       "fast-uri@<3.1.7": "3.1.7",
       "undici@>=8.0.0 <8.12.2": "8.12.2",
       "nanoid@<3.3.18": "3.3.18",

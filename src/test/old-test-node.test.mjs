@@ -4,13 +4,16 @@ import { verifyRuntime } from "../../scripts/verify-old-test-node.mjs";
 const input = () => ({ executable: "/opt/node/v22.24.0/bin/node", actualExecutable: "/opt/node/v22.24.0/bin/node",
   nodeVersion: "v22.24.0", nvmrc: "22.24.0\n",
   packageJson: { engines: { node: "22.24.0", pnpm: "10.12.1" }, packageManager: "pnpm@10.12.1" },
-  versions: { next: "16.4.5", client: "2.0.0-alpha.63", testkit: "2.0.0-alpha.63" },
+  versions: { next: "16.4.5", client: "2.0.0-alpha.64", testkit: "2.0.0-alpha.64" },
   manifest: { target: "old-test", node_version: "v22.24.0", pnpm_version: "10.12.1", next_version: "16.4.5",
-    client_version: "2.0.0-alpha.63", testkit_version: "2.0.0-alpha.63", gtm_enabled: false, gtm_id: null } });
+    client_version: "2.0.0-alpha.64", testkit_version: "2.0.0-alpha.64", gtm_enabled: false, gtm_id: null } });
 
 describe("OLD Test dedicated Node identity", () => {
   it("accepts matching absolute executable and new manifest", () => expect(verifyRuntime(input()).manifest_verified).toBe(true));
   it.each([
+    ["2.0.0-alpha.63", "2.0.0-alpha.63"],
+    ["2.0.0-alpha.63", "2.0.0-alpha.64"],
+    ["2.0.0-alpha.64", "2.0.0-alpha.63"],
     ["2.0.0-alpha.62", "2.0.0-alpha.62"],
     ["2.0.0-alpha.62", "2.0.0-alpha.63"],
     ["2.0.0-alpha.63", "2.0.0-alpha.62"],
