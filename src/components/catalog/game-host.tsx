@@ -19,7 +19,17 @@ export function GameHost({ id }: { id: string }) {
   const valid = gameId(id);
 
   useLayoutEffect(() => {
-    if (!valid || !mount.current || (!guest && !member)) return;
+    if (!valid || !mount.current) return;
+    if (state.status === "loading") {
+      // The first auth read can itself predate a tab switch. The provider
+      // discards superseded responses by its refresh sequence.
+      const resume = () => {
+        if (document.visibilityState === "visible") void refreshSession();
+      };
+      document.addEventListener("visibilitychange", resume);
+      return () => document.removeEventListener("visibilitychange", resume);
+    }
+    if (!guest && !member) return;
     const connection = new GameConnection(id, Boolean(member), mount.current, surface.current, setView,
       member ? { member, refresh: refreshSession } : undefined);
     host.current = connection;

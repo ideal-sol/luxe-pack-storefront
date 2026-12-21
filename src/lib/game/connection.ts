@@ -47,6 +47,7 @@ export class GameConnection {
   private balance: Balance | null = null;
   private player = "";
   private manualSession = false;
+  private recheckOnRetry = false;
   private rejectedThrough = 0;
   private initialized = false;
   private needsInit = true;
@@ -81,12 +82,15 @@ export class GameConnection {
         // A new init alone does not clear the previous game's score or
         // animation. Keep the pinned URL and wait for the new document's ready.
         const changed = this.auth && f.member !== this.auth.member;
-        if (changed) {
+        // A first ready may have fired while authentication was pending
+        // and the old listener was detached. Reopen the pinned document.
+        const reload = changed || !f.ready;
+        if (reload) {
           f.member = this.auth?.member;
           f.ready = f.compatible = false;
         }
         this.listen();
-        if (changed) f.node.setAttribute("src", f.node.src);
+        if (reload) f.node.setAttribute("src", f.node.src);
       }
       document.addEventListener("visibilitychange", this.visible);
       this.read("detail");
@@ -103,21 +107,21 @@ export class GameConnection {
     if (this.surface.frame) this.surface.frame.node.hidden = true;
   }
 
-  private removeFrame() {
+  private removeFrame(keepIdentity = false) {
     this.surface.frame?.node.remove();
     delete this.surface.frame;
-    delete this.surface.previous;
+    if (!keepIdentity) delete this.surface.previous;
   }
 
-  private recheckMember() {
+  private recheckMember(resumingBoot = false) {
     // Hide synchronously. The session provider owns the next generation,
     // including the unauthenticated and failed authentication paths.
     this.dispose();
-    if (!this.auth || this.surface.previous) {
+    if (!this.auth || (this.surface.previous && !resumingBoot)) {
       this.update({ ...initial, status: "failed" });
       return;
     }
-    this.surface.previous = { member: this.auth.member, player: this.player };
+    if (this.player) this.surface.previous = { member: this.auth.member, player: this.player };
     this.update(initial);
     this.auth.refresh();
   }
@@ -163,6 +167,7 @@ export class GameConnection {
     node.style.cssText = "width:100%;height:720px;border:0";
     this.surface.frame = { node, origin, member: this.auth?.member, versions: s.interfaceVersions, version: s.gameVersion,
       ready: false, compatible: false };
+    node.hidden = true;
     this.mount.append(node);
     return this.surface.frame;
   }
@@ -189,11 +194,15 @@ export class GameConnection {
       if (m.version !== f.version) diagnose("different game version");
       f.compatible = f.versions.includes(1) && m.interfaceVersions.includes(1);
       if (!f.compatible) return this.update({ status: "unsupported" });
+      if (this.manualSession) {
+        this.session = null;
+        return this.update({ status: "failed" });
+      }
       if (!again) return this.present();
       // A reloaded child needs its own init, even if a detail-only retry
       // is pending. A failed session still observes the shared backoff.
       this.session = null;
-      if (this.manualSession || this.view.status === "failed") return;
+      if (this.view.status === "failed") return;
       if (this.timer && this.failed.has("session")) return;
       this.read("session");
       return;
@@ -253,7 +262,14 @@ export class GameConnection {
   }
 
   private visible = () => {
-    if (document.visibilityState !== "visible" || !this.initialized) return;
+    if (document.visibilityState !== "visible" || !this.member) return;
+    if (!this.initialized) {
+      // Neither an in-flight session nor a cached one waiting for ready
+      // establishes who owns the tab after a visibility transition.
+      if (this.manualSession) this.recheckOnRetry = true;
+      else this.recheckMember(true);
+      return;
+    }
     this.refresh();
     void this.handle({ type: "balanceRequest", requestId: "" }, performance.now(), true);
   };
@@ -283,7 +299,6 @@ export class GameConnection {
           if ((this.auth?.member === previous.member) !== (s.playerKey === previous.player)) {
             return this.recheckMember();
           }
-          delete this.surface.previous;
         }
         this.accept(side, s, order);
       } else {
@@ -355,6 +370,7 @@ export class GameConnection {
     this.failed.delete(side);
     if ("outcome" in data) {
       this.player = data.playerKey;
+      delete this.surface.previous;
       this.session = data;
       this.needsInit = true;
     } else this.detail = data;
@@ -369,7 +385,7 @@ export class GameConnection {
     const s = this.session;
     if (!s || !this.balance || (!this.detail && s.mode !== "recovery")) return;
     const f = this.frame(s);
-    if (!f?.compatible) return;
+    if (!f?.compatible || (!this.initialized && document.visibilityState !== "visible")) return;
     if (this.needsInit) {
       this.player = s.playerKey;
       this.send({ type: "init", playerKey: this.player, interfaceVersion: 1, bets: s.bets, ...this.balance });
@@ -381,7 +397,16 @@ export class GameConnection {
   }
 
   private reconcile() {
-    if (this.manualSession || this.pending.detail || this.pending.session) return;
+    if (this.manualSession || this.pending.session) return;
+    // A stale recovery session needs correction now, even while a detail
+    // retry is sleeping or in flight. Leave its timer and retry budget intact.
+    if (this.initialized && this.view.ended && !this.session && !this.failed.has("session") &&
+        (this.pending.detail || this.timer) && this.conflicts < 3) {
+      this.conflicts++;
+      this.read("session");
+      return;
+    }
+    if (this.pending.detail) return;
     if (this.detail && (!this.member || this.session) && !this.failed.size) {
       clearTimeout(this.timer);
       this.timer = undefined;
@@ -396,6 +421,7 @@ export class GameConnection {
     }
     const delay = retryDelays[this.retries];
     if (delay === undefined || (this.failed.size && !this.surface.frame)) {
+      this.manualSession = true;
       this.update({ status: "failed" });
       return;
     }
@@ -420,11 +446,12 @@ export class GameConnection {
       if (this.surface.previous) this.auth?.refresh();
       return;
     }
+    if (this.recheckOnRetry) return this.recheckMember(true);
     this.manualSession = false;
     this.conflicts = this.retries = 0;
     this.update({ status: "checking" });
     if (this.surface.frame && !this.surface.frame.ready) {
-      this.removeFrame();
+      this.removeFrame(true);
       clearTimeout(this.boot);
     }
     if (this.detail && this.session && !this.failed.size) this.read("session");

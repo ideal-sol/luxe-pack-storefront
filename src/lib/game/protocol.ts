@@ -131,7 +131,23 @@ export function failure(r: Request, expired = false) {
     message: expired ? "もう一度ログインしてください。" : "結果を確認しています。しばらくお待ちください。" };
 }
 
+// Only accept the exact public asset URL supplied by Platform. Check the
+// raw string before URL parsing can erase a port, credentials or dot segments.
+function publishedImage(value: string) {
+  const site = process.env.NEXT_PUBLIC_SITE_URL;
+  const api = process.env.NEXT_PUBLIC_PLATFORM_API_BASE_URL;
+  // Validate the configured relative server and its API major. The contract
+  // test checks both against the pinned OpenAPI server and build input.
+  const version = api?.match(/^\/api\/v([1-9]\d*)$/)?.[1];
+  if (!site || !site.startsWith("https://") || !gameOrigin() || version !== "2") return false;
+  const prefix = site + api + "/content/assets/";
+  if (!value.startsWith(prefix) || !gameId(value.slice(prefix.length))) return false;
+  const parsed = new URL(value);
+  return parsed.origin === site && parsed.href === value;
+}
+
 function imageUrl(value: string) {
+  if (text(value) && publishedImage(value)) return value;
   const base = assetOrigin(process.env.NEXT_PUBLIC_ASSET_PUBLIC_BASE_URL ?? "");
   if (base && text(value) && value.startsWith(base + "/") && !/[\\?#%\x00-\x20\x7f]/.test(value) &&
       value.slice(base.length + 1).split("/").every(s => s && s !== "." && s !== "..") &&

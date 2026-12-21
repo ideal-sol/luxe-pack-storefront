@@ -3,7 +3,9 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { PUBLIC_GAME_CATALOG_FIXTURES as catalog, PUBLIC_GAME_FIXTURES as fixture } from "@oripa/storefront-testkit";
 import { USER_XSRF_COOKIE } from "@oripa/storefront-client/browser";
 import { GameConnection, initial, acceptsLineup, type Surface, type View } from "@/lib/game/connection";
-import { gameOrigin, receive, validPath } from "@/lib/game/protocol";
+import { gameOrigin, receive, translate, validPath } from "@/lib/game/protocol";
+import { readFileSync } from "node:fs";
+import contract from "../../vendor/oripa/GAMECAT-20261219/public.openapi.json";
 import { SESSION_ACCESS_REJECTED } from "@/lib/platform/browser-client";
 
 const id = "00000000-0000-4000-8000-000000000001";
@@ -14,7 +16,7 @@ const { playerKey } = session;
 const { spinRequestId, roundId } = fixture.playing;
 const ready = { type: "ready", version: session.gameVersion, interfaceVersions: [1] };
 const spin = { type: "spinRequest", playerKey, requestId: spinRequestId, betCoin: 1000 };
-const query = { type: "roundStatusRequest", playerKey, spinRequestId, requestId: "query-0001" };
+const query = { type: "roundStatusRequest", playerKey, spinRequestId, requestId: "query-0001" } as const;
 const end = { type: "roundEnd", playerKey, requestId: "ending-01", spinRequestId, roundId, multiplier: 0.1, winCoin: 100 };
 const action = { type: "cardAction", playerKey, requestId: "action-01", spinRequestId, roundId, action: "convert" };
 const balance = { type: "balanceRequest", requestId: "balance-01" };
@@ -59,7 +61,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.stubEnv("NEXT_PUBLIC_SITE_URL", window.location.origin);
   vi.stubEnv("NEXT_PUBLIC_GAME_ORIGIN", origin);
-  vi.stubEnv("NEXT_PUBLIC_PLATFORM_API_BASE_URL", "/api" + "/v2");
+  vi.stubEnv("NEXT_PUBLIC_PLATFORM_API_BASE_URL", imageBase);
   vi.stubEnv("NEXT_PUBLIC_ASSET_PUBLIC_BASE_URL", "https://storefront.example.test");
   document.cookie = USER_XSRF_COOKIE + "=" + "a".repeat(64) + "; Path=/; Secure";
   vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -84,6 +86,7 @@ afterEach(() => {
   mount.replaceChildren();
   mount.remove();
   delete surface.frame;
+  delete surface.previous;
   calls.length = 0;
   queue.clear();
   vi.restoreAllMocks();
@@ -742,4 +745,181 @@ it("spaces five automatic session retries after 503 and waits for manual input",
   host.retry();
   await tick();
   expect(view.status).toBe("active");
+});
+
+const memberB = { ...session, playerKey: "second", balanceCoin: 1200, balanceSeq: 1 };
+async function attachMember(member: string, refresh: () => void) {
+  host = new GameConnection(id, true, mount, surface, v => { view = v; }, { member, refresh });
+  host.start();
+  await tick();
+}
+
+it.each(["ready", "session"])("rechecks authentication on resume before first %s without a balance read", async late => {
+  const refresh = vi.fn();
+  if (late === "session") plan("session", () => delayed(json(session), 500));
+  await attachMember("A", refresh);
+  resume();
+  resume();
+  await tick(700);
+  if (surface.frame) {
+    vi.spyOn(surface.frame.node.contentWindow!, "postMessage").mockImplementation(sent);
+    emit(ready);
+    expect(surface.frame.node.hidden).toBe(true);
+  }
+  expect(sent).not.toHaveBeenCalled();
+  expect(refresh).toHaveBeenCalledOnce();
+  expect(count("balance")).toBe(0);
+  plan("session", memberB);
+  await attachMember("B", refresh);
+  vi.spyOn(surface.frame!.node.contentWindow!, "postMessage").mockImplementation(sent);
+  emit(ready);
+  expect(types()).toEqual(["init"]);
+  expect(last()).toMatchObject({ playerKey: "second", balanceCoin: 1200 });
+});
+
+it.each(["stale", "state", "revision", "valid B"])("keeps the previous member guard through a discarded %s session", async reason => {
+  const refresh = vi.fn();
+  plan("session", session, memberB);
+  await attachMember("A", refresh);
+  emit(ready);
+  resume();
+  await tick();
+  expect(refresh).toHaveBeenCalledOnce();
+  plan(id, { ...detail, stateVersion: 12 }, { ...detail, stateVersion: 12 });
+  const conflict = reason === "state" ? { publicState: "paused" }
+    : reason === "revision" ? { publicationRevisionId: "00000000-0000-4000-8000-000000000099" } : { stateVersion: 11 };
+  plan("session", () => delayed(json({ ...memberB, stateVersion: 12, ...conflict }), 100),
+    { ...(reason === "valid B" ? memberB : session), stateVersion: 12 });
+  await attachMember("B", refresh);
+  vi.spyOn(surface.frame!.node.contentWindow!, "postMessage").mockImplementation(sent);
+  emit(ready);
+  await tick(200);
+  if (reason === "valid B") {
+    expect(last()).toMatchObject({ playerKey: "second", balanceCoin: 1200, balanceSeq: 1 });
+  } else {
+    expect(sent).not.toHaveBeenCalled();
+    expect(surface.frame?.node.hidden).toBe(true);
+    expect(view.status).toBe("failed");
+    host.retry();
+    expect(refresh).toHaveBeenCalledTimes(2);
+    plan(id, { ...detail, stateVersion: 12 });
+    plan("session", { ...session, stateVersion: 12 });
+    await attachMember("A", refresh);
+    vi.spyOn(surface.frame!.node.contentWindow!, "postMessage").mockImplementation(sent);
+    emit(ready);
+    expect(last()).toMatchObject({ playerKey });
+  }
+});
+
+it.each([10100, 30100, 70010])("corrects stale recovery during detail backoff or read at %i ms", async at => {
+  const latest = { ...recovery, stateVersion: 12 };
+  plan("session", latest, { ...session, stateVersion: 11 }, latest);
+  plan(id, unavailable, unavailable, unavailable, () => delayed(json({ ...ended, stateVersion: 12 }), 2500));
+  await connect();
+  await tick(at);
+  const reads = count(id);
+  emit(ready);
+  resume();
+  await tick(100);
+  expect(count("session")).toBe(3);
+  expect(count(id)).toBe(reads);
+  expect(sent.mock.calls.filter(([m]) => m.type === "init").map(([m]) => m.bets.every((b: { available: boolean }) => !b.available))).toEqual([true]);
+  expect(view.ended).toBe(true);
+  await tick(73000 - at);
+  expect(count(id)).toBe(4);
+  expect(count("session")).toBe(3);
+  expect(view.status).toBe("active");
+});
+
+it("restores manual recovery when a compatible ready follows an incompatible ready after 422", async () => {
+  plan("session", recovery, json({}, 422), recovery);
+  plan(id, ended);
+  await connect();
+  emit(ready);
+  await tick();
+  expect(view.status).toBe("failed");
+  emit({ ...ready, interfaceVersions: [2] });
+  expect(view.status).toBe("unsupported");
+  emit(ready);
+  resume();
+  await tick(160000);
+  expect(view.status).toBe("failed");
+  expect(count("session")).toBe(2);
+  expect(types()).not.toContain("init");
+  expect(types()).not.toContain("error");
+  host.retry();
+  await tick();
+  expect(count("session")).toBe(3);
+  expect(last().type).toBe("init");
+  expect(view.ended).toBe(true);
+});
+
+const imageBase = contract.servers[0]!.url;
+it("matches the official public server to the production build input", () => {
+  expect(contract.info.version).toBe("2.0.0-alpha.58");
+  expect(contract.servers).toHaveLength(1);
+  expect(readFileSync(".github/workflows/production-artifact.yml", "utf8").split("\n").map(line => line.trim()))
+    .toContain("NEXT_PUBLIC_PLATFORM_API_BASE_URL: " + imageBase);
+});
+const imagePath = imageBase + "/content/assets/" + id;
+it.each(["end", "status"])("allows only exact same-site published prize URLs on %s", async path => {
+  await connect();
+  const site = window.location.origin;
+  const good = site + imagePath;
+  for (const imageUrl of [good, "https://test.luxe-pack.biz" + imagePath, origin + imagePath,
+    "https://admin.ori-poke.com" + imagePath, site + ".example" + imagePath, site + ":443" + imagePath,
+    site.replace("https:", "http:") + imagePath, good.replace("//", "//user@"), good.replace("//", "//@"),
+    site + "/a/.." + imagePath, site + "/%2e" + imagePath, site + "\\" + imagePath, good + "/", good + "?",
+    good + "#", good.replace("assets", "other"), good.replace(id, "asset"), good.replace(id, "%30" + id.slice(1))]) {
+    plan(path, { ...fixture.choosing, card: { ...fixture.choosing.card, imageUrl } });
+    emit(path === "end" ? end : query);
+    await tick();
+    expect(last()).toMatchObject({ type: "cardResult", card: { imageUrl: imageUrl === good ? good : "" } });
+  }
+});
+
+it("rejects a public image independently of the transport when build inputs are missing or inconsistent", () => {
+  const image = window.location.origin + imagePath;
+  for (const value of [undefined, "", imageBase + "/", " " + imageBase, imageBase + "0", "/other",
+    imageBase.replace("2", "1"), imageBase.replace("2", "02"), window.location.origin + imageBase]) {
+    vi.stubEnv("NEXT_PUBLIC_PLATFORM_API_BASE_URL", value);
+    expect(translate(query, { ...fixture.choosing, card: { ...fixture.choosing.card, imageUrl: image } },
+      playerKey, vi.fn())[0]).toMatchObject({ card: { imageUrl: "" } });
+  }
+  vi.stubEnv("NEXT_PUBLIC_PLATFORM_API_BASE_URL", imageBase);
+  vi.stubEnv("NEXT_PUBLIC_GAME_ORIGIN", "https://game.luxe-pack.biz");
+  expect(translate(query, { ...fixture.choosing, card: { ...fixture.choosing.card, imageUrl: image } },
+    playerKey, vi.fn())[0]).toMatchObject({ card: { imageUrl: "" } });
+});
+
+it("waits for manual auth after visibility changes during a rejected first session", async () => {
+  const refresh = vi.fn();
+  plan("session", json({}, 422));
+  await attachMember("A", refresh);
+  resume();
+  await tick(160000);
+  expect(refresh).not.toHaveBeenCalled();
+  expect(count("session")).toBe(1);
+  expect(count("balance")).toBe(0);
+  host.retry();
+  expect(refresh).toHaveBeenCalledOnce();
+  expect(count("session")).toBe(1);
+});
+
+it("bounds stale recovery corrections and keeps the original detail deadline", async () => {
+  const latest = { ...recovery, stateVersion: 12 };
+  plan("session", latest, ...Array(4).fill(session), latest);
+  plan(id, unavailable, unavailable, { ...ended, stateVersion: 12 });
+  await connect();
+  await tick(10100);
+  emit(ready);
+  await tick(19899);
+  expect(count(id)).toBe(2);
+  expect(count("session")).toBe(5);
+  expect(sent).not.toHaveBeenCalled();
+  await tick(1);
+  expect(count(id)).toBe(3);
+  expect(count("session")).toBe(6);
+  expect(types()).toEqual(["init"]);
+  expect(view.ended).toBe(true);
 });
