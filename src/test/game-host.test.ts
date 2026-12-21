@@ -27,6 +27,8 @@ const tick = (ms = 0) => vi.advanceTimersByTimeAsync(ms);
 const calls: { path: string; init: RequestInit }[] = [];
 const queue = new Map<string, (() => Response | Promise<Response>)[]>();
 const surface: Surface = {};
+let currentMember: string | undefined;
+const identity = (id: string) => ({ authenticated: true, user: { id } });
 let view: View;
 let host: GameConnection;
 const mount = document.createElement("div");
@@ -71,6 +73,9 @@ beforeEach(() => {
   vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
     const path = url.split("/").at(-1)!;
     calls.push({ path, init });
+    if (currentMember && url.endsWith("/auth/session")) {
+      return queue.get("identity")?.shift()?.() ?? json(identity(currentMember));
+    }
     const next = (path === "session" && !url.endsWith("/auth/session") && queue.has("game-session")
       ? queue.get("game-session") : queue.get(path))?.shift();
     if (next) return next();
@@ -87,6 +92,9 @@ afterEach(() => {
   mount.remove();
   delete surface.frame;
   delete surface.previous;
+  delete surface.candidate;
+  delete surface.reconfirming;
+  currentMember = undefined;
   calls.length = 0;
   queue.clear();
   vi.restoreAllMocks();
@@ -543,6 +551,7 @@ it.each([0, 50])("retires the old member before rechecking auth with a balance d
   const next = { ...session, playerKey: "second", balanceCoin: 1200, balanceSeq: 1 };
   plan("game-session", { ...session, balanceCoin: 9000, balanceSeq: 89 }, () => delayed(json(next), 25), next);
   const attach = async (member: string) => {
+    currentMember = member;
     host = new GameConnection(id, true, mount, surface, v => { view = v; }, { member, refresh });
     host.start();
     await tick();
@@ -583,7 +592,7 @@ it.each([0, 50])("retires the old member before rechecking auth with a balance d
   expect(types()).toEqual(["init"]);
   expect(last()).toMatchObject({ playerKey: "second", balanceCoin: 1200, balanceSeq: 1 });
   expect(reject).not.toHaveBeenCalled();
-  expect(count("session")).toBe(6);
+  expect(count("session")).toBe(8); // includes A and B's pre-init identity reads
   expect(surface.frame).toBe(frame);
 
   // A valid pre-switch spin delivered late by the same window retains A's
@@ -601,6 +610,7 @@ it.each([0, 50])("retires the old member before rechecking auth with a balance d
 it("fails closed if parent authentication still identifies the old member", async () => {
   const refresh = vi.fn();
   const attach = async () => {
+    currentMember = "A";
     host = new GameConnection(id, true, mount, surface, v => { view = v; }, { member: "A", refresh });
     host.start();
     await tick();
@@ -749,6 +759,7 @@ it("spaces five automatic session retries after 503 and waits for manual input",
 
 const memberB = { ...session, playerKey: "second", balanceCoin: 1200, balanceSeq: 1 };
 async function attachMember(member: string, refresh: () => void) {
+  currentMember = member;
   host = new GameConnection(id, true, mount, surface, v => { view = v; }, { member, refresh });
   host.start();
   await tick();
@@ -890,6 +901,105 @@ it("rejects a public image independently of the transport when build inputs are 
   vi.stubEnv("NEXT_PUBLIC_GAME_ORIGIN", "https://game.luxe-pack.biz");
   expect(translate(query, { ...fixture.choosing, card: { ...fixture.choosing.card, imageUrl: image } },
     playerKey, vi.fn())[0]).toMatchObject({ card: { imageUrl: "" } });
+});
+
+const memberC = { ...session, playerKey: "account-C", balanceCoin: 3700, stateVersion: 12 };
+
+it.each(["first", "correction", "recovery", "back to B"])("withholds C from parent B on %s and reconnects once", async scenario => {
+  const refresh = vi.fn();
+  plan("session", session, memberB);
+  await attachMember("A", refresh);
+  emit(ready);
+  resume();
+  await tick();
+  expect(refresh).toHaveBeenCalledOnce();
+  const ended = scenario === "recovery";
+  const candidate = ended ? { ...memberC, mode: "recovery", publicState: "ended" } : memberC;
+  const latest = { ...detail, stateVersion: 12, publicState: candidate.publicState };
+  plan(id, latest, latest);
+  const stale = () => delayed(json({ ...memberB, stateVersion: 11 }), 100);
+  plan("session", ...scenario === "first" ? [candidate] : [stale, candidate]);
+  const returned = scenario === "back to B";
+  plan("identity", () => delayed(json(identity(returned ? "B" : "C")), 200));
+  await attachMember("B", refresh);
+  vi.spyOn(surface.frame!.node.contentWindow!, "postMessage").mockImplementation(sent);
+  emit(ready);
+  emit(ready);
+  await tick(150);
+  expect(sent).not.toHaveBeenCalled();
+  expect(surface.frame!.node.hidden).toBe(true);
+  expect(refresh).toHaveBeenCalledOnce();
+  await tick(160000);
+  expect(sent).not.toHaveBeenCalled();
+  expect(surface.frame!.node.hidden).toBe(true);
+  expect(view).toEqual({ ...initial, status: returned ? "failed" : "loading" });
+  if (returned) {
+    host.retry();
+    host.retry();
+  }
+  expect(refresh).toHaveBeenCalledTimes(2);
+  const valid = returned ? { ...memberB, stateVersion: 12 } : candidate;
+  plan("session", valid);
+  await attachMember(returned ? "B" : "C", refresh);
+  vi.spyOn(surface.frame!.node.contentWindow!, "postMessage").mockImplementation(sent);
+  emit(ready);
+  expect(types()).toEqual(["init"]);
+  expect(last()).toMatchObject({ playerKey: valid.playerKey, balanceCoin: valid.balanceCoin });
+  expect(surface.frame!.node.hidden).toBe(false);
+  expect(view.ended).toBe(ended);
+  expect(count("balance")).toBe(1);
+});
+
+it.each([503, 0, 200])("requires manual recovery on failed, delayed or incomplete identity (%i)", async status => {
+  const refresh = vi.fn();
+  plan("identity", status ? json({}, status) : () => delayed(json(identity("A")), 8000));
+  await attachMember("A", refresh);
+  await tick(160000);
+  expect(view.status).toBe("failed");
+  expect(surface.frame).toBeUndefined();
+  expect(refresh).not.toHaveBeenCalled();
+  expect(count("session")).toBe(2);
+  host.retry();
+  host.retry();
+  expect(refresh).toHaveBeenCalledOnce();
+  await attachMember("A", refresh);
+  vi.spyOn(surface.frame!.node.contentWindow!, "postMessage").mockImplementation(sent);
+  emit(ready);
+  expect(types()).toEqual(["init"]);
+});
+
+it.each([401, 200])("ignores late identity %i from a superseded connection", async status => {
+  const refresh = vi.fn();
+  plan("identity", () => delayed(json(identity("A"), status), 500));
+  await attachMember("A", refresh);
+  resume();
+  resume();
+  plan("session", memberB);
+  await attachMember("B", refresh);
+  vi.spyOn(surface.frame!.node.contentWindow!, "postMessage").mockImplementation(sent);
+  emit(ready);
+  await tick(160000);
+  expect(refresh).toHaveBeenCalledOnce();
+  expect(reject).not.toHaveBeenCalled();
+  expect(types()).toEqual(["init"]);
+  expect(last()).toMatchObject({ playerKey: memberB.playerKey, balanceCoin: 1200 });
+});
+
+it("stops repeated identity changes and handles a subsequent logout", async () => {
+  const refresh = vi.fn();
+  plan("identity", identity("B"), identity("C"), { authenticated: false, user: null });
+  plan("session", memberB, memberC, memberC);
+  await attachMember("A", refresh);
+  await attachMember("B", refresh);
+  await tick(160000);
+  expect(view.status).toBe("failed");
+  expect(refresh).toHaveBeenCalledOnce();
+  host.retry();
+  await attachMember("C", refresh);
+  expect(reject).toHaveBeenCalledOnce();
+  expect(view.status).toBe("guest");
+  expect(surface.frame).toBeUndefined();
+  expect(sent).not.toHaveBeenCalled();
 });
 
 it("waits for manual auth after visibility changes during a rejected first session", async () => {

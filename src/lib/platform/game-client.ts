@@ -1,5 +1,5 @@
 import { createBrowserGameClient } from "@oripa/storefront-client/browser";
-import { createStorefrontCatalogClient, type StorefrontRequestOptions } from "@oripa/storefront-client";
+import { createStorefrontCatalogClient, createStorefrontIdentityClient, type StorefrontRequestOptions } from "@oripa/storefront-client";
 import { createBrowserPlatformTransport } from "./browser-client";
 import { readPlatformRuntimeConfiguration } from "./runtime-configuration";
 import { isPlatformNotFound } from "./problem-details";
@@ -12,7 +12,7 @@ export class GameFailure extends Error {
   get expired() { return this.status === 401 || (this.status === 403 && !this.mismatch); }
 }
 
-type Operation = Request | { type: "session" } | { type: "detail" };
+type Operation = Request | { type: "session" } | { type: "detail" } | { type: "identity" };
 
 // Per-operation transport isolates CSRF initialization, aborts and authentication
 // failures. Only the owning connection may notify the global session provider.
@@ -47,11 +47,14 @@ async function attempt(id: string, op: Operation, player: string, signal: AbortS
   });
   function invoke() {
     switch (op.type) {
+      case "identity":
       case "detail": {
         const transport = createBrowserPlatformTransport(config, { fetch: fetcher });
-        return createStorefrontCatalogClient({
+        const scoped = {
           request: <T>(options: StorefrontRequestOptions) => transport.request<T>({ ...options, retry: false, signal }),
-        }).getGameGacha(id);
+        };
+        return op.type === "identity" ? createStorefrontIdentityClient(scoped).getCurrentSession()
+          : createStorefrontCatalogClient(scoped).getGameGacha(id);
       }
       case "session": return client.session(id, signal);
       case "balanceRequest": return client.balance(id, player, signal);

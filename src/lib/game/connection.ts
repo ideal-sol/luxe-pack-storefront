@@ -33,6 +33,8 @@ export type Surface = {
   frame?: Frame;
   // Only used to verify the first session after a suspected member change.
   previous?: { member: string; player: string };
+  candidate?: string;
+  reconfirming?: boolean;
 };
 export const initial: View = { status: "loading", current: null, detail: null, ended: false, sms: false };
 const retryDelays = [10, 20, 40, 40, 40];
@@ -110,17 +112,27 @@ export class GameConnection {
   private removeFrame(keepIdentity = false) {
     this.surface.frame?.node.remove();
     delete this.surface.frame;
-    if (!keepIdentity) delete this.surface.previous;
+    if (!keepIdentity) this.clearGuard();
+  }
+
+  private clearGuard() {
+    delete this.surface.previous;
+    delete this.surface.candidate;
+    delete this.surface.reconfirming;
+  }
+
+  private stopForVerification() {
+    this.dispose();
+    this.recheckOnRetry = true;
+    this.update({ ...initial, status: "failed" });
   }
 
   private recheckMember(resumingBoot = false) {
     // Hide synchronously. The session provider owns the next generation,
     // including the unauthenticated and failed authentication paths.
+    if (!this.auth || (this.surface.previous && !resumingBoot)) return this.stopForVerification();
     this.dispose();
-    if (!this.auth || (this.surface.previous && !resumingBoot)) {
-      this.update({ ...initial, status: "failed" });
-      return;
-    }
+    if (resumingBoot) delete this.surface.candidate;
     if (this.player) this.surface.previous = { member: this.auth.member, player: this.player };
     this.update(initial);
     this.auth.refresh();
@@ -199,6 +211,7 @@ export class GameConnection {
         return this.update({ status: "failed" });
       }
       if (!again) return this.present();
+      if (!this.initialized && this.pending.session) return;
       // A reloaded child needs its own init, even if a detail-only retry
       // is pending. A failed session still observes the shared backoff.
       this.session = null;
@@ -281,6 +294,30 @@ export class GameConnection {
     this.read("session");
   }
 
+  // A previously observed key can disprove continuity, never establish
+  // identity. Check the parent after receiving the candidate, before
+  // publishing a snapshot, balance or recovery from this generation.
+  private async verifyMember(member: string, candidate: string, obsolete: () => boolean) {
+    const identity = await requestGame(this.id, { type: "identity" }, "", this.life.signal)
+      .catch((error: unknown) => {
+        if (error instanceof GameFailure && error.expired) throw error;
+        return null;
+      });
+    if (obsolete()) return;
+    if (!identity || typeof identity !== "object" || !("authenticated" in identity)) return this.stopForVerification();
+    if (identity.authenticated === false) return this.expire();
+    if (identity.authenticated !== true || !identity.user?.id) return this.stopForVerification();
+    if (identity.user.id !== member) {
+      // Allow one automatic provider refresh across generations. The new
+      // generation must fetch its own session, even if the switch is confirmed.
+      if (this.surface.reconfirming) return this.stopForVerification();
+      this.surface.reconfirming = true;
+      return this.recheckMember(true);
+    }
+    if (this.surface.candidate !== candidate) return this.stopForVerification();
+    return true;
+  }
+
   private async read(side: Side) {
     const order = ++this.clock;
     this.pending[side]++;
@@ -291,13 +328,23 @@ export class GameConnection {
       if (side === "session") {
         requireValid("outcome" in data && data.outcome === "session");
         const s = sessionData(data);
-        if (this.player && this.player !== s.playerKey) return this.recheckMember();
+        if (this.player && this.player !== s.playerKey) {
+          this.surface.candidate = s.playerKey;
+          return this.recheckMember();
+        }
         const previous = this.surface.previous;
         if (previous) {
           // The same parent/member must retain its key. A different member
           // must never inherit it. Stop for manual verification on conflict.
           if ((this.auth?.member === previous.member) !== (s.playerKey === previous.player)) {
             return this.recheckMember();
+          }
+        }
+        if (this.auth && !this.player) {
+          this.surface.candidate ??= s.playerKey;
+          if (s.stateVersion >= this.floor) {
+            const verified = await this.verifyMember(this.auth.member, s.playerKey, obsolete);
+            if (!verified || obsolete()) return;
           }
         }
         this.accept(side, s, order);
@@ -370,7 +417,7 @@ export class GameConnection {
     this.failed.delete(side);
     if ("outcome" in data) {
       this.player = data.playerKey;
-      delete this.surface.previous;
+      this.clearGuard();
       this.session = data;
       this.needsInit = true;
     } else this.detail = data;
@@ -442,8 +489,15 @@ export class GameConnection {
   }
 
   retry() {
+    if (this.view.status !== "failed") return;
     if (this.life.signal.aborted) {
-      if (this.surface.previous) this.auth?.refresh();
+      if (this.recheckOnRetry) {
+        this.recheckOnRetry = false;
+        delete this.surface.candidate;
+        delete this.surface.reconfirming;
+        this.update(initial);
+        this.auth?.refresh();
+      }
       return;
     }
     if (this.recheckOnRetry) return this.recheckMember(true);
