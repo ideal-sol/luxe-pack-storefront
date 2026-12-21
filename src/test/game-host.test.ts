@@ -1,0 +1,531 @@
+// @vitest-environment-options {"url":"https://ori-poke.com/"}
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { PUBLIC_GAME_CATALOG_FIXTURES as catalog, PUBLIC_GAME_FIXTURES as fixture } from "@oripa/storefront-testkit";
+import { USER_XSRF_COOKIE } from "@oripa/storefront-client/browser";
+import { GameConnection, initial, acceptsLineup, type Surface, type View } from "@/lib/game/connection";
+import { gameOrigin, receive, validPath } from "@/lib/game/protocol";
+import { SESSION_ACCESS_REJECTED } from "@/lib/platform/browser-client";
+
+const id = "00000000-0000-4000-8000-000000000001";
+const origin = "https://game.ori-poke.com";
+const session = fixture.session;
+const detail = catalog.detail;
+const { playerKey } = session;
+const { spinRequestId, roundId } = fixture.playing;
+const ready = { type: "ready", version: session.gameVersion, interfaceVersions: [1] };
+const spin = { type: "spinRequest", playerKey, requestId: spinRequestId, betCoin: 1000 };
+const query = { type: "roundStatusRequest", playerKey, spinRequestId, requestId: "query-0001" };
+const end = { type: "roundEnd", playerKey, requestId: "ending-01", spinRequestId, roundId, multiplier: 0.1, winCoin: 100 };
+const action = { type: "cardAction", playerKey, requestId: "action-01", spinRequestId, roundId, action: "convert" };
+const balance = { type: "balanceRequest", requestId: "balance-01" };
+const recovery = { ...session, stateVersion: 2, publicState: "ended", mode: "recovery" };
+const json = (body: unknown, status = 200) => Response.json(body, { status });
+const delayed = <T,>(value: T, ms: number) => new Promise<T>(resolve => setTimeout(() => resolve(value), ms));
+const tick = (ms = 0) => vi.advanceTimersByTimeAsync(ms);
+const calls: { path: string; init: RequestInit }[] = [];
+const queue = new Map<string, (() => Response | Promise<Response>)[]>();
+const surface: Surface = {};
+let view: View;
+let host: GameConnection;
+const mount = document.createElement("div");
+const sent = vi.fn();
+const reject = vi.fn();
+
+function plan(path: string, ...items: unknown[]) {
+  queue.set(path, items.map(item => typeof item === "function" ? item as () => Promise<Response>
+    : () => item instanceof Response ? item : json(item)));
+}
+function count(path: string) { return calls.filter(c => c.path === path).length; }
+function types() { return sent.mock.calls.map(([data]) => data.type); }
+function last() { return sent.mock.calls.at(-1)?.[0]; }
+function emit(data: unknown, from = origin, source = surface.frame!.node.contentWindow) {
+  window.dispatchEvent(new MessageEvent("message", { data, origin: from, source }));
+}
+async function start(member = true) {
+  host = new GameConnection(id, member, mount, surface, v => { view = v; });
+  host.start();
+  await tick();
+}
+async function connect() {
+  await start();
+  vi.spyOn(surface.frame!.node.contentWindow!, "postMessage").mockImplementation(sent);
+  emit(ready);
+  expect(last()).toMatchObject({ type: "init", playerKey, interfaceVersion: 1 });
+  expect(sent.mock.calls[0]![1]).toBe(origin);
+  sent.mockClear();
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.stubEnv("NEXT_PUBLIC_SITE_URL", window.location.origin);
+  vi.stubEnv("NEXT_PUBLIC_GAME_ORIGIN", origin);
+  vi.stubEnv("NEXT_PUBLIC_PLATFORM_API_BASE_URL", "/api" + "/v2");
+  vi.stubEnv("NEXT_PUBLIC_ASSET_PUBLIC_BASE_URL", "https://storefront.example.test");
+  document.cookie = USER_XSRF_COOKIE + "=" + "a".repeat(64) + "; Path=/; Secure";
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+  view = initial;
+  window.addEventListener(SESSION_ACCESS_REJECTED, reject);
+  document.body.append(mount);
+  vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+    const path = url.split("/").at(-1)!;
+    calls.push({ path, init });
+    const next = queue.get(path)?.shift();
+    if (next) return next();
+    if (url.endsWith("/auth/session")) return json({});
+    return json(path === id ? detail : path === "session" ? session : path === "balance" ?
+      { ...fixture.balance, playerKey } : path === "end" ? fixture.choosing : path === "card-action" ?
+      fixture.converted : fixture.playing);
+  });
+});
+afterEach(() => {
+  host?.dispose();
+  window.removeEventListener(SESSION_ACCESS_REJECTED, reject);
+  mount.replaceChildren();
+  mount.remove();
+  delete surface.frame;
+  calls.length = 0;
+  queue.clear();
+  vi.restoreAllMocks();
+  vi.clearAllMocks();
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+  vi.useRealTimers();
+});
+
+it("uses a raw path and the exact origin pair", () => {
+  expect(validPath("mine/2026-12-17.4")).toBe(true);
+  for (const path of ["a/.", "a/..", "a", "a/b/c", "a//b", "/a/b", "https://x/y", "a/b?x", "a/b#x",
+    "a/%2e", "a/b%2fc", "a/b\\x", "a/" + "a".repeat(33)]) expect(validPath(path)).toBe(false);
+  expect(gameOrigin()).toBe(origin);
+  for (const other of ["https://game.luxe-pack.biz", "http://localhost:3872", "", origin + "/"]) {
+    vi.stubEnv("NEXT_PUBLIC_GAME_ORIGIN", other);
+    expect(gameOrigin()).toBeNull();
+  }
+  vi.stubEnv("NEXT_PUBLIC_GAME_ORIGIN", origin);
+  vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://test.luxe-pack.biz");
+  expect(gameOrigin()).toBeNull();
+  expect(receive({ ...spin, requestId: "x" })).toBeNull();
+  expect(receive({ ...query, roundId: null })).toBeNull();
+});
+
+it("does not preload, connect twice or call a member operation for guests", async () => {
+  const first = new GameConnection(id, true, mount, surface, vi.fn());
+  first.start();
+  first.dispose();
+  await start(false);
+  expect(view.status).toBe("guest");
+  expect(calls.map(c => c.path)).toEqual([id]);
+  expect(calls[0]?.init.credentials).toBe("omit");
+  expect(mount.childElementCount).toBe(0);
+});
+
+it("ignores pre-init traffic, wrong source, wrong origin, incompatible ready and malformed messages", async () => {
+  await start();
+  vi.spyOn(surface.frame!.node.contentWindow!, "postMessage").mockImplementation(sent);
+  emit(spin);
+  emit(ready, origin, window);
+  emit(ready, "https://example.org");
+  emit({ ...ready, interfaceVersions: [2] });
+  emit(spin);
+  expect(sent).not.toHaveBeenCalled();
+  emit({ ...ready, version: "changed" });
+  await tick();
+  expect(last().type).toBe("init");
+  emit({ type: "resize", height: -1 });
+  expect(surface.frame!.node.style.height).toBe("320px");
+  emit({ type: "resize", height: 9999 });
+  emit({ type: "resize", height: 100.5 });
+  expect(surface.frame!.node.style.height).toBe("2400px");
+  expect(count("spins")).toBe(0);
+});
+
+it("rejects all twelve invalid endings without ACK, mutation or logging raw data, then accepts H1", async () => {
+  await connect();
+  const before = view;
+  const loop: Record<string, unknown> = {};
+  loop.self = loop;
+  const invalid: unknown[] = ["requestId", "spinRequestId", "roundId", "playerKey", "multiplier", "winCoin"]
+    .map(k => Object.fromEntries(Object.entries(end).filter(([name]) => name !== k)));
+  for (const patch of [{ winCoin: "100" }, { multiplier: null }, { roundId: "" }, { winCoin: 0.5 },
+    { winCoin: 100n }, { roundId: loop }]) invalid.push({ ...end, ...patch });
+  vi.mocked(console.warn).mockImplementation(() => { throw Error("log offline"); });
+  for (const data of invalid) emit(data);
+  emit({ type: "unknown" });
+  emit({ ...end, multiplier: Infinity });
+  await tick();
+  expect(console.warn).toHaveBeenCalledTimes(14);
+  expect(sent).not.toHaveBeenCalled();
+  expect(calls).toHaveLength(2);
+  expect(view).toBe(before);
+  plan("end", { ...fixture.choosing, convertAllowed: false });
+  emit({ ...end, winCoin: 101 });
+  expect(types()).toEqual(["roundEndAck"]);
+  await tick();
+  expect(types()).toEqual(["roundEndAck", "cardResult"]);
+  expect(last().convertAllowed).toBe(false);
+  expect(JSON.parse(String(calls.at(-1)?.init.body))).toEqual({ playerKey, spinRequestId, multiplier: 0.1, winCoin: 101 });
+});
+
+it("answers status in order, keeps the original spin ID and projects only allowed fields", async () => {
+  await connect();
+  plan("status", () => delayed(json(fixture.choosing), 400), { ...fixture.playing, privateField: true });
+  emit(query);
+  await tick();
+  emit({ ...query, requestId: "query-0002" });
+  await tick(500);
+  expect(types()).toEqual(["spinResult", "balanceUpdate"]);
+  expect(sent.mock.calls[0]![0]).toMatchObject({ spinRequestId, requestId: "query-0002", roundId });
+  expect(sent.mock.calls[0]![0]).not.toHaveProperty("privateField");
+  expect(last()).not.toHaveProperty("requestId");
+  expect(count("status")).toBe(2);
+});
+
+it("sends paired balances, independent action and current prize state, and filters images", async () => {
+  await connect();
+  plan("end", { ...fixture.choosing, card: { ...fixture.choosing.card, imageUrl: "https://wrong.example/p.png" } });
+  emit(end);
+  await tick();
+  expect(last().card.imageUrl).toBe("");
+  plan("card-action", { ...fixture.kept, action: "keep", prizeStatus: "converted" },
+    { ...fixture.converted, balanceSeq: undefined, balanceCoin: undefined });
+  emit(action);
+  await tick();
+  expect(last()).toMatchObject({ type: "cardActionAck", action: "keep", prizeStatus: "converted" });
+  emit(action);
+  await tick();
+  expect(last()).not.toHaveProperty("balanceCoin");
+  expect(count("balance")).toBe(0);
+  emit(balance);
+  await tick();
+  expect(last()).toMatchObject({ type: "balanceUpdate", requestId: balance.requestId, playerKey });
+});
+
+it("refreshes after BET_UNAVAILABLE and keeps SMS outside the frame", async () => {
+  await connect();
+  plan("spins", { outcome: "error", spinRequestId, code: "BET_UNAVAILABLE", message: "更新" });
+  emit(spin);
+  await tick();
+  expect(types()).toEqual(["error", "init"]);
+  plan("card-action", { outcome: "error", spinRequestId, roundId, code: "SMS_REQUIRED", message: "認証" });
+  emit(action);
+  await tick();
+  expect(last().code).toBe("SMS_REQUIRED");
+  expect(view.sms).toBe(true);
+});
+
+it("keeps the total deadline across CSRF and body parsing with no late result", async () => {
+  await connect();
+  plan("session", () => delayed(json({}), 5000));
+  plan("spins", () => Object.assign(json({}), { json: () => delayed(fixture.playing, 2500) }));
+  emit(spin);
+  await tick(6999);
+  expect(sent).not.toHaveBeenCalled();
+  await tick(1);
+  expect(last()).toMatchObject({ type: "error", code: "RESULT_PENDING", spinRequestId });
+  await tick(3000);
+  expect(count("spins")).toBe(1);
+  expect(sent).toHaveBeenCalledTimes(1);
+});
+
+it.each([true, false])("reinitializes CSRF once with the same key, repeat refusal %s", async twice => {
+  await connect();
+  const csrf = () => json({ code: "CSRF_TOKEN_MISMATCH" }, 403);
+  plan("spins", csrf(), twice ? csrf() : fixture.playing);
+  emit(spin);
+  await tick(100);
+  expect(calls.map(c => c.path)).toEqual([id, "session", "session", "spins", "session", "spins"]);
+  for (const call of calls.filter(c => c.path === "spins")) {
+    const headers = new Headers(call.init.headers);
+    expect(headers.get("Idempotency-Key")).toBe("game-spin:" + spinRequestId);
+    expect(headers.get("X-Oripa-Client-Version")).toBe("2.0.0-alpha.64");
+  }
+  expect(types()).toEqual(twice ? ["error"] : ["spinResult", "balanceUpdate"]);
+  expect(reject).not.toHaveBeenCalled();
+});
+
+it.each([429, 500, 502, 503, 504, 418, 201, 200])("maps HTTP %s or invalid HTML to a pending result", async status => {
+  await connect();
+  plan("end", new Response("<html>offline</html>", { status }));
+  emit(end);
+  await tick();
+  expect(types()).toEqual(["roundEndAck", "error"]);
+  expect(last()).toMatchObject({ code: "RESULT_PENDING", requestId: end.requestId, spinRequestId, roundId });
+  expect(last().message.length).toBeGreaterThan(0);
+  expect(count("end")).toBe(1);
+});
+
+it.each([401,403])("sends a correlated login error before discarding the frame on %i", async status => {
+  await connect();
+  plan("end", json({}, status));
+  emit(end);
+  await tick(100);
+  expect(types()).toEqual(["roundEndAck", "error"]);
+  expect(last()).toMatchObject({ requestId: end.requestId, spinRequestId, roundId, code: "LOGIN_REQUIRED" });
+  expect(reject).toHaveBeenCalledOnce();
+  expect(surface.frame).toBeUndefined();
+  expect(view.status).toBe("guest");
+});
+
+it("isolates 422 by contents and generation, drops stale auth, forwards late player unchanged", async () => {
+  await connect();
+  plan("card-action", json({}, 422), fixture.kept);
+  emit(action);
+  await tick();
+  emit(action);
+  await tick();
+  expect(count("card-action")).toBe(1);
+  expect(last().code).toBe("RESULT_PENDING");
+  emit({ ...action, action: "keep" });
+  await tick();
+  expect(count("card-action")).toBe(2);
+  plan("spins", () => delayed(json({}, 401), 2000));
+  emit(spin);
+  await tick();
+  host.dispose();
+  plan("session", { ...session, playerKey: "second", balanceCoin: 12 });
+  await start();
+  expect(last()).toMatchObject({ type: "init", playerKey: "second", balanceCoin: 12 });
+  sent.mockClear();
+  await tick(17000);
+  expect(sent).not.toHaveBeenCalled();
+  expect(reject).not.toHaveBeenCalled();
+  expect(count("spins")).toBe(1);
+  const mismatch = { outcome: "error", code: "PLAYER_MISMATCH", message: "別の会員", spinRequestId, roundId,
+    balanceCoin: 12, balanceSeq: 4, prizeStatus: "held" };
+  plan("card-action", mismatch);
+  emit(action);
+  await tick();
+  expect(count("card-action")).toBe(3);
+  expect(JSON.parse(String(calls.at(-1)?.init.body)).playerKey).toBe(playerKey);
+  expect(last()).toEqual({ type: "error", code: "PLAYER_MISMATCH", message: "別の会員", requestId: action.requestId, spinRequestId, roundId });
+  plan("end", mismatch);
+  emit(end);
+  await tick();
+  expect(types().slice(-2)).toEqual(["roundEndAck", "error"]);
+  host.dispose();
+  await start(false);
+  expect(mount.childElementCount).toBe(0);
+});
+
+it("adopts the highest version before same-kind sequence and invalidates outstanding lineups", async () => {
+  await connect();
+  const previous = view.current!;
+  expect(acceptsLineup(view, previous)).toBe(true);
+  const node = surface.frame!.node;
+  plan("session", () => delayed(json({ ...recovery, gamePath: "other/v2", interfaceVersions: [2] }), 500),
+    { ...session, balanceSeq: 2, balanceCoin: 8800 });
+  plan(id, () => delayed(json({ ...detail, stateVersion: 2, publicState: "ended" }), 200));
+  emit(ready);
+  emit(ready);
+  await tick(100);
+  expect(last().balanceCoin).toBe(8800);
+  await tick(400);
+  expect(view.ended).toBe(true);
+  expect(acceptsLineup(view, previous)).toBe(false);
+  expect(last().bets[0].available).toBe(false);
+  expect(last().balanceCoin).toBe(8800);
+  expect(surface.frame!.node).toBe(node);
+  await tick(200);
+  expect(view.detail?.publicState).toBe("ended");
+});
+
+it("catches up detail 10, session 11, detail 12 with only the old side requested again", async () => {
+  plan(id, { ...detail, stateVersion: 10 }, { ...detail, stateVersion: 12, publicState: "paused" });
+  plan("session", { ...session, stateVersion: 11 }, { ...session, stateVersion: 12, publicState: "paused",
+    bets: session.bets.map(b => ({ ...b, available: false })) });
+  await connect();
+  expect(calls.map(c => c.path)).toEqual([id, "session", id, "session"]);
+  expect(view.detail?.publicState).toBe("paused");
+  expect(view.current?.stateVersion).toBe(12);
+  plan("session", { ...session, stateVersion: 13 });
+  plan(id, { ...detail, stateVersion: 13 });
+  document.dispatchEvent(new Event("visibilitychange"));
+  await tick();
+  expect(view.detail?.publicState).toBe("selling");
+  expect(count("balance")).toBe(1);
+});
+
+it("refetches both sides of an equal-version conflict and rejects older data", async () => {
+  plan(id, { ...detail, stateVersion: 10 }, { ...detail, stateVersion: 9 }, { ...detail, stateVersion: 10 });
+  plan("session", { ...session, stateVersion: 10, publicState: "paused" }, { ...session, stateVersion: 10 });
+  await connect();
+  expect(count(id)).toBe(3);
+  expect(count("session")).toBe(2);
+  expect(view.current?.stateVersion).toBe(10);
+});
+
+it("bounds repeated state drift to three correction reads then five spaced reconnects", async () => {
+  plan(id, ...Array.from({ length: 10 }, (_,i) => ({ ...detail, stateVersion: i*2+1 })));
+  plan("session", ...Array.from({ length: 10 }, (_,i) => ({ ...session, stateVersion: i*2+2 })));
+  await start();
+  expect(calls).toHaveLength(5);
+  await tick(9999);
+  expect(calls).toHaveLength(5);
+  await tick(140001);
+  expect(calls).toHaveLength(10);
+  expect(view.status).toBe("failed");
+  await tick(600000);
+  expect(calls).toHaveLength(10);
+});
+
+it("keeps recovery active through failed detail retry exhaustion and manual detail retry", async () => {
+  plan("session", recovery);
+  plan(id, () => delayed(json({}, 503), 6000), ...Array.from({ length: 5 }, () => json({}, 503)),
+    { ...detail, publicState: "ended", stateVersion: 2 });
+  await connect();
+  expect(view.ended).toBe(true);
+  const frame = surface.frame;
+  await tick(156000);
+  expect(view.status).toBe("failed");
+  expect(count(id)).toBe(6);
+  expect(count("session")).toBe(1);
+  emit(query);
+  await tick();
+  expect(types()).toEqual(["spinResult", "balanceUpdate"]);
+  emit(action);
+  await tick();
+  expect(last().type).toBe("cardActionAck");
+  host.retry();
+  await tick();
+  expect(count(id)).toBe(7);
+  expect(view.status).toBe("active");
+  expect(frame).toBe(surface.frame);
+  expect(view.ended).toBe(true);
+});
+
+it("has one retry schedule for overlapping triggers and stops on logout", async () => {
+  await connect();
+  plan("session", json({}, 503), json({}, 503));
+  emit(ready);
+  await tick();
+  emit(ready);
+  document.dispatchEvent(new Event("visibilitychange"));
+  await tick(9999);
+  expect(count("session")).toBe(2);
+  await tick(1);
+  expect(count("session")).toBe(3);
+  host.dispose();
+  await tick(60000);
+  expect(count("session")).toBe(3);
+});
+
+it.each([422,503])("gives a manual retry on initial session failure %i with no fabricated error", async status => {
+  plan("session", json({}, status));
+  await start();
+  expect(view.status).toBe("failed");
+  expect(count("session")).toBe(1);
+  expect(mount.childElementCount).toBe(0);
+  host.retry();
+  await tick();
+  expect(count("session")).toBe(2);
+  expect(mount.childElementCount).toBe(1);
+});
+
+it("does not implicitly retry detail or display an unpublished parent", async () => {
+  plan(id, json({}, 503), Response.json({ status: 404, type: "about:blank", title: "Missing", code: "NOT_FOUND",
+    request_id: "request-404", retryable: false }, { status: 404, headers: { "content-type": "application/problem+json" } }));
+  await start(false);
+  await tick(8000);
+  expect(count(id)).toBe(1);
+  host.retry();
+  await tick();
+  expect(view.status).toBe("missing");
+  expect(mount.childElementCount).toBe(0);
+});
+
+it("does not use a wrong spin, half balance pair, unknown outcome or malformed ranks", async () => {
+  await connect();
+  plan("spins", { ...fixture.playing, spinRequestId: "wrong-id" }, { ...fixture.playing, balanceSeq: undefined },
+    { ...fixture.playing, outcome: "other" }, { ...fixture.playing, ranks: [] });
+  for (let i=0; i<4; i++) {
+    emit(spin);
+    await tick();
+    expect(last()).toMatchObject({ type: "error", code: "RESULT_PENDING" });
+  }
+  expect(count("spins")).toBe(4);
+});
+
+it("does not lose a refresh when the latest request returns lower than the displayed version", async () => {
+  await connect();
+  plan("session", { ...session, stateVersion: 2 }, session, { ...session, stateVersion: 2, balanceSeq: 3, balanceCoin: 75 });
+  plan(id, { ...detail, stateVersion: 2 });
+  emit(ready);
+  await tick();
+  emit(ready);
+  await tick();
+  expect(view.detail?.stateVersion).toBe(2);
+  expect(last()).toMatchObject({ type: "init", balanceSeq: 3, balanceCoin: 75 });
+  expect(count("session")).toBe(4);
+});
+
+it("keeps the latest same-state bets when an earlier request arrives last", async () => {
+  await connect();
+  const full = Array.from({ length: 20 }, (_, i) => ({ ...session.bets[0]!, betCoin: i+1 }));
+  plan("session", () => delayed(json(session), 300), { ...session, bets: full });
+  emit(ready);
+  emit(ready);
+  await tick(300);
+  expect(sent).toHaveBeenCalledTimes(1);
+  expect(last().bets).toHaveLength(20);
+});
+
+it("preserves versioned balances when a conversion overtakes an older read", async () => {
+  await connect();
+  plan("balance", () => delayed(json({ outcome: "balance", playerKey, balanceCoin: 9000, balanceSeq: 2 }), 400));
+  plan("card-action", { ...fixture.converted, balanceCoin: 9100, balanceSeq: 3 });
+  emit(balance);
+  emit(action);
+  await tick(500);
+  expect(types()).toEqual(["cardActionAck", "balanceUpdate"]);
+  expect(last()).toMatchObject({ requestId: balance.requestId, balanceSeq: 2, balanceCoin: 9000 });
+  emit(ready);
+  await tick();
+  expect(last()).toMatchObject({ type: "init", balanceSeq: 3, balanceCoin: 9100 });
+});
+
+it.each(["ROUND_EXPIRED", "ROUND_NOT_FOUND", "REQUEST_MISMATCH", "RESULT_PENDING",
+  "INSUFFICIENT_BALANCE", "CONVERT_FAILED", "NOT_ELIGIBLE"])("preserves %s with correlated IDs", async code => {
+  await connect();
+  plan("status", { outcome: "error", code, message: "結果はお問い合わせください。", spinRequestId, roundId });
+  emit(query);
+  await tick();
+  expect(last()).toEqual({ type: "error", requestId: query.requestId, code, message: "結果はお問い合わせください。", spinRequestId, roundId });
+});
+
+it("rejects miscorrelated API responses and supports an in-flight action with a null result", async () => {
+  await connect();
+  plan("status", { ...fixture.choosing, roundId: id });
+  emit({ ...query, roundId });
+  await tick();
+  expect(last()).toMatchObject({ code: "RESULT_PENDING", roundId });
+  plan("card-action", { ...fixture.kept, roundPhase: "playing", action: null },
+    { ...fixture.kept, prizeStatus: "converted", action: null }, { ...fixture.kept, prizeStatus: "held", action: null });
+  for (const phase of ["playing", "ended", "ended"]) {
+    emit(action);
+    await tick();
+    expect(last()).toMatchObject({ type: "cardActionAck", roundPhase: phase, action: null });
+  }
+});
+
+it("isolates CSRF timeout, response loss and failed unsolicited reads", async () => {
+  await connect();
+  plan("session", () => delayed(json({}), 7100));
+  emit(spin);
+  await tick(8000);
+  expect(count("spins")).toBe(0);
+  expect(last().code).toBe("RESULT_PENDING");
+  plan("spins", () => Promise.reject(new Error("response lost")));
+  emit(spin);
+  await tick();
+  expect(count("spins")).toBe(1);
+  expect(last().code).toBe("RESULT_PENDING");
+  sent.mockClear();
+  plan("balance", json({}, 503));
+  document.dispatchEvent(new Event("visibilitychange"));
+  await tick();
+  expect(types()).toEqual(["init"]);
+  host.dispose();
+  plan("session", session);
+  await start();
+  expect(last().type).toBe("init");
+});

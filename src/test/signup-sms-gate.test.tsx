@@ -5,6 +5,8 @@ import { PUBLIC_AUTH_FIXTURE, PUBLIC_SMS_VERIFICATION_FIXTURES } from "@oripa/st
 import { vi } from "vitest";
 import { SessionProvider, useSession } from "@/components/auth/session-provider";
 import { MemberAccess, MemberRouteAccess } from "@/components/auth/member-access";
+import { SmsVerification } from "@/components/account/sms-verification";
+import { contactLoginReturn } from "@/lib/contact-return";
 import { LoginForm } from "@/components/auth/login-form";
 import { RegisterForm } from "@/components/auth/register-form";
 import { EmailVerificationCompletion } from "@/components/auth/verification";
@@ -15,6 +17,7 @@ import { callGlobalFetch } from "@/lib/platform/browser-client";
 import { smsVerificationHref, smsReturnDestination } from "@/lib/sms-return";
 import type { AuthClientAdapter, AuthSession, PointClientAdapter, SmsVerificationStatus } from "@/lib/platform";
 
+const gamePath = "/game-gachas/00000000-0000-4000-8000-000000000001";
 const navigation = vi.hoisted(() => ({ pathname: "/mypage", replace: vi.fn() }));
 vi.mock("next/navigation", () => ({
   usePathname: () => navigation.pathname,
@@ -242,7 +245,24 @@ describe("signup and post-authentication navigation", () => {
     expect(screen.getByText("氏名を確認してください。")).toBeInTheDocument();
   });
 
-  it.each([[false, undefined, smsVerificationRoute], [true, undefined, "/mypage"], [false, "/contact?inquiry_id=fixture", "/contact?inquiry_id=fixture"], [false, "//evil.test", smsVerificationRoute], [false, "/mypage/line", "/mypage/line"], [false, "/mypage/line?x=1", smsVerificationRoute]] as const)(
+  it("returns verified game visitors in the same tab and retains a fallback", async () => {
+    window.history.replaceState(null, "", smsVerificationRoute + "?returnTo=" + encodeURIComponent(gamePath));
+    const client = authClient();
+    render(<SessionProvider client={client}><SmsVerification /></SessionProvider>);
+    expect(await screen.findByRole("link", { name: "ゲームに戻る" })).toHaveAttribute("href", gamePath);
+    expect(navigation.replace).toHaveBeenCalledWith(gamePath);
+    expect(requiresSmsVerification(gamePath)).toBe(false);
+  });
+
+  it.each([gamePath + "?x", gamePath + "#", gamePath + "/", gamePath + "%2f", gamePath + "%zz",
+    "/" + gamePath, "https://example.org" + gamePath, "/game-gachas/invalid", "/x/.." + gamePath,
+    gamePath.replace("game-", "game%2D"), gamePath + "\n"])("rejects game return %j", path => {
+    expect(contactLoginReturn(path)).toBe("/mypage");
+    window.history.replaceState(null, "", smsVerificationRoute + "?returnTo=" + encodeURIComponent(path));
+    expect(smsReturnDestination()).toBe("/mypage");
+  });
+
+  it.each([[false, gamePath, gamePath], [false, undefined, smsVerificationRoute], [true, undefined, "/mypage"], [false, "/contact?inquiry_id=fixture", "/contact?inquiry_id=fixture"], [false, "//evil.test", smsVerificationRoute], [false, "/mypage/line", "/mypage/line"], [false, "/mypage/line?x=1", smsVerificationRoute]] as const)(
     "checks SMS after login (verified=%s, return=%s)", async (isVerified, returnTo, destination) => {
       const client = authClient({ getCurrentSession: vi.fn().mockResolvedValueOnce(response(anonymous)).mockResolvedValue(response(authenticated)), getSmsVerificationStatus: vi.fn().mockResolvedValue(response(isVerified ? verified : unverified)) });
       render(<SessionProvider client={client}><LoginForm returnTo={returnTo} /></SessionProvider>);

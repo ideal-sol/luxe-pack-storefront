@@ -32,6 +32,7 @@ jobs:
       - run: pnpm catalog-boundary:check
       - run: pnpm content-boundary:check
       - run: pnpm gacha-detail-boundary:check
+      - run: pnpm game-boundary:check
       - run: pnpm draw-boundary:check
       - run: pnpm prize-boundary:check
       - run: pnpm point-boundary:check
@@ -65,6 +66,7 @@ jobs:
       - run: pnpm catalog-boundary:check
       - run: pnpm content-boundary:check
       - run: pnpm gacha-detail-boundary:check
+      - run: pnpm game-boundary:check
       - run: pnpm draw-boundary:check
       - run: pnpm prize-boundary:check
       - run: pnpm point-boundary:check

@@ -45,6 +45,7 @@ function renderDetail(client: PublicCatalogAdapter | null = publicClient()) {
   const drawClient = {
     createDraw: vi.fn(),
     getDrawRequest: vi.fn(),
+    listGameDraws: vi.fn(),
     listDrawHistory: vi.fn(),
   } as DrawClientAdapter;
   return render(

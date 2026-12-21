@@ -2721,3 +2721,11 @@ R3 / Strict Change / Application Runtime Activation deferred。Issueなし。Sto
 詳細と抽選結果の共通パネルで、購入案内を出さない場合に権利不足のエラーも消えていた。再取得後に残数があり、Platformが抽選回数を選択可能としているときは「引ける回数が足りません。抽選回数を選び直してください。」と表示する。残り0回の購入案内、上限・終了・完売時の非誘導、冪等性、二重送信防止を維持。自動再抽選はしない。
 
 両画面で別操作により残り5回から3回となり、5回抽選が409となるケースを修正前に再現。修正後に購入権利21件、再抽選6件、抽選操作20件がPASS。並行検査中に既存の再抽選表示1件が待機時間を超えたため、設定を変えず同ファイルを単独で再確認した。変更ファイルのLint、型検査、抽選境界検査がPASS。新HEADの必須チェックとFresh Strict Self-reviewは同じDraft PRに記録する。環境変更なし。
+
+### GAMEHOST-20261221 ゲームオリパのホスト接続と正式alpha.64採用
+
+- Issue #341 / R3 / Strict Change / Application Runtime Activation: deferred。基準は #340 `e58dd4b02d3ff2ca3bc2ea210a27a58bb1b7d783`。既存作業と隔離する専用Worktreeを使用。GitHub AppのTask Policyで対象を限定。競合なし。
+- Platform #809、発行台帳 #810（REL-064）の正式Client・Testkit alpha.64を採用。外側ZIPと5点の照合、Site Schema alpha.23の参照継続、Public alpha.58の111操作と従来101操作の互換性を検査。直リンクのゲーム画面、ログイン・SMS復帰、親と子の相互確認、公開状態・残高の順序、終了後の復旧、通信失敗・期限処理を実装。抽選・課金・景品判断はPlatform。通常・チャージの購入条件を適用しない。
+- ビルド入力にNEXT_PUBLIC_GAME_ORIGINを追加。配信元を環境と照合。SMSの登録完了イベントと入力を維持したまま、ゲームへの戻り先だけを追加し、GTMの照合を新しいSMS画面の単一ダイジェストに更新。本番承認済みソースの記録は変更なし。
+- 隔離した実ブラウザでPCとスマホ相当、別originのゲーム、正式Clientと模擬HTTPによる抽選・保持・交換・終了後の再開を確認。認証拒否通知の配送と再ログインを再検証。本番相当ビルドの環境不一致・開発専用設定の遮断を確認。ローカル検査と再試験、最終HEADのCI・Self-reviewはPRに記録。
+- 依頼者の今回の指示により、共有環境の事前確認は後続。Preview Runtime Acceptance、実配信・実API、メンテナンス遮断、実台帳での照合を別途実施する。公開導線と完成画面は別変更。Migration作成・適用、環境反映は各0。DraftでHumanレビューを待ち、正式Mergeには別途GOを要する。

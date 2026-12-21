@@ -104,7 +104,7 @@ describe("提供割合：表記と遷移先", () => {
 
 describe("オリパ詳細：提供割合へのリンク", () => {
   it("景品ラインナップの上に「提供割合（確率）を見る」を出す", async () => {
-    const drawClient = { createDraw: vi.fn(), getDrawRequest: vi.fn(), listDrawHistory: vi.fn() } as DrawClientAdapter;
+    const drawClient = { createDraw: vi.fn(), getDrawRequest: vi.fn(), listGameDraws: vi.fn(), listDrawHistory: vi.fn() } as DrawClientAdapter;
     render(
       <PublicClientProvider client={publicClient()}>
         <DrawClientProvider client={drawClient}><GachaDetailView slug={detail.slug} /></DrawClientProvider>

@@ -21,11 +21,18 @@ time, so changing a deployed name requires a new build and artifact activation.
 ## Platform client
 
 The current Client/Testkit artifacts are vendored at
-`vendor/oripa/ORIPA-20261211` and fixed to version `2.0.0-alpha.63` using
-Repository-relative `file:` dependencies. The minimum Public API contract is `2.0.0-alpha.57`. Historical bundles remain immutable. Run
+`vendor/oripa/GAMECAT-20261219` and fixed to version `2.0.0-alpha.64` using
+Repository-relative `file:` dependencies. The minimum Public API contract is `2.0.0-alpha.58`. Historical bundles remain immutable. Run
 `pnpm artifact:check` to verify the Manifest, SHA-256 values, package identities,
 archive paths, Lifecycle Script boundary, and absence of server-specific file
 dependencies.
+
+The [alpha.64 release](vendor/oripa/GAMECAT-20261219/PROVENANCE.md) provides the
+game client and catalog. The direct game detail route needs matching public
+site and game origins at build time, as well as the existing HTTPS asset origin.
+Use the approved game origin for the site. Unknown pairs fail closed. The game
+is served independently and controls its own framing policy. The host handles
+connection and recovery only. Draw decisions and balances come from Platform.
 
 The [alpha.63 release](vendor/oripa/ORIPA-20261211/PROVENANCE.md) adds purchase-based
 draw rights to regular gachas. Public details explain the purchase threshold and

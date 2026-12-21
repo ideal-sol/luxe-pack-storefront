@@ -1,7 +1,9 @@
+import { gameReturn } from "./game-route";
 import { requiresSmsVerification, smsVerificationRoute } from "./routes/navigation";
 
 function safeReturn(value: string | null) {
   if (!value || !value.startsWith("/") || /[\\\\#\x00-\x20\x7f]/.test(value)) return null;
+  if (value.startsWith("/game-gachas/")) return gameReturn(value) ? value : null;
   const url = new URL(value, window.location.origin);
   if (url.origin !== window.location.origin || !requiresSmsVerification(url.pathname)) return null;
   const safeQuery = new URLSearchParams();

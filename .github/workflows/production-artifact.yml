@@ -13,6 +13,10 @@ on:
         description: Public application name embedded in the production artifact
         required: true
         type: string
+      game_origin:
+        description: Approved HTTPS origin for the game frame
+        required: true
+        type: string
       site_url:
         description: Canonical HTTPS origin for the production artifact (no trailing slash)
         required: true
@@ -39,6 +43,7 @@ env:
   ARTIFACT_RETENTION_DAYS: 90
   NEXT_PUBLIC_PLATFORM_API_BASE_URL: /api/v2
   NEXT_PUBLIC_APP_NAME: ${{ inputs.app_name }}
+  NEXT_PUBLIC_GAME_ORIGIN: ${{ inputs.game_origin }}
   NEXT_PUBLIC_SITE_URL: ${{ inputs.site_url }}
   NEXT_PUBLIC_ASSET_PUBLIC_BASE_URL: ${{ inputs.asset_public_base_url }}
   NEXT_PUBLIC_STATIC_ASSET_BASE_URL: ${{ inputs.static_asset_base_url }}
@@ -114,6 +119,12 @@ jobs:
           }
           NODE
 
+      - name: Validate production game origin
+        shell: bash
+        run: |
+          test "$NEXT_PUBLIC_SITE_URL" = "https://ori-poke.com"
+          test "$NEXT_PUBLIC_GAME_ORIGIN" = "https://game.ori-poke.com"
+
       - name: Validate production app name
         shell: bash
         run: |
@@ -175,7 +186,7 @@ jobs:
           pnpm lint
           pnpm typecheck
           (
-            unset NEXT_PUBLIC_ASSET_PUBLIC_BASE_URL NEXT_PUBLIC_STATIC_ASSET_BASE_URL
+            unset NEXT_PUBLIC_ASSET_PUBLIC_BASE_URL NEXT_PUBLIC_STATIC_ASSET_BASE_URL NEXT_PUBLIC_GAME_ORIGIN
             pnpm exec vitest run src/test/sms-verification-ui.test.tsx
             (
               unset NEXT_PUBLIC_PLATFORM_API_BASE_URL
@@ -351,6 +362,7 @@ jobs:
             "NEXT_PUBLIC_APP_NAME",
             "NEXT_PUBLIC_ASSET_PUBLIC_BASE_URL",
             "NEXT_PUBLIC_PLATFORM_API_BASE_URL",
+            "NEXT_PUBLIC_GAME_ORIGIN",
             "NEXT_PUBLIC_SITE_URL",
             "NEXT_PUBLIC_STATIC_ASSET_BASE_URL",
             "NEXT_VERSION_ACTUAL",
@@ -394,6 +406,7 @@ jobs:
             pnpm_version: process.env.PNPM_VERSION,
             release_layout: "archive root is the release directory",
             runtime_command: "pnpm exec next start --hostname 127.0.0.1 --port 3200",
+            game_origin: process.env.NEXT_PUBLIC_GAME_ORIGIN,
             site_url: process.env.NEXT_PUBLIC_SITE_URL,
             static_asset_base_url: process.env.NEXT_PUBLIC_STATIC_ASSET_BASE_URL,
             source_sha: process.env.SOURCE_SHA,
@@ -407,6 +420,7 @@ jobs:
           NODE
 
           node "$GITHUB_WORKSPACE/build-authority/scripts/verify-gtm-build.mjs" verify "$release_root" GTM-5DQRPNN2
+          test "$(node -p "require(process.env.RUNNER_TEMP + '/storefront-release/artifact-manifest.json').game_origin")" = "$NEXT_PUBLIC_GAME_ORIGIN"
           test "$(node -p "require(process.env.RUNNER_TEMP + '/storefront-release/artifact-manifest.json').asset_public_base_url")" = "$NEXT_PUBLIC_ASSET_PUBLIC_BASE_URL"
           test "$(node -p "require(process.env.RUNNER_TEMP + '/storefront-release/artifact-manifest.json').static_asset_base_url")" = "$NEXT_PUBLIC_STATIC_ASSET_BASE_URL"
 
@@ -478,6 +492,7 @@ jobs:
           test "$(node -p "require('./artifact-manifest.json').source_sha")" = "$SOURCE_SHA"
           test "$(node -p "require('./artifact-manifest.json').app_name")" = "$NEXT_PUBLIC_APP_NAME"
           test "$(node -p "require('./artifact-manifest.json').site_url")" = "$NEXT_PUBLIC_SITE_URL"
+          test "$(node -p "require('./artifact-manifest.json').game_origin")" = "$NEXT_PUBLIC_GAME_ORIGIN"
           test "$(node -p "require('./artifact-manifest.json').asset_public_base_url")" = "$NEXT_PUBLIC_ASSET_PUBLIC_BASE_URL"
           test "$(node -p "require('./artifact-manifest.json').static_asset_base_url")" = "$NEXT_PUBLIC_STATIC_ASSET_BASE_URL"
           test "$(node -p "require('./artifact-manifest.json').platform_api_base")" = "$NEXT_PUBLIC_PLATFORM_API_BASE_URL"
@@ -574,6 +589,7 @@ jobs:
           test "$(node -p "require('./artifact-manifest.json').source_sha")" = "$SOURCE_SHA"
           test "$(node -p "require('./artifact-manifest.json').app_name")" = "$NEXT_PUBLIC_APP_NAME"
           test "$(node -p "require('./artifact-manifest.json').site_url")" = "$NEXT_PUBLIC_SITE_URL"
+          test "$(node -p "require('./artifact-manifest.json').game_origin")" = "$NEXT_PUBLIC_GAME_ORIGIN"
           test "$(node -p "require('./artifact-manifest.json').asset_public_base_url")" = "$NEXT_PUBLIC_ASSET_PUBLIC_BASE_URL"
           test "$(node -p "require('./artifact-manifest.json').static_asset_base_url")" = "$NEXT_PUBLIC_STATIC_ASSET_BASE_URL"
           test "$(node -p "require('./artifact-manifest.json').platform_api_base")" = "$NEXT_PUBLIC_PLATFORM_API_BASE_URL"
@@ -596,7 +612,7 @@ jobs:
           test "$(pnpm --version)" = "$PNPM_VERSION"
 
           runtime_log="$RUNNER_TEMP/storefront-runtime.log"
-          env -u NEXT_PUBLIC_ASSET_PUBLIC_BASE_URL -u NEXT_PUBLIC_STATIC_ASSET_BASE_URL pnpm exec next start --hostname 127.0.0.1 --port 3299 > "$runtime_log" 2>&1 &
+          env -u NEXT_PUBLIC_ASSET_PUBLIC_BASE_URL -u NEXT_PUBLIC_STATIC_ASSET_BASE_URL -u NEXT_PUBLIC_GAME_ORIGIN pnpm exec next start --hostname 127.0.0.1 --port 3299 > "$runtime_log" 2>&1 &
           runtime_pid=$!
           cleanup() {
             kill "$runtime_pid" 2>/dev/null || true
@@ -663,6 +679,7 @@ jobs:
             echo "- Retention: \`$ARTIFACT_RETENTION_DAYS days\`"
             echo "- Architecture: \`linux/arm64\`"
             echo "- NEXT_PUBLIC_APP_NAME: $NEXT_PUBLIC_APP_NAME"
+            echo "- Game origin: $NEXT_PUBLIC_GAME_ORIGIN"
             echo "- Site URL: $NEXT_PUBLIC_SITE_URL"
             echo "- Platform API base: $NEXT_PUBLIC_PLATFORM_API_BASE_URL"
             echo "- Dynamic asset base: $NEXT_PUBLIC_ASSET_PUBLIC_BASE_URL"
