@@ -45,7 +45,7 @@ import {
 
 export type SessionState =
   | { readonly status: "loading" }
-  | { readonly status: "authenticated"; readonly session: AuthSession }
+  | { readonly status: "authenticated"; readonly session: AuthSession; readonly sequence: number }
   | { readonly status: "unauthenticated"; readonly session: AuthSession }
   | { readonly status: "configuration-unavailable" }
   | { readonly status: "session-expired" }
@@ -53,9 +53,14 @@ export type SessionState =
 
 export type SmsAccessState = "loading" | "verified" | "unverified" | "error";
 
-function sessionState(data: AuthSession): SessionState {
+function sessionFailure(error: unknown): SessionState {
+  return isAuthProblemError(error, "SESSION_EXPIRED") || isAuthProblemError(error, "AUTHENTICATION_REQUIRED")
+    ? { status: "session-expired" } : { status: "error" };
+}
+
+function sessionState(data: AuthSession, sequence: number): SessionState {
   return data.authenticated && data.user
-    ? { status: "authenticated", session: data }
+    ? { status: "authenticated", session: data, sequence }
     : { status: "unauthenticated", session: data };
 }
 
@@ -72,6 +77,8 @@ interface SessionContextValue {
   readonly getSmsVerificationStatus: () => Promise<SmsVerificationStatus>;
   readonly login: (input: LoginRequest) => Promise<void>;
   readonly logout: () => Promise<void>;
+  readonly isCurrentMember: () => boolean;
+  readonly confirmMember: (active: () => boolean) => Promise<boolean>;
   readonly refreshSession: () => Promise<void>;
   readonly register: (input: RegistrationRequest) => Promise<PendingRegistration>;
   readonly reauthenticatePassword: (input: PasswordReauthenticationRequest) => Promise<UserReauthentication>;
@@ -87,7 +94,7 @@ const SessionContext = createContext<SessionContextValue | null>(null);
 
 function resolveClient(injected: AuthClientAdapter | null | undefined) {
   if (injected !== undefined) return injected;
-  return createBrowserAuthClient();
+  return createBrowserAuthClient(undefined, { managedSessionReads: true });
 }
 
 export function SessionProvider({
@@ -129,7 +136,7 @@ export function SessionProvider({
       })
       .catch((error: unknown) => {
         if (sequence === refreshSequence.current) {
-          setSmsRead({ sequence, access: "error" });
+          setSmsRead({ sequence, access: isAuthProblemError(error, "SMS_VERIFICATION_REQUIRED") ? "unverified" : "error" });
           if (isAuthProblemError(error, "SESSION_EXPIRED") || isAuthProblemError(error, "AUTHENTICATION_REQUIRED")) {
             refreshSequence.current += 1;
             setState({ status: "session-expired" });
@@ -180,14 +187,10 @@ export function SessionProvider({
     try {
       const { data } = await client.getCurrentSession();
       if (sequence !== refreshSequence.current) return;
-      setState(sessionState(data));
+      setState(sessionState(data, sequence));
     } catch (error) {
       if (sequence !== refreshSequence.current) return;
-      setState(
-        isAuthProblemError(error, "SESSION_EXPIRED")
-          ? { status: "session-expired" }
-          : { status: "error" },
-      );
+      setState(sessionFailure(error));
     }
   }, [client]);
 
@@ -196,17 +199,35 @@ export function SessionProvider({
     const sequence = ++refreshSequence.current;
     void client.getCurrentSession()
       .then(({ data }) => {
-        if (sequence === refreshSequence.current) setState(sessionState(data));
+        if (sequence === refreshSequence.current) setState(sessionState(data, sequence));
       })
       .catch((error: unknown) => {
         if (sequence !== refreshSequence.current) return;
-        setState(
-          isAuthProblemError(error, "SESSION_EXPIRED")
-            ? { status: "session-expired" }
-            : { status: "error" },
-        );
+        setState(sessionFailure(error));
       });
   }, [client]);
+
+  const isCurrentMember = useCallback(() =>
+    state.status === "authenticated" && state.sequence === refreshSequence.current, [state]);
+
+  // A read can outlive its page or its authentication. A different member must
+  // pass the SMS gate afresh before either history may start over.
+  const confirmMember = useCallback(async (active: () => boolean) => {
+    if (state.status !== "authenticated" || !isCurrentMember() || !active()) return false;
+    try {
+      const { data } = await requireClient().getCurrentSession();
+      if (!isCurrentMember() || !active()) return false;
+      if (data.authenticated && data.user && data.user.id === state.session.user?.id) return true;
+      setSmsRead(null);
+      setState(sessionState(data, ++refreshSequence.current));
+    } catch (error) {
+      if (!isCurrentMember() || !active()) return false;
+      refreshSequence.current += 1;
+      setSmsRead(null);
+      setState(sessionFailure(error));
+    }
+    return false;
+  }, [isCurrentMember, requireClient, state]);
 
   const getPreRegistrationCampaign = useCallback(async () => {
     const { data } = await requireClient().getPreRegistrationCampaign();
@@ -254,7 +275,7 @@ export function SessionProvider({
       const { data } = await requireClient().confirmPasswordReset(input, {});
       refreshSequence.current += 1;
       setSmsRead(null);
-      setState(sessionState({ authenticated: data.authenticated, user: data.user }));
+      setState(sessionState({ authenticated: data.authenticated, user: data.user }, refreshSequence.current));
       return data;
     },
     async createEmailChangeRequest(input) {
@@ -284,6 +305,8 @@ export function SessionProvider({
         session: { authenticated: false, user: null },
       });
     },
+    isCurrentMember,
+    confirmMember,
     refreshSession,
     async register(input) {
       const { data } = await requireClient().register(input);
@@ -316,7 +339,7 @@ export function SessionProvider({
       await refreshSession();
       return data;
     },
-  }), [getPreRegistrationBonus, getPreRegistrationCampaign, getSmsVerificationStatus, refreshSession, requireClient, smsAccess, state]);
+  }), [confirmMember, isCurrentMember, getPreRegistrationBonus, getPreRegistrationCampaign, getSmsVerificationStatus, refreshSession, requireClient, smsAccess, state]);
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

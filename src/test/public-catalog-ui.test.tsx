@@ -4,6 +4,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { ApiProblemError } from "@oripa/storefront-client";
 import {
   PUBLIC_AUTH_FIXTURE,
+  PUBLIC_GAME_CATALOG_FIXTURES as game,
   PUBLIC_CATALOG_FIXTURE,
   PUBLIC_CONTENT_FIXTURE,
   PUBLIC_GACHA_CATALOG_DISPLAY_FIXTURES,
@@ -40,6 +41,8 @@ function publicClient(overrides: Partial<PublicCatalogAdapter> = {}): PublicCata
   return {
     getNotice: vi.fn().mockResolvedValue(response(PUBLIC_CONTENT_FIXTURE.notice)),
     getStaticPage: vi.fn(),
+    listGameGachas: vi.fn().mockResolvedValue(response({ items: [], nextCursor: null })),
+    getGameLineup: vi.fn(),
     listLoginGachas: vi.fn().mockResolvedValue(response({ items: [] })),
     getLoginGacha: vi.fn(),
     listBanners: vi.fn().mockResolvedValue(response(PUBLIC_TOP_BANNERS_FIXTURE.response)),
@@ -517,5 +520,100 @@ describe("purchase rights on regular catalog cards", () => {
     const right = { ...blocked.purchase_right, max_count: null, counted_amount: "4000", earned_count: "0", used_count: "1", remaining_count: "0", amount_to_next: "6000" };
     render(<GachaCard gacha={{ ...summary, presentation: { ...blocked, purchase_right: right } } as GachaSummary} />);
     expect(cells()).toEqual(["チャージあと ¥6,000¥0 / ¥5,000", "今引ける0回"]);
+  });
+});
+
+describe("game cards", () => {
+  const card = { ...game.page.items[0]!, title: "鉱山", minBetCoin: 300, maxBetCoin: 5000 };
+  const second = { ...card, id: game.history.items[0]!.roundId, title: "洞窟", publicState: "paused" };
+  const error = (code: string) => new ApiProblemError({
+    code, status: 422, request_id: "request-game", title: "Invalid", type: "about:blank", retryable: false,
+  });
+  const first = response({ items: [card], nextCursor: "+/a=" });
+  const last = response({ items: [second], nextCursor: null });
+  it.each([PublicHome, GachaCatalog])("keeps login, regular, charge, game and ended groups %#", async View => {
+    const listGameGachas = vi.fn().mockResolvedValue(response({ items: [card, card, second], nextCursor: null }));
+    const client = publicClient({
+      listGameGachas,
+      listLoginGachas: vi.fn().mockResolvedValue(response({ items: [{ id: "login", title: "限定", price_points: 0 }] })),
+      listGachas: vi.fn().mockResolvedValue(response({ ...gachaCollection, data: [
+        { ...displayFixtures.ended, id: "end" }, { ...displayFixtures.charge_insufficient, id: "charge" },
+        { ...displayFixtures.on_sale, id: "regular" },
+      ] })),
+    });
+    const { container } = renderPublic(<View />, client);
+    await screen.findByText("鉱山");
+    await waitFor(() => expect(container.querySelectorAll(".oripa-card")).toHaveLength(6));
+    const links = [...container.querySelectorAll(".oripa-card a")].map(a => a.getAttribute("href"));
+    expect(links[0]).toContain("login-gachas");
+    expect(links.slice(3, 5)).toEqual([card, second].map(item => "/game-gachas/" + item.id));
+    expect(container.querySelectorAll(".game-card .oripa-charge, .game-card[data-highlight=true]")).toHaveLength(0);
+    expect(container.querySelector(".oripa-charge")).toBeInTheDocument();
+    expect(screen.getAllByText("300〜5,000 コイン")).toHaveLength(2);
+    expect(screen.getByText("一時停止")).toBeInTheDocument();
+    fireEvent(window, new PageTransitionEvent("pageshow", { persisted: true }));
+    await waitFor(() => expect(listGameGachas).toHaveBeenCalledTimes(2));
+    expect(await screen.findAllByText("鉱山")).toHaveLength(1);
+  });
+
+  it.each([PublicHome, GachaCatalog])("keeps game only and ordinary only on independent errors %#", async View => {
+    for (const fail of ["games", "ordinary", "empty"]) {
+      const view = renderPublic(<View />, publicClient({
+        listGachas: fail === "ordinary" ? vi.fn().mockRejectedValue(new Error()) :
+          vi.fn().mockResolvedValue(response({ ...gachaCollection, data: fail === "empty" ? [] : [summary] })),
+        listGameGachas: fail === "games" ? vi.fn().mockRejectedValue(new Error()) : vi.fn().mockResolvedValue(last),
+      }));
+      if (fail === "games") {
+        await screen.findByText("ゲームオリパを取得できませんでした。");
+        expect(view.container.querySelector(".oripa-card")).toBeInTheDocument();
+      } else {
+        await screen.findByText("洞窟");
+        expect(screen.queryByText(/オリパがありません|ラインナップを準備中/)).toBeNull();
+      }
+      view.unmount();
+    }
+  });
+
+  it("drops all game pages once on expiry, preserves category and ignores duplicate clicks", async () => {
+    const listGameGachas = vi.fn().mockResolvedValueOnce(first)
+      .mockResolvedValueOnce(response({ items: [second], nextCursor: "next" }))
+      .mockRejectedValueOnce(error("GAME_CURSOR_EXPIRED")).mockResolvedValueOnce(last);
+    renderPublic(<GachaCatalog initialCategory="cards" />, publicClient({ listGameGachas }));
+    const more = await screen.findByText("ゲームオリパをさらに表示");
+    fireEvent.click(more);
+    fireEvent.click(more);
+    await screen.findByText("洞窟");
+    expect(screen.getByText("鉱山")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("ゲームオリパをさらに表示"));
+    await waitFor(() => expect(listGameGachas).toHaveBeenCalledTimes(4));
+    expect(listGameGachas.mock.calls.map(([q]) => q)).toEqual([{}, { cursor: "+/a=" }, { cursor: "next" }, {}]
+      .map(extra => ({ category: "cards", limit: 100, ...extra })));
+    expect(await screen.findByText("洞窟")).toBeInTheDocument();
+    expect(screen.queryByText("鉱山")).toBeNull();
+    expect(screen.queryByText("ゲームオリパをさらに表示")).toBeNull();
+  });
+
+  it.each([["GAME_CURSOR_EXPIRED", 2], ["INVALID_GAME_INPUT", 1], ["OTHER", 1]] as const)(
+    "bounds retries for %s", async (code, count) => {
+      const listGameGachas = vi.fn().mockRejectedValue(error(code));
+      renderPublic(<GachaCatalog />, publicClient({ listGameGachas }));
+      const reload = await screen.findByText("ゲームオリパを再読み込み");
+      expect(listGameGachas).toHaveBeenCalledTimes(count);
+      listGameGachas.mockResolvedValue(last);
+      fireEvent.click(reload);
+      await screen.findByText("洞窟");
+    });
+
+  it("ignores delayed previous category pages", async () => {
+    let release!: (item: unknown) => void;
+    const listGameGachas = vi.fn().mockResolvedValueOnce(first)
+      .mockImplementationOnce(() => new Promise(ok => { release = ok; })).mockResolvedValue(last);
+    renderPublic(<GachaCatalog />, publicClient({ listGameGachas }));
+    fireEvent.click(await screen.findByText("ゲームオリパをさらに表示"));
+    fireEvent.click(screen.getByRole("button", { name: summary.category.name }));
+    await screen.findByText("洞窟");
+    release(first);
+    await new Promise(ok => setTimeout(ok, 0));
+    expect(screen.queryByText("鉱山")).toBeNull();
   });
 });

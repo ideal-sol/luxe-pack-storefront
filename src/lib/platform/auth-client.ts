@@ -86,8 +86,16 @@ export function createAuthClientAdapter(transport: StorefrontTransport): AuthCli
 
 export function createBrowserAuthClient(
   configuration?: PlatformRuntimeConfiguration,
-  overrides: BrowserClientOverrides = {},
+  { managedSessionReads, ...overrides }: BrowserClientOverrides & { managedSessionReads?: boolean } = {},
 ): AuthClientAdapter {
-  const transport = createBrowserPlatformTransport(configuration, overrides);
-  return createAuthClientAdapter(transport);
+  const client = createAuthClientAdapter(createBrowserPlatformTransport(configuration, overrides));
+  if (!managedSessionReads) return client;
+
+  // SessionProvider must check its generation before publishing an access rejection.
+  // Other operations still use the normal browser transport, including CSRF handling.
+  const reads = createStorefrontIdentityClient(createBrowserPlatformTransport(configuration, {
+    ...overrides,
+    fetch: (input, init) => (overrides.fetch ?? globalThis.fetch)(input, { ...init, cache: "no-store", redirect: "error" }),
+  }));
+  return { ...client, getCurrentSession: reads.getCurrentSession, getSmsVerificationStatus: reads.getSmsVerificationStatus };
 }

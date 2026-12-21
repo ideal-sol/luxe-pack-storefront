@@ -8,7 +8,7 @@ import type {
   StorefrontContentContactClient,
   StorefrontTransport,
 } from "@oripa/storefront-client";
-import { callGlobalFetch, createBrowserPlatformTransport, type BrowserClientOverrides } from "./browser-client";
+import { callGlobalFetch, createBrowserPlatformTransport, withoutRetry, type BrowserClientOverrides } from "./browser-client";
 import type { PlatformRuntimeConfiguration } from "./runtime-configuration";
 
 type Schemas = PublicComponents["schemas"];
@@ -32,16 +32,19 @@ export type GachaSummaryCollection = Schemas["GachaSummaryCollection"];
 
 export type PublicCatalogAdapter = Pick<
   StorefrontCatalogClient,
-  "listLoginGachas" | "getLoginGacha" | "getGacha" | "getGachaBySlug" | "getGachaPresentation" | "listGachaCategories" | "listGachaTags" | "listGachas"
+  "listGameGachas" | "getGameLineup" | "listLoginGachas" | "getLoginGacha" | "getGacha" | "getGachaBySlug" | "getGachaPresentation" | "listGachaCategories" | "listGachaTags" | "listGachas"
 > & Pick<
   StorefrontContentContactClient,
   "getNotice" | "getStaticPage" | "listBanners" | "listFooterPages" | "listNotices"
 >;
 
-export function createPublicCatalogAdapter(transport: StorefrontTransport): PublicCatalogAdapter {
+export function createPublicCatalogAdapter(transport: StorefrontTransport, gameTransport = transport): PublicCatalogAdapter {
   const catalog = createStorefrontCatalogClient(transport);
+  const games = createStorefrontCatalogClient(withoutRetry(gameTransport));
   const content = createStorefrontContentContactClient(transport);
   return {
+    listGameGachas: games.listGameGachas,
+    getGameLineup: games.getGameLineup,
     listLoginGachas: catalog.listLoginGachas,
     getLoginGacha: catalog.getLoginGacha,
     getGacha: catalog.getGacha,
@@ -72,8 +75,14 @@ export function createBrowserPublicClient(
     ...overrides,
     fetch: (input, init) => fetch(input, { ...init, credentials: "omit", cache: "no-store" }),
   }));
+  // Anonymous reads must never expire a signed-in session, even on 401/403.
+  const anonymous = overrides.fetch ?? globalThis.fetch.bind(globalThis);
+  const gameTransport = createBrowserPlatformTransport(configuration, {
+    ...overrides,
+    fetch: (input, init) => anonymous(input, { ...init, credentials: "omit", cache: "no-store", redirect: "error" }),
+  });
   return {
-    ...createPublicCatalogAdapter(transport),
+    ...createPublicCatalogAdapter(transport, gameTransport),
     listLoginGachas: guestCatalog.listLoginGachas,
     getLoginGacha: loginCatalog.getLoginGacha,
   };

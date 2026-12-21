@@ -9,13 +9,16 @@ export type View = {
   status: "loading" | "guest" | "active" | "checking" | "failed" | "missing" | "unsupported";
   current: Snapshot | null;
   detail: Detail | null;
+  cover: Pick<Detail, "title" | "thumbnail"> | null;
   ended: boolean;
   sms: boolean;
 };
 
 export function acceptsLineup(view: View, requested: Snapshot) {
   return !view.ended && view.detail !== null && view.current?.stateVersion === requested.stateVersion &&
-    view.detail.publicationRevisionId === requested.publicationRevisionId;
+    view.current.publicState === requested.publicState && view.detail.publicState === requested.publicState &&
+    view.current.publicationRevisionId === requested.publicationRevisionId &&
+    view.detail.stateVersion === requested.stateVersion && view.detail.publicationRevisionId === requested.publicationRevisionId;
 }
 
 type Side = "detail" | "session";
@@ -36,7 +39,7 @@ export type Surface = {
   candidate?: string;
   reconfirming?: boolean;
 };
-export const initial: View = { status: "loading", current: null, detail: null, ended: false, sms: false };
+export const initial: View = { status: "loading", current: null, detail: null, cover: null, ended: false, sms: false };
 const retryDelays = [10, 20, 40, 40, 40];
 
 // One instance owns one parent and one authentication generation. Only the
@@ -279,8 +282,19 @@ export class GameConnection {
     }
   }
 
+  isCurrentDetail(id: string, detail: Detail) {
+    return !this.life.signal.aborted && this.id === id && this.view.detail === detail &&
+      detail.stateVersion === this.floor && acceptsLineup(this.view, detail);
+  }
+
+  refreshDetail() {
+    if (this.life.signal.aborted || this.manualSession || this.pending.detail || this.timer || this.retries) return;
+    this.read("detail");
+  }
+
   private visible = () => {
-    if (document.visibilityState !== "visible" || !this.member) return;
+    if (document.visibilityState !== "visible") return;
+    if (!this.member) return this.refreshDetail();
     if (!this.initialized) {
       // Neither an in-flight session nor a cached one waiting for ready
       // establishes who owns the tab after a visibility transition.
@@ -288,6 +302,7 @@ export class GameConnection {
       else this.recheckMember(true);
       return;
     }
+    if (this.session && this.detail && !this.view.ended && !this.conflicts) this.refreshDetail();
     this.refresh();
     void this.handle({ type: "balanceRequest", requestId: "" }, performance.now(), true);
   };
@@ -372,9 +387,9 @@ export class GameConnection {
         this.accept(side, data, order);
       }
     } catch (error) {
-      if (obsolete()) return;
+      if (obsolete() || (side === "detail" && order < this.accepted.detail)) return;
       if (error instanceof GameFailure) {
-        if (error.expired && this.member) return this.expire();
+        if (side === "session" && error.expired && this.member) return this.expire();
         if (error.status === 404 && side === "detail") {
           this.dispose();
           this.removeFrame();
@@ -389,7 +404,7 @@ export class GameConnection {
             this.rejectedThrough = this.clock;
             this.manualSession = true;
             this.session = null;
-            this.update({ status: "failed" });
+            this.update({ status: "failed", cover: this.detail });
             return;
           }
         }
@@ -413,7 +428,7 @@ export class GameConnection {
     if (this.view.ended && next.publicState !== "ended" && next.stateVersion === this.floor) {
       diagnose("conflicting end state");
       this.session = this.detail = null;
-      this.update({ current: null, detail: null });
+      this.update({ current: null, detail: null, cover: null });
       return;
     }
     this.floor = next.stateVersion;
@@ -421,12 +436,12 @@ export class GameConnection {
     if (!current || next.stateVersion > current.stateVersion) {
       this.session = this.detail = null;
       this.accepted = { detail: 0, session: 0 };
-      this.update({ current: next, detail: null, ended });
+      this.update({ current: next, detail: null, cover: null, ended });
     } else if (current.publicationRevisionId !== next.publicationRevisionId || current.publicState !== next.publicState) {
       diagnose("inconsistent publication");
       this.session = this.detail = null;
       this.accepted = { detail: 0, session: 0 };
-      this.update({ current: null, detail: null, ended: this.view.ended || ended });
+      this.update({ current: null, detail: null, cover: null, ended: this.view.ended || ended });
       return;
     }
     if ("outcome" in data) this.observe(data);
@@ -438,7 +453,10 @@ export class GameConnection {
       this.clearGuard();
       this.session = data;
       this.needsInit = true;
-    } else this.detail = data;
+    } else {
+      this.detail = data;
+      if (this.manualSession && this.view.status === "failed") this.update({ cover: data });
+    }
     this.present();
   }
 
@@ -449,6 +467,7 @@ export class GameConnection {
     }
     const s = this.session;
     if (!s || !this.balance || (!this.detail && s.mode !== "recovery")) return;
+    if (this.view.detail !== this.detail) this.update({ detail: this.detail });
     const f = this.frame(s);
     if (!f?.compatible || (!this.initialized && document.visibilityState !== "visible")) return;
     if (this.needsInit) {
@@ -487,7 +506,7 @@ export class GameConnection {
     const delay = retryDelays[this.retries];
     if (delay === undefined || (this.failed.size && !this.surface.frame)) {
       this.manualSession = true;
-      this.update({ status: "failed" });
+      this.update({ status: "failed", cover: this.detail });
       return;
     }
     this.update({ status: "checking" });

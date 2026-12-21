@@ -1,5 +1,5 @@
 import { createBrowserStorefrontClient } from "@oripa/storefront-client/browser";
-import type { StorefrontTransport } from "@oripa/storefront-client";
+import type { StorefrontRequestOptions, StorefrontTransport } from "@oripa/storefront-client";
 import {
   readPlatformRuntimeConfiguration,
   type PlatformRuntimeConfiguration,
@@ -37,4 +37,8 @@ export function createBrowserPlatformTransport(
     ...overrides,
     fetch: overrides.fetch ?? callGlobalFetch,
   });
+}
+
+export function withoutRetry(transport: StorefrontTransport): StorefrontTransport {
+  return { request: <T>(options: StorefrontRequestOptions) => transport.request<T>({ ...options, retry: false }) };
 }

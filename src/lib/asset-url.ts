@@ -26,3 +26,13 @@ export function resolveAssetUrl(
   if (!origin || !publicPrefixes.some((prefix) => path.startsWith(prefix))) return null;
   return `${origin}${path}`;
 }
+
+// Keep this module independently importable by the pre-install CDN check.
+const gameAssetPath = /^\/api\/v2\/content\/assets\/[\da-fA-F]{8}-(?:[\da-fA-F]{4}-){3}[\da-fA-F]{12}$/;
+
+/** A game thumbnail or prize uses the returned path, never a URL derived from the asset ID. */
+export function resolveGameAsset(path?: string | null) {
+  if (!path) return null;
+  if (gameAssetPath.test(path)) return path;
+  return publicPrefixes.some(prefix => path.startsWith(prefix)) ? resolveAssetUrl(path) : null;
+}

@@ -12,6 +12,7 @@ import { presentPlatformProblem } from "@/lib/platform";
 import { useGachaRestore } from "./use-gacha-restore";
 import { usePublicClient } from "./public-client-provider";
 import { CatalogLoading, CatalogMessage } from "./catalog-message";
+import { GameCards, GamePages, useGameCards } from "./game-cards";
 import { GachaCard, LoginGachaCard } from "./gacha-card";
 import { gachaSortFetchLimit, sortGachas, splitEndedGachas } from "./gacha-sort";
 
@@ -36,6 +37,7 @@ export function GachaCatalog({ initialCategory }: { readonly initialCategory?: s
   const [category, setCategory] = useState(initialCategory ?? "");
   const [categories, setCategories] = useState<readonly GachaCategory[]>([]);
   const [categoriesFailed, setCategoriesFailed] = useState(false);
+  const games = useGameCards(category);
   const [loginGachas, setLoginGachas] = useState<readonly LoginGachaSummary[]>([]);
   const [requestKey, setRequestKey] = useState(0);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -111,14 +113,14 @@ export function GachaCatalog({ initialCategory }: { readonly initialCategory?: s
     return <CatalogMessage description="現在、オリパ情報を表示できません" title="オリパ一覧を表示できません" tone="error" />;
   }
 
-  // 並びは「ログインボーナス・新規限定 → 通常のオリパ（新着順） → 販売を終えたオリパ」。
+  // 並びは「ログインボーナス・新規限定 → 通常のオリパ（新着順） → ゲーム → 販売を終えたオリパ」。
   // ログインボーナスのオリパにはカテゴリーが無いので、「すべて」のときだけ、いちばん上に固定で出す。
   // 通常のオリパは新着順（販売開始が新しい順）。読み込み済みの分を、この画面の中で並べる。
   // 販売を終えたオリパ（完売・販売終了）は、いちばん下に公開終了日の新しい順で並べる。
   const sorted = state.status === "ready" ? splitEndedGachas(sortGachas(state.collection.data, "newest")) : { active: [], ended: [] };
   const gachas = sorted.active;
   const ended = sorted.ended;
-  const bonus = category === "" && state.status === "ready" ? loginGachas : [];
+  const bonus = category === "" ? loginGachas : [];
   const top = topPriceIndex(gachas);
   return (
     <div className="catalog-browser">
@@ -129,19 +131,21 @@ export function GachaCatalog({ initialCategory }: { readonly initialCategory?: s
       {categoriesFailed && <p className="catalog-browser__filter-note">カテゴリー選択肢を表示できませんでした。</p>}
       {state.status === "loading" && <CatalogLoading label="オリパを読み込み中" />}
       {state.status === "error" && <CatalogMessage action={retry} description={state.problem.message} title="オリパを取得できませんでした" tone="error" />}
-      {state.status === "ready" && gachas.length + bonus.length + ended.length === 0 && <CatalogMessage description="選択した条件で表示できるオリパはありません。" title="オリパがありません" />}
-      {state.status === "ready" && gachas.length + bonus.length + ended.length > 0 && (
+      {games.empty && state.status === "ready" && gachas.length + bonus.length + ended.length === 0 && <CatalogMessage description="選択した条件で表示できるオリパはありません。" title="オリパがありません" />}
+      {gachas.length + bonus.length + ended.length + games.items.length > 0 && (
         <>
           <div className="oripa-grid">
             {bonus.map((gacha) => <LoginGachaCard gacha={gacha} key={`login-${gacha.id}`} />)}
             {gachas.map((gacha, index) => <GachaCard gacha={gacha} highlight={index === top} key={`${gacha.id}-${index}`} priority={index < 3} />)}
+            <GameCards cards={games.items} />
             {ended.map((gacha, index) => <GachaCard gacha={gacha} key={`ended-${gacha.id}-${index}`} />)}
           </div>
-          {state.collection.meta.has_more && state.collection.meta.next_cursor && (
+          {state.status === "ready" && state.collection.meta.has_more && state.collection.meta.next_cursor && (
             <div className="catalog-browser__more"><button className="button button--dark" disabled={loadingMore} onClick={loadMore} type="button">{loadingMore ? "読み込み中…" : "さらに表示"}</button></div>
           )}
         </>
       )}
+      <GamePages page={games} />
     </div>
   );
 }

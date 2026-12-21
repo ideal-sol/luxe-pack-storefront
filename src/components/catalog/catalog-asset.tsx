@@ -1,22 +1,24 @@
 "use client";
 
 import Image from "next/image";
-import { resolveAssetUrl } from "@/lib/asset-url";
+import { resolveAssetUrl, resolveGameAsset } from "@/lib/asset-url";
 import { useState } from "react";
 
 export function CatalogAsset({
   alt,
   fallbackLabel = "IMAGE PREPARING",
   priority = false,
+  game = false,
   src,
 }: {
   readonly alt?: string | null;
   readonly fallbackLabel?: string;
+  readonly game?: boolean;
   readonly priority?: boolean;
   readonly src?: string | null;
 }) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
-  const url = resolveAssetUrl(src);
+  const url = game ? resolveGameAsset(src) : resolveAssetUrl(src);
   const usable = url && failedSrc !== url;
 
   return (
