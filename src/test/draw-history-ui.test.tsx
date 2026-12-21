@@ -225,7 +225,7 @@ describe("member game history", () => {
     renderHistory(drawClient({ listGameDraws }), authClient({ getCurrentSession }));
     fireEvent.click(await screen.findByText("ゲーム履歴をさらに表示"));
     fireEvent(window, new PageTransitionEvent("pageshow", { persisted: true }));
-    const label = outcome === "logout" ? "ログインしてください" : "ゲームガチャ履歴";
+    const label = outcome === "logout" ? "ログインしてください" : "ゲームオリパ履歴";
     await screen.findByText(label);
     release();
     await new Promise(ok => setTimeout(ok, 0));

@@ -1,5 +1,6 @@
 "use client";
 
+import "@/styles/game-catalog.css";
 import Link from "next/link";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { ApiProblemError, type PublicComponents } from "@oripa/storefront-client";
@@ -63,15 +64,15 @@ export function useGameCards(category = "") {
 
 export function GamePages({ page, home = false }: { page: ReturnType<typeof useGameCards>; home?: boolean }) {
   if (page.failed) return <div className="catalog-browser__more game-more" role="alert">
-    ゲームガチャを取得できませんでした。
-    <button className="button button--ghost" onClick={page.more} type="button">ゲームガチャを再読み込み</button>
+    ゲームオリパを取得できませんでした。
+    <button className="button button--ghost" onClick={page.more} type="button">ゲームオリパを再読み込み</button>
   </div>;
   if (!home && page.next) return <div className="catalog-browser__more">
     <button className="button button--dark" disabled={page.loading} onClick={page.more} type="button">
-      {page.loading ? "読み込み中…" : "ゲームガチャをさらに表示"}
+      {page.loading ? "読み込み中…" : "ゲームオリパをさらに表示"}
     </button>
   </div>;
-  return page.loading ? <p className="game-more">ゲームガチャを読み込み中…</p> : null;
+  return page.loading ? <p className="game-more">ゲームオリパを読み込み中…</p> : null;
 }
 
 const number = new Intl.NumberFormat("ja-JP");

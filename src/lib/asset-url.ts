@@ -1,5 +1,3 @@
-import { gameId } from "./game-route";
-
 /** Only the configured HTTPS origin can receive Platform presentation paths. */
 export function assetOrigin(value: string): string | null {
   // Check the raw spelling before URL parsing can normalize credentials, paths,
@@ -29,12 +27,12 @@ export function resolveAssetUrl(
   return `${origin}${path}`;
 }
 
+// Keep this module independently importable by the pre-install CDN check.
+const gameAssetPath = /^\/api\/v2\/content\/assets\/[\da-fA-F]{8}-(?:[\da-fA-F]{4}-){3}[\da-fA-F]{12}$/;
+
 /** A game thumbnail or prize uses the returned path, never a URL derived from the asset ID. */
 export function resolveGameAsset(path?: string | null) {
   if (!path) return null;
-  const [, api, version, content, assets, id, ...rest] = path.split("/");
-  if (path.startsWith("/") && api === "api" && version === "v2" && content === "content" && assets === "assets") {
-    return !rest.length && gameId(id) ? path : null;
-  }
+  if (gameAssetPath.test(path)) return path;
   return publicPrefixes.some(prefix => path.startsWith(prefix)) ? resolveAssetUrl(path) : null;
 }

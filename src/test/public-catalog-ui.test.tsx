@@ -564,7 +564,7 @@ describe("game cards", () => {
         listGameGachas: fail === "games" ? vi.fn().mockRejectedValue(new Error()) : vi.fn().mockResolvedValue(last),
       }));
       if (fail === "games") {
-        await screen.findByText("ゲームガチャを取得できませんでした。");
+        await screen.findByText("ゲームオリパを取得できませんでした。");
         expect(view.container.querySelector(".oripa-card")).toBeInTheDocument();
       } else {
         await screen.findByText("洞窟");
@@ -579,25 +579,25 @@ describe("game cards", () => {
       .mockResolvedValueOnce(response({ items: [second], nextCursor: "next" }))
       .mockRejectedValueOnce(error("GAME_CURSOR_EXPIRED")).mockResolvedValueOnce(last);
     renderPublic(<GachaCatalog initialCategory="cards" />, publicClient({ listGameGachas }));
-    const more = await screen.findByText("ゲームガチャをさらに表示");
+    const more = await screen.findByText("ゲームオリパをさらに表示");
     fireEvent.click(more);
     fireEvent.click(more);
     await screen.findByText("洞窟");
     expect(screen.getByText("鉱山")).toBeInTheDocument();
-    fireEvent.click(screen.getByText("ゲームガチャをさらに表示"));
+    fireEvent.click(screen.getByText("ゲームオリパをさらに表示"));
     await waitFor(() => expect(listGameGachas).toHaveBeenCalledTimes(4));
     expect(listGameGachas.mock.calls.map(([q]) => q)).toEqual([{}, { cursor: "+/a=" }, { cursor: "next" }, {}]
       .map(extra => ({ category: "cards", limit: 100, ...extra })));
     expect(await screen.findByText("洞窟")).toBeInTheDocument();
     expect(screen.queryByText("鉱山")).toBeNull();
-    expect(screen.queryByText("ゲームガチャをさらに表示")).toBeNull();
+    expect(screen.queryByText("ゲームオリパをさらに表示")).toBeNull();
   });
 
   it.each([["GAME_CURSOR_EXPIRED", 2], ["INVALID_GAME_INPUT", 1], ["OTHER", 1]] as const)(
     "bounds retries for %s", async (code, count) => {
       const listGameGachas = vi.fn().mockRejectedValue(error(code));
       renderPublic(<GachaCatalog />, publicClient({ listGameGachas }));
-      const reload = await screen.findByText("ゲームガチャを再読み込み");
+      const reload = await screen.findByText("ゲームオリパを再読み込み");
       expect(listGameGachas).toHaveBeenCalledTimes(count);
       listGameGachas.mockResolvedValue(last);
       fireEvent.click(reload);
@@ -609,7 +609,7 @@ describe("game cards", () => {
     const listGameGachas = vi.fn().mockResolvedValueOnce(first)
       .mockImplementationOnce(() => new Promise(ok => { release = ok; })).mockResolvedValue(last);
     renderPublic(<GachaCatalog />, publicClient({ listGameGachas }));
-    fireEvent.click(await screen.findByText("ゲームガチャをさらに表示"));
+    fireEvent.click(await screen.findByText("ゲームオリパをさらに表示"));
     fireEvent.click(screen.getByRole("button", { name: summary.category.name }));
     await screen.findByText("洞窟");
     release(first);

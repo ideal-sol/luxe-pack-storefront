@@ -1,5 +1,6 @@
 "use client";
 
+import "@/styles/game-catalog.css";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { ApiProblemError, StorefrontTransportError, type PublicComponents } from "@oripa/storefront-client";
 import { useSession } from "@/components/auth/session-provider";
@@ -94,7 +95,7 @@ function HistorySection({ game, reject }: { game: boolean; reject: () => void })
   const [busy, setBusy] = useState(false);
   const generation = useRef<symbol | null>(null);
   const pending = useRef(false);
-  const label = game ? "ゲームガチャ履歴" : "オリパ履歴";
+  const label = game ? "ゲームオリパ履歴" : "オリパ履歴";
   const heading = game ? "game-history-heading" : "draw-history-heading";
 
   const load = useCallback(async (previous?: Page) => {
@@ -135,13 +136,13 @@ function HistorySection({ game, reject }: { game: boolean; reject: () => void })
   if (!page) {
     if (problem) return <CatalogMessage description={problem.message} action={() => void load()}
       title={label + "を取得できませんでした"} tone="error" />;
-    return game ? <p>ゲームガチャ履歴を読み込み中</p> : <CatalogLoading label="オリパ履歴を読み込み中" />;
+    return game ? <p>ゲームオリパ履歴を読み込み中</p> : <CatalogLoading label="オリパ履歴を読み込み中" />;
   }
   if (!page.items.length) return <CatalogMessage description={"現在表示できる" + label + "はありません。"}
     title={label + "はありません"} />;
 
   return <section aria-labelledby={heading} className="draw-history">
-    <header><h2 id={heading}>{game ? "ゲームガチャ履歴" : "利用履歴"}</h2></header>
+    <header><h2 id={heading}>{game ? "ゲームオリパ履歴" : "利用履歴"}</h2></header>
     <ol className="draw-history__list">
       {page.items.map(entry => "roundId" in entry
         ? <GameHistoryCard entry={entry} key={entry.roundId} />

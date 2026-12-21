@@ -1,5 +1,6 @@
 "use client";
 
+import "@/styles/game-catalog.css";
 import Link from "next/link";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useSession } from "@/components/auth/session-provider";

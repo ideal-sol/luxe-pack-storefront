@@ -14,7 +14,6 @@ import "@/styles/font-noto-sans-jp.css";
 import "@/styles/globals.css";
 import "@/styles/theme-oripoke.css";
 import "@/styles/first-buy-offer.css";
-import "@/styles/game-catalog.css";
 
 const siteName = process.env.NEXT_PUBLIC_APP_NAME?.trim() || "OripaZ";
 
