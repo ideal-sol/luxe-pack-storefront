@@ -2729,3 +2729,12 @@ R3 / Strict Change / Application Runtime Activation deferred。Issueなし。Sto
 - ビルド入力にNEXT_PUBLIC_GAME_ORIGINを追加。配信元を環境と照合。SMSの登録完了イベントと入力を維持したまま、ゲームへの戻り先だけを追加し、GTMの照合を新しいSMS画面の単一ダイジェストに更新。本番承認済みソースの記録は変更なし。
 - 隔離した実ブラウザでPCとスマホ相当、別originのゲーム、正式Clientと模擬HTTPによる抽選・保持・交換・終了後の再開を確認。認証拒否通知の配送と再ログインを再検証。本番相当ビルドの環境不一致・開発専用設定の遮断を確認。ローカル検査と再試験、最終HEADのCI・Self-reviewはPRに記録。
 - 依頼者の今回の指示により、共有環境の事前確認は後続。Preview Runtime Acceptance、実配信・実API、メンテナンス遮断、実台帳での照合を別途実施する。公開導線と完成画面は別変更。Migration作成・適用、環境反映は各0。DraftでHumanレビューを待ち、正式Mergeには別途GOを要する。
+
+### GAMEHOST-20261221 Draft PR #342 レビュー修正 v1.2
+
+- Issue #341 / R3 / Strict Change / Application Runtime Activation: deferred。修正前は `9a584b375165a13258b4e9f9faf14850db02701e`。同一ブランチと専用Worktreeを継続。
+- 会員キーが一致しないときは旧画面を隠して接続を破棄し、既存の認証管理で再確認。別会員なら同じiframeで固定版を開き直し、前の演出結果も残さない。再取得時に親の会員とキーの対応が矛盾した場合は手動で再確認する。
+- 終了後の詳細再取得中も再readyから最新sessionで復旧。sessionの422は手動操作まで再試行を止め、遅着した接続応答を破棄。503の待機間隔と上限は維持。
+- 景品画像は配信元決定待ちで未解決。公開サイトとCDNが異なると正規画像が代替表示となる。追加の許可案とその試験をコミット前に切り分け、許可範囲を変更していない。決定後にPlatform出力、Storefront検査、ゲーム側CSP、演出終了・再照会時の画像読込を要確認。Merge保留。
+- 合成会員・模擬HTTPと別originの実ゲームでPC・スマホ相当の会員切替、遅着401、終了後の照会・保持・交換、ログイン・SMS復帰、422と503を確認。全体検査、再試験、固定HEADのChecksとレビュー結果はPRに記録。
+- 正式Client・Testkit alpha.64、公開API alpha.58、Schema alpha.23と業務判断は不変。Migration作成・適用、環境反映は各0。管理登録、共有環境での親CSP確認、実ALB・台帳による結合は正式Mergeと別担当の反映後。Draftを保ちHuman再レビューを待つ。

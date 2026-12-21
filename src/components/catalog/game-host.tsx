@@ -20,14 +20,15 @@ export function GameHost({ id }: { id: string }) {
 
   useLayoutEffect(() => {
     if (!valid || !mount.current || (!guest && !member)) return;
-    const connection = new GameConnection(id, Boolean(member), mount.current, surface.current, setView);
+    const connection = new GameConnection(id, Boolean(member), mount.current, surface.current, setView,
+      member ? { member, refresh: refreshSession } : undefined);
     host.current = connection;
     connection.start();
     return () => {
       connection.dispose();
       host.current = null;
     };
-  }, [id, valid, member, guest]);
+  }, [id, valid, member, guest, refreshSession, state]);
 
   if (!valid || view.status === "missing") return <CatalogMessage
     description="指定されたオリパは公開されていないか、見つかりません。" title="オリパが見つかりません" />;

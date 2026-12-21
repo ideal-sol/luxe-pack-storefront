@@ -23,16 +23,22 @@ type Frame = {
   node: HTMLIFrameElement;
   origin: string;
   version: string;
+  member: string | undefined;
   versions: number[];
   ready: boolean;
   compatible: boolean;
 };
-export type Surface = { frame?: Frame };
+type Authentication = { member: string; refresh: () => void };
+export type Surface = {
+  frame?: Frame;
+  // Only used to verify the first session after a suspected member change.
+  previous?: { member: string; player: string };
+};
 export const initial: View = { status: "loading", current: null, detail: null, ended: false, sms: false };
 const retryDelays = [10, 20, 40, 40, 40];
 
 // One instance owns one parent and one authentication generation. Only the
-// loaded iframe and its negotiated version can survive a direct member switch.
+// iframe element and pinned game version survive a direct member switch.
 export class GameConnection {
   private readonly life = new AbortController();
   private view = initial;
@@ -40,6 +46,8 @@ export class GameConnection {
   private detail: Detail | null = null;
   private balance: Balance | null = null;
   private player = "";
+  private manualSession = false;
+  private rejectedThrough = 0;
   private initialized = false;
   private needsInit = true;
   private floor = 0;
@@ -58,6 +66,7 @@ export class GameConnection {
     private readonly id: string, private readonly member: boolean,
     private readonly mount: HTMLElement, private readonly surface: Surface,
     private readonly publish: (view: View) => void,
+    private readonly auth?: Authentication,
   ) {}
 
   start() {
@@ -67,7 +76,18 @@ export class GameConnection {
     queueMicrotask(() => {
       if (this.life.signal.aborted) return;
       this.update(initial);
-      if (this.surface.frame) this.listen();
+      const f = this.surface.frame;
+      if (f) {
+        // A new init alone does not clear the previous game's score or
+        // animation. Keep the pinned URL and wait for the new document's ready.
+        const changed = this.auth && f.member !== this.auth.member;
+        if (changed) {
+          f.member = this.auth?.member;
+          f.ready = f.compatible = false;
+        }
+        this.listen();
+        if (changed) f.node.setAttribute("src", f.node.src);
+      }
       document.addEventListener("visibilitychange", this.visible);
       this.read("detail");
       if (this.member) this.read("session");
@@ -86,6 +106,20 @@ export class GameConnection {
   private removeFrame() {
     this.surface.frame?.node.remove();
     delete this.surface.frame;
+    delete this.surface.previous;
+  }
+
+  private recheckMember() {
+    // Hide synchronously. The session provider owns the next generation,
+    // including the unauthenticated and failed authentication paths.
+    this.dispose();
+    if (!this.auth || this.surface.previous) {
+      this.update({ ...initial, status: "failed" });
+      return;
+    }
+    this.surface.previous = { member: this.auth.member, player: this.player };
+    this.update(initial);
+    this.auth.refresh();
   }
 
   private update(patch: Partial<View>) {
@@ -127,7 +161,7 @@ export class GameConnection {
     node.title = "ゲームオリパ";
     node.src = origin + "/" + s.gamePath + "/index.html";
     node.style.cssText = "width:100%;height:720px;border:0";
-    this.surface.frame = { node, origin, versions: s.interfaceVersions, version: s.gameVersion,
+    this.surface.frame = { node, origin, member: this.auth?.member, versions: s.interfaceVersions, version: s.gameVersion,
       ready: false, compatible: false };
     this.mount.append(node);
     return this.surface.frame;
@@ -155,8 +189,13 @@ export class GameConnection {
       if (m.version !== f.version) diagnose("different game version");
       f.compatible = f.versions.includes(1) && m.interfaceVersions.includes(1);
       if (!f.compatible) return this.update({ status: "unsupported" });
-      if (again) this.refresh();
-      else this.present();
+      if (!again) return this.present();
+      // A reloaded child needs its own init, even if a detail-only retry
+      // is pending. A failed session still observes the shared backoff.
+      this.session = null;
+      if (this.manualSession || this.view.status === "failed") return;
+      if (this.timer && this.failed.has("session")) return;
+      this.read("session");
       return;
     }
     if (!this.initialized || !f.compatible) return;
@@ -182,6 +221,9 @@ export class GameConnection {
       requireValid("outcome" in data && data.outcome !== "session");
       const replies = translate(r, data, this.player, this.observe);
       requireValid(performance.now() - started < 7000);
+      if (r.type === "balanceRequest" && data.outcome === "error" && data.code === "PLAYER_MISMATCH") {
+        return this.recheckMember();
+      }
       if (push) {
         if (data.outcome === "balance") this.send({ type: "balanceUpdate", playerKey: this.player, ...pair(data) });
         return;
@@ -217,20 +259,32 @@ export class GameConnection {
   };
 
   private refresh() {
-    if (this.life.signal.aborted || this.timer || this.view.status === "failed" || this.conflicts || this.retries) return;
+    if (this.life.signal.aborted || this.manualSession || this.view.status === "failed") return;
+    if ((this.timer || this.conflicts || this.retries) &&
+        (this.pending.session || this.failed.has("session") || this.session?.mode !== "recovery")) return;
     this.read("session");
   }
 
   private async read(side: Side) {
     const order = ++this.clock;
     this.pending[side]++;
+    const obsolete = () => this.life.signal.aborted || (side === "session" && order <= this.rejectedThrough);
     try {
       const data = await requestGame(this.id, { type: side }, this.player, this.life.signal);
-      if (this.life.signal.aborted) return;
+      if (obsolete()) return;
       if (side === "session") {
         requireValid("outcome" in data && data.outcome === "session");
         const s = sessionData(data);
-        requireValid(!this.player || this.player === s.playerKey);
+        if (this.player && this.player !== s.playerKey) return this.recheckMember();
+        const previous = this.surface.previous;
+        if (previous) {
+          // The same parent/member must retain its key. A different member
+          // must never inherit it. Stop for manual verification on conflict.
+          if ((this.auth?.member === previous.member) !== (s.playerKey === previous.player)) {
+            return this.recheckMember();
+          }
+          delete this.surface.previous;
+        }
         this.accept(side, s, order);
       } else {
         requireValid("title" in data);
@@ -238,7 +292,7 @@ export class GameConnection {
         this.accept(side, data, order);
       }
     } catch (error) {
-      if (this.life.signal.aborted) return;
+      if (obsolete()) return;
       if (error instanceof GameFailure) {
         if (error.expired && this.member) return this.expire();
         if (error.status === 404 && side === "detail") {
@@ -247,7 +301,18 @@ export class GameConnection {
           this.update({ ...initial, status: "missing" });
           return;
         }
-        if (error.status === 422) diagnose("invalid connection request");
+        if (error.status === 422) {
+          diagnose("invalid connection request");
+          if (side === "session") {
+            clearTimeout(this.timer);
+            this.timer = undefined;
+            this.rejectedThrough = this.clock;
+            this.manualSession = true;
+            this.session = null;
+            this.update({ status: "failed" });
+            return;
+          }
+        }
       }
       if (order > this.accepted[side]) this.failed.add(side);
     } finally {
@@ -316,8 +381,10 @@ export class GameConnection {
   }
 
   private reconcile() {
-    if (this.pending.detail || this.pending.session) return;
+    if (this.manualSession || this.pending.detail || this.pending.session) return;
     if (this.detail && (!this.member || this.session) && !this.failed.size) {
+      clearTimeout(this.timer);
+      this.timer = undefined;
       this.conflicts = this.retries = 0;
       return;
     }
@@ -340,15 +407,20 @@ export class GameConnection {
     }, delay * 1000);
   }
 
-  private fill() {
+  private fill(manual = false) {
     const needDetail = !this.detail || this.failed.has("detail");
     const needSession = this.member && (!this.session || this.failed.has("session"));
     this.failed.clear();
     if (needDetail) this.read("detail");
-    if (needSession) this.read("session");
+    if (needSession && (!this.pending.session || manual)) this.read("session");
   }
 
   retry() {
+    if (this.life.signal.aborted) {
+      if (this.surface.previous) this.auth?.refresh();
+      return;
+    }
+    this.manualSession = false;
     this.conflicts = this.retries = 0;
     this.update({ status: "checking" });
     if (this.surface.frame && !this.surface.frame.ready) {
@@ -356,6 +428,6 @@ export class GameConnection {
       clearTimeout(this.boot);
     }
     if (this.detail && this.session && !this.failed.size) this.read("session");
-    else this.fill();
+    else this.fill(true);
   }
 }

@@ -69,7 +69,8 @@ beforeEach(() => {
   vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
     const path = url.split("/").at(-1)!;
     calls.push({ path, init });
-    const next = queue.get(path)?.shift();
+    const next = (path === "session" && !url.endsWith("/auth/session") && queue.has("game-session")
+      ? queue.get("game-session") : queue.get(path))?.shift();
     if (next) return next();
     if (url.endsWith("/auth/session")) return json({});
     return json(path === id ? detail : path === "session" ? session : path === "balance" ?
@@ -528,4 +529,217 @@ it("isolates CSRF timeout, response loss and failed unsolicited reads", async ()
   plan("session", session);
   await start();
   expect(last().type).toBe("init");
+});
+
+const ended = { ...detail, publicState: "ended", stateVersion: 2 };
+const unavailable = () => json({}, 503);
+const resume = () => document.dispatchEvent(new Event("visibilitychange"));
+
+it.each([0, 50])("retires the old member before rechecking auth with a balance delay of %i", async delay => {
+  const refresh = vi.fn();
+  const next = { ...session, playerKey: "second", balanceCoin: 1200, balanceSeq: 1 };
+  plan("game-session", { ...session, balanceCoin: 9000, balanceSeq: 89 }, () => delayed(json(next), 25), next);
+  const attach = async (member: string) => {
+    host = new GameConnection(id, true, mount, surface, v => { view = v; }, { member, refresh });
+    host.start();
+    await tick();
+  };
+  await attach("A");
+  const frame = surface.frame!;
+  vi.spyOn(frame.node.contentWindow!, "postMessage").mockImplementation(sent);
+  emit(ready);
+  expect(frame.ready).toBe(true);
+  plan("spins", { outcome: "error", spinRequestId, message: "確認", code: "SMS_REQUIRED" });
+  emit(spin);
+  await tick();
+  expect(view.sms).toBe(true);
+  plan("balance", () => delayed(json({ ...fixture.balance, playerKey, balanceSeq: 90 }), 400),
+    () => delayed(json({ outcome: "error", code: "PLAYER_MISMATCH", message: "確認" }), delay));
+  plan("status", () => delayed(json(fixture.choosing), 500));
+  plan("end", () => delayed(json({}, 401), 600));
+  emit(balance);
+  emit(query);
+  emit(end);
+  await tick();
+  sent.mockClear();
+  resume();
+  await tick(60);
+  expect(frame.node.hidden).toBe(true);
+  expect(refresh).toHaveBeenCalledOnce();
+  expect(view.sms).toBe(false);
+  expect(sent).not.toHaveBeenCalled();
+  const loadedUrl = frame.node.src;
+  await attach("B");
+  expect(frame.node.src).toBe(loadedUrl);
+  expect(frame.node.hidden).toBe(true);
+  expect(frame.ready).toBe(false);
+  expect(sent).not.toHaveBeenCalled();
+  vi.spyOn(frame.node.contentWindow!, "postMessage").mockImplementation(sent);
+  emit(ready);
+  await tick(160000);
+  expect(types()).toEqual(["init"]);
+  expect(last()).toMatchObject({ playerKey: "second", balanceCoin: 1200, balanceSeq: 1 });
+  expect(reject).not.toHaveBeenCalled();
+  expect(count("session")).toBe(6);
+  expect(surface.frame).toBe(frame);
+
+  // A valid pre-switch spin delivered late by the same window retains A's
+  // identifiers. No B-specific fields may cross back with the rejection.
+  plan("spins", { outcome: "error", code: "PLAYER_MISMATCH", message: "別の会員", spinRequestId,
+    balanceCoin: 1200, balanceSeq: 1, prizeStatus: "held", roundId });
+  emit(spin);
+  await tick();
+  expect(JSON.parse(String(calls.at(-1)?.init.body))).toEqual({ playerKey, spinRequestId, betCoin: spin.betCoin });
+  expect(last()).toEqual({ type: "error", requestId: spinRequestId, spinRequestId,
+    code: "PLAYER_MISMATCH", message: "別の会員" });
+  expect(refresh).toHaveBeenCalledOnce();
+});
+
+it("fails closed if parent authentication still identifies the old member", async () => {
+  const refresh = vi.fn();
+  const attach = async () => {
+    host = new GameConnection(id, true, mount, surface, v => { view = v; }, { member: "A", refresh });
+    host.start();
+    await tick();
+  };
+  plan("session", session, ...Array(2).fill({ ...session, playerKey: "second" }));
+  await attach();
+  vi.spyOn(surface.frame!.node.contentWindow!, "postMessage").mockImplementation(sent);
+  emit(ready);
+  emit(ready);
+  await tick();
+  expect(refresh).toHaveBeenCalledOnce();
+  await attach();
+  await tick(160000);
+  expect(refresh).toHaveBeenCalledOnce();
+  expect(view.status).toBe("failed");
+  expect(surface.frame!.node.hidden).toBe(true);
+  expect(types()).toEqual(["init"]);
+  host.retry();
+  expect(refresh).toHaveBeenCalledTimes(2);
+  await attach();
+  expect(last()).toMatchObject({ playerKey });
+  expect(surface.frame!.node.hidden).toBe(false);
+});
+
+it.each(["end", "status"])("preserves the configured CDN and blocks untrusted images on %s", async path => {
+  await connect();
+  const cdn = "https://storefront.example.test/gacha/card.png";
+  for (const imageUrl of [cdn, cdn.replace("https:", "http:"), cdn.replace(".test/", ".test.example/"),
+    cdn.replace("//", "//user@"), cdn.replace(".test/", ".test:8443/"), cdn + "?", cdn + "#",
+    cdn.replace("/gacha/", "/x/../gacha/"), cdn.replace("/gacha/", "/%2e%2e/gacha/")]) {
+    plan(path, { ...fixture.choosing, card: { ...fixture.choosing.card, imageUrl } });
+    emit(path === "end" ? end : query);
+    await tick();
+    expect(last()).toMatchObject({ type: "cardResult", card: { imageUrl: imageUrl === cdn ? cdn : "" } });
+    if (imageUrl !== cdn) expect(console.warn).toHaveBeenLastCalledWith("[game]", "blocked image");
+  }
+});
+
+it.each([1000, 11000])("reconnects recovery while detail waits or is in flight at %i ms", async at => {
+  plan("session", recovery, { ...recovery, balanceCoin: 75, balanceSeq: 3 });
+  plan(id, unavailable, () => delayed(json(ended), 2500));
+  await connect();
+  await tick(at);
+  emit(ready);
+  resume();
+  await tick(100);
+  const init = sent.mock.calls.find(([m]) => m.type === "init")?.[0];
+  expect(init).toMatchObject({ type: "init", balanceCoin: 75, balanceSeq: 3 });
+  expect(init.bets.every((b: { available: boolean }) => !b.available)).toBe(true);
+  await tick(150000);
+  expect(view.detail?.publicState).toBe("ended");
+  expect(count(id)).toBe(2);
+  expect(count("session")).toBe(2);
+  expect(types().filter(t => t === "init")).toHaveLength(1);
+});
+
+it("records ready at retry exhaustion without opening a second loop", async () => {
+  plan("session", recovery, recovery);
+  plan(id, ...Array(6).fill(unavailable), ended);
+  await connect();
+  await tick(150000);
+  emit(ready);
+  resume();
+  await tick(160000);
+  expect(view.status).toBe("failed");
+  expect(count("session")).toBe(1);
+  host.retry();
+  await tick();
+  expect(count("session")).toBe(2);
+  expect(count(id)).toBe(7);
+  expect(last().type).toBe("init");
+  expect(view.ended).toBe(true);
+});
+
+it.each(["visible", "ready", "bet", "retry", "conflict", "recovery"])("requires a manual session after 422 on %s", async trigger => {
+  const recovering = trigger === "recovery";
+  if (recovering) {
+    plan("session", recovery);
+    plan(id, unavailable, ended);
+  }
+  await connect();
+  const invalid = json({}, 422);
+  plan("game-session", ...(trigger === "retry" ? [unavailable] : trigger === "conflict"
+    ? [{ ...session, stateVersion: 2, publicState: "paused" }] : []), invalid);
+  if (trigger === "conflict") plan(id, { ...detail, stateVersion: 3 });
+  if (trigger === "visible") resume();
+  else if (trigger === "bet") {
+    plan("spins", { outcome: "error", spinRequestId, code: "BET_UNAVAILABLE", message: "更新" });
+    emit(spin);
+  } else emit(ready);
+  await tick(trigger === "retry" ? 10000 : 0);
+  expect(view.status).toBe("failed");
+  expect(console.warn).toHaveBeenCalledWith("[game]", "invalid connection request");
+  expect(types().filter(t => t === "error")).toHaveLength(trigger === "bet" ? 1 : 0);
+  const total = count("session");
+  expect(total).toBe(["retry", "conflict", "bet"].includes(trigger) ? 3 : 2);
+  emit(ready);
+  resume();
+  await tick(160000);
+  expect(count("session")).toBe(total);
+  expect(view.status).toBe("failed");
+  plan("game-session", recovering ? recovery : { ...session, stateVersion: trigger === "conflict" ? 3 : 1 });
+  host.retry();
+  await tick();
+  expect(last().type).toBe("init");
+  expect(view.status).toBe("active");
+  expect(view.ended).toBe(recovering);
+  expect(count("session")).toBe(total + 1);
+});
+
+it("ignores outstanding refreshes after a 422 even across a manual retry", async () => {
+  await connect();
+  plan("session", () => delayed(json(recovery), 500), json({}, 422), session);
+  emit(ready);
+  emit(ready);
+  await tick(100);
+  expect(view.status).toBe("failed");
+  host.retry();
+  await tick();
+  expect(last().type).toBe("init");
+  await tick(200000);
+  expect(view.ended).toBe(false);
+  expect(types()).toEqual(["init"]);
+  expect(count("session")).toBe(4);
+});
+
+it("spaces five automatic session retries after 503 and waits for manual input", async () => {
+  await connect();
+  plan("session", ...Array(6).fill(unavailable));
+  emit(ready);
+  await tick();
+  let expected = 2;
+  for (const seconds of [10, 20, 40, 40, 40]) {
+    await tick(seconds * 1000 - 1);
+    expect(count("session")).toBe(expected);
+    await tick(1);
+    expect(count("session")).toBe(++expected);
+  }
+  await tick(160000);
+  expect(view.status).toBe("failed");
+  expect(count("session")).toBe(7);
+  host.retry();
+  await tick();
+  expect(view.status).toBe("active");
 });
