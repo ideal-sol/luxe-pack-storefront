@@ -50,7 +50,10 @@ describe("design renewal: naming", () => {
       if (excluded(path)) continue;
       readFileSync(file, "utf8").split("\n").forEach((line, index) => {
         if (isComment(line)) return;
-        if (/ガチャ|獲得アイテム/.test(line) || /<PageTitle\b[^>]*\beyebrow=/.test(line)) found.push(`${path}:${index + 1}`);
+        // 「このガチャで遊ぶ」は、ゲームのデザイン（2026-12-23）の文言どおり。
+        const copy = /^components\/catalog\/game-(cards|how-to)\.tsx$/.test(path)
+          ? line.replace(">このガチャで遊ぶ</GamePlayButton>", "></GamePlayButton>") : line;
+        if (/ガチャ|獲得アイテム/.test(copy) || /<PageTitle\b[^>]*\beyebrow=/.test(line)) found.push(`${path}:${index + 1}`);
       });
     }
     expect(found).toEqual([]);

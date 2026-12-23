@@ -1,14 +1,14 @@
 "use client";
 
-import "@/styles/game-catalog.css";
+import "@/styles/game-design.css";
 import Link from "next/link";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useSession } from "@/components/auth/session-provider";
 import { gameId } from "@/lib/game-route";
 import { GameConnection, initial, type Surface } from "@/lib/game/connection";
+import { gameDesignVariables, gameKind } from "@/lib/presentation/game-design";
+import { gameListRoute } from "@/lib/routes/game";
 import { smsVerificationRoute } from "@/lib/routes/navigation";
-import { CatalogAsset } from "./catalog-asset";
-import { GameInformation } from "./game-information";
 import { CatalogLoading, CatalogMessage } from "./catalog-message";
 
 export function GameHost({ id }: { id: string }) {
@@ -50,18 +50,11 @@ export function GameHost({ id }: { id: string }) {
   const cover = view.detail ?? view.cover;
   const title = cover?.title ?? "ゲームオリパ";
   const authFailure = state.status === "error" || state.status === "configuration-unavailable";
-  return <article className="gacha-detail game-detail">
-    <nav aria-label="パンくず" className="gacha-detail__breadcrumb">
-      <Link href="/">ホーム</Link><span aria-hidden="true">/</span><span aria-current="page">{title}</span>
-    </nav>
-    <header className="game-title">
-      {cover && <div className="game-cover">
-        <CatalogAsset alt={cover.thumbnail?.alt_text ?? title} fallbackLabel="画像を準備中"
-          game src={cover.thumbnail?.path ?? null} />
-      </div>}
-      <h1 className="gacha-section-heading">{title}</h1>
-    </header>
-    <section aria-live="polite">
+  const kind = gameKind(cover?.title);
+  return <article className={"game-design gp-bg" + (kind ? " " + kind : "")} style={kind ? gameDesignVariables(kind) : undefined}>
+    <Link className="gp-back" href={gameListRoute}><span aria-hidden="true">‹</span>ゲーム一覧へ戻る</Link>
+    <h1 className="visually-hidden">{title}</h1>
+    <section aria-live="polite" className="gp-status">
       {view.ended && <p>販売を終了しました。この画面から、販売終了前に回した結果を確認できます。</p>}
       {(view.detail?.publicState === "paused" || (view.detail?.publicState === "selling" && view.detail.bets.every(bet => !bet.available))) && <p>販売を一時停止しています。</p>}
       {authFailure ? <button type="button" className="button button--ghost" onClick={() => void refreshSession()}>
@@ -75,7 +68,6 @@ export function GameHost({ id }: { id: string }) {
         : view.status === "unsupported" ? <p>このゲームの通信バージョンには対応していません。</p> : null}
       {view.sms && member && <Link className="button button--dark" href={smsVerificationRoute + returnTo}>SMS 認証へ</Link>}
     </section>
-    <div ref={mount} />
-    <GameInformation id={id} key={id + ":" + (member ?? state.status)} host={host} detail={view.detail} />
+    <div className="gp-frame" ref={mount} />
   </article>;
 }

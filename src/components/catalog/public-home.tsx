@@ -45,7 +45,7 @@ function formatDate(value: string) {
 /**
  * ホーム（デザイン最終版 2026-11-13）。
  * 上から、キャンペーンの帯（横に自動でスライド）→ オリパの一覧。見出し・説明文・並べ替えは置かない。
- * ログインボーナス・新規登録限定を先頭に置き、取得済みの通常オリパ、ゲーム、販売を終えたオリパの順に並べる。
+ * ゲーム、ログインボーナス・新規登録限定、取得済みの通常オリパ、販売を終えたオリパの順に並べる。
  */
 export function PublicHome() {
   const { client, configurationAvailable } = usePublicClient();
@@ -100,7 +100,7 @@ export function PublicHome() {
     return <PageContainer className="public-home-state"><CatalogMessage description="現在、オリパ情報を表示できません" title="公開情報を表示できません" tone="error" /></PageContainer>;
   }
 
-  // 並びは「ログインボーナス・新規限定 → 通常のオリパ（新着順） → ゲーム → 販売を終えたオリパ」。
+  // 並びは「ゲーム → ログインボーナス・新規限定 → 通常のオリパ（新着順） → 販売を終えたオリパ」（2026-12-23 先方のご要望）。
   // 販売を終えたオリパ（完売・販売終了）は、いちばん下に公開終了日の新しい順で並べる。強調するカードにはしない。
   const { active: gachas, ended } = gachaState.status === "ready"
     ? splitEndedGachas(sortGachas(gachaState.gachas, "newest"))
@@ -122,10 +122,10 @@ export function PublicHome() {
           {gachaState.status === "error" && <CatalogMessage action={retryGachas} description={gachaState.problem.message} title="オリパを取得できませんでした" tone="error" />}
           {loginGachas.length + gachas.length + ended.length + games.items.length > 0 && (
             <div className="oripa-grid">
+              <GameCards cards={games.items} />
               {loginGachas.map((gacha) => <LoginGachaCard gacha={gacha} key={`login-${gacha.id}`} />)}
               {first && <GachaCard gacha={first} highlight key={first.id} priority />}
               {rest.map((gacha, index) => <GachaCard gacha={gacha} key={gacha.id} priority={index < 1} />)}
-              <GameCards cards={games.items} />
               {ended.map((gacha) => <GachaCard gacha={gacha} key={`ended-${gacha.id}`} />)}
             </div>
           )}

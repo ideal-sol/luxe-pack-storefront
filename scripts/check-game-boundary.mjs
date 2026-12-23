@@ -6,7 +6,8 @@ const host = "src/lib/game/connection.ts";
 const client = "src/lib/platform/game-client.ts";
 const protocol = "src/lib/game/protocol.ts";
 const ui = "src/components/catalog/game-host.tsx";
-for (const file of [host, client, protocol, ui, "src/components/catalog/game-information.tsx", "src/components/catalog/game-cards.tsx",
+for (const file of [host, client, protocol, ui, "src/components/catalog/game-pages.tsx", "src/components/catalog/game-play.tsx",
+  "src/components/catalog/game-notice.tsx", "src/components/catalog/game-cards.tsx",
   "src/components/draw/draw-history-page.tsx", "src/app/game-gachas/[id]/page.tsx"]) {
   if (!paths.includes(file)) throw new Error("Missing tracked game source " + file);
 }
