@@ -83,7 +83,6 @@ export function GameNoticeDialog({ id, title, onClose, onConfirm, state, reload 
 
   const live = state.status === "live" ? state.detail : null;
   const blocks = parseGameNotice(live?.importantNotes ?? "");
-  const banner = blocks[0]?.type === "banner" ? blocks[0] : null;
   // ボタンの列の中に置くと、その列の見た目の指定を受けてしまうので、body の直下に出す。
   return createPortal(<div className="game-design pop-veil">
     <section aria-labelledby={heading} aria-modal="true" className="pop" ref={card} role="dialog" tabIndex={-1}>
@@ -92,11 +91,10 @@ export function GameNoticeDialog({ id, title, onClose, onConfirm, state, reload 
         <button aria-label="閉じる" className="x" onClick={onClose} type="button">×</button>
       </div>
       <div className="who">{live?.title ?? title}{live && <>／消費コイン <b>{betRange(live.bets)}</b></>}</div>
-      {banner && <Block block={banner} />}
       <div aria-label="重要事項" className="body" role="region" tabIndex={0}>
         {live ? <>
           {blocks.length === 0 && <p>重要事項は登録されていません。</p>}
-          {blocks.slice(banner ? 1 : 0).map((block, index) => <Block block={block} key={index} />)}
+          {blocks.map((block, index) => <Block block={block} key={index} />)}
           <Link className="more" href="/pages/tradelaw" rel="noopener" target="_blank">特定商取引法に基づく表示をすべて見る ›</Link>
         </> : state.status === "loading" ? <p role="status">重要事項を読み込み中…</p>
           : state.status === "failed" ? <div role="alert">

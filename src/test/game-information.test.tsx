@@ -247,6 +247,50 @@ it("falls back to the registered how-to text, as literal text, for other games",
   expect(view.container.querySelector("script")).toBeNull();
 });
 
+it.each(["オリポケ鉱山", "オリポケラッシュ", "共通版"])("keeps %s readable without a play action when paused", async title => {
+  open(<GameHowTo id={id} />, () => Response.json(list),
+    () => Response.json({ ...detail, title, publicState: "paused" }), fixture.page);
+  const paused = await screen.findByText("一時停止中");
+  expect(paused.closest("a, button")).toBeNull();
+  expect(screen.queryByRole("button", { name: "このガチャで遊ぶ" })).toBeNull();
+  fireEvent.click(paused);
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(push).not.toHaveBeenCalled();
+  expect(details()).toHaveLength(1);
+  expect(screen.getByRole("link", { name: "排出カードリストを見る" })).toHaveAttribute("href", `/game-gachas/${id}/lineup`);
+  expect(screen.getByRole("link", { name: "実績還元率を見る" })).toHaveAttribute("href", `/game-gachas/${id}/returns`);
+});
+
+it.each(["オリポケ鉱山", "オリポケラッシュ", "共通版"])("uses the selling detail for %s even when no bet is available", async title => {
+  open(<GameHowTo id={id} />, () => Response.json(list), () => Response.json({
+    ...detail, title, publicState: "selling", bets: [{ ...bet, available: false }], importantNotes: "確認する本文",
+  }));
+  fireEvent.click(await screen.findByRole("button", { name: "このガチャで遊ぶ" }));
+  await within(await screen.findByRole("dialog")).findByText("確認する本文");
+  expect(push).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByText("閉じる"));
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+it.each(["", "【重要事項】**確認**" + "長い先頭行".repeat(250)])("keeps the first block once inside the scroll region %#", async banner => {
+  const onConfirm = vi.fn();
+  open(<GameNotice id={id} onClose={vi.fn()} onConfirm={onConfirm} title="ゲーム" />, () => Response.json(list),
+    () => Response.json({ ...detail, importantNotes: banner + "\n本文の先頭\n本文の末尾" }));
+  const region = screen.getByRole("region", { name: "重要事項" });
+  const first = await within(region).findByText("本文の先頭");
+  expect(document.querySelectorAll(".popttl")).toHaveLength(banner ? 1 : 0);
+  if (banner) {
+    expect(region.firstElementChild).toHaveClass("popttl");
+    expect(region.firstElementChild?.textContent).toBe(banner.replaceAll("**", ""));
+    expect(within(region).getByText("確認").tagName).toBe("B");
+    expect(first.previousElementSibling).toBe(region.firstElementChild);
+  } else expect(region.firstElementChild).toBe(first);
+  expect(within(region).getByText("本文の末尾")).toBeInTheDocument();
+  expect(region.querySelector("button, .cardlink, .who, .ttl")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "確認した" }));
+  expect(onConfirm).toHaveBeenCalledOnce();
+});
+
 it("goes from the showcase through the notice to the game, and back with close", async () => {
   const notes = "【重要事項】必ずご確認ください\n■ 1. 口数\n・**上限**はありません\n＞A×B\n｜送料｜無料｜例外あり\n<b>文字</b>";
   const card = { ...fixture.page.items[0]!, title: "オリポケ鉱山", tags: [{ id, slug: "x", name: "荒さ：マイルド" }] };

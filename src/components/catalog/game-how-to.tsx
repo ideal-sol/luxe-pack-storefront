@@ -31,7 +31,9 @@ export function GameHowTo({ id }: { readonly id: string }) {
     <Link className="gl" href={gameLineupRoute(id)}>排出カードリストを見る<i aria-hidden="true">›</i></Link>
     <p>段ごとの商品と、実際に出た還元率は上のページでご確認いただけます。</p>
   </div>;
-  const play = detail && <GamePlayButton className="gh-play" id={id} title={detail.title}>このガチャで遊ぶ</GamePlayButton>;
+  const play = detail && (detail.publicState === "paused"
+    ? <span className="gh-play" data-paused="true">一時停止中</span>
+    : <GamePlayButton className="gh-play" id={id} title={detail.title}>このガチャで遊ぶ</GamePlayButton>);
   const slots: HowToSlots = {
     links, play,
     pick: <nav aria-label="ゲーム" className="gh-pick">

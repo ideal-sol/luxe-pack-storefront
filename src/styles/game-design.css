@@ -643,6 +643,7 @@
 .game-design.pop-veil .pop { max-height: 100%; width: 100%; }
 .game-design .pop .body { max-height: min(330px, 46dvh); min-height: 0; }
 .game-design .pop .body > :first-child { margin-top: 0; }
+.game-design .pop .body .popttl { margin-inline: 0; }
 .game-design .pop .body p + p { margin-top: 8px; }
 .game-design .pop .body .warn + p, .game-design .pop .body p + .warn, .game-design .pop .body .fml + p { margin-top: 10px; }
 .game-design .pop .fml > span, .game-design .pop .kv .v > span { display: block; }
@@ -684,6 +685,7 @@
 .game-how-to__plain > p { line-height: 1.9; white-space: pre-wrap; }
 .game-how-to__plain .gh-link p { background: none; color: var(--sub); padding: 0; }
 .game-how-to__plain .gh-play { background: linear-gradient(180deg, var(--teal-lt), var(--teal-dd)); border: 0; box-shadow: 0 3px 0 var(--teal-deep); color: #fff; }
+.game-design .gh-play[data-paused="true"] { background: #b8c6c7; border-color: transparent; box-shadow: none; color: var(--ink); text-shadow: none; }
 
 /* ゲーム画面 */
 .gp-bg { padding-bottom: 14px; }
