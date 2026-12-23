@@ -35,7 +35,7 @@ const WALLET_POLLING_INTERVAL_MS = 60_000;
 const PASSIVE_REFRESH_DEDUPE_MS = 250;
 const WALLET_REFRESH_EVENT = "storefront:wallet-refresh";
 
-type WalletRefreshOrigin = "manual" | "passive";
+type WalletRefreshOrigin = "manual" | "passive" | "mutation";
 
 interface WalletRefreshRequest {
   readonly id: symbol;
@@ -111,7 +111,8 @@ export function PointClientProvider({
     if (queued?.sessionUserId === sessionUserId) return queued.promise;
     const id = Symbol("wallet-refresh-trailing");
     const promise = inFlight.promise
-      .then(() => sessionUserIdRef.current === sessionUserId ? startWalletRead("manual") : undefined)
+      .then(() => mountedRef.current && trailingManualRef.current?.id === id && sessionUserIdRef.current === sessionUserId
+        ? startWalletRead("manual") : undefined)
       .finally(() => {
         if (trailingManualRef.current?.id === id) trailingManualRef.current = null;
       });
@@ -147,10 +148,15 @@ export function PointClientProvider({
 
   useEffect(() => {
     if (!client || !sessionUserId) return;
-    const handleWalletRefresh = () => void refreshWallet();
+    const handleWalletRefresh = () => {
+      // A confirmed mutation postdates any pending read. Supersede it and
+      // its queued follow-up so only the new request can publish a balance.
+      trailingManualRef.current = null;
+      void startWalletRead("mutation");
+    };
     document.addEventListener(WALLET_REFRESH_EVENT, handleWalletRefresh);
     return () => document.removeEventListener(WALLET_REFRESH_EVENT, handleWalletRefresh);
-  }, [client, refreshWallet, sessionUserId]);
+  }, [client, sessionUserId, startWalletRead]);
 
   useEffect(() => {
     if (!client || !sessionUserId) return;

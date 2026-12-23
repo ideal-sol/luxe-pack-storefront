@@ -221,6 +221,47 @@ it("sends paired balances, independent action and current prize state, and filte
   expect(last()).toMatchObject({ type: "balanceUpdate", requestId: balance.requestId, playerKey });
 });
 
+it("refreshes the wallet only for verified commits, including recovery after lost responses", async () => {
+  await connect();
+  const refresh = vi.fn();
+  const listener = new AbortController();
+  document.addEventListener("storefront:wallet-refresh", refresh, { signal: listener.signal });
+  try {
+    const lost = () => Promise.reject(new Error("response lost"));
+    plan("spins", lost);
+    plan("status", { ...fixture.playing, spinRequestId: "unrelated" },
+      { outcome: "error", code: "RESULT_PENDING", spinRequestId, message: "確認中" }, fixture.playing,
+      { ...fixture.converted, balanceCoin: undefined, balanceSeq: undefined });
+    for (const request of [spin, query, query]) {
+      emit(request);
+      await tick();
+      expect(refresh).not.toHaveBeenCalled();
+    }
+    emit(query);
+    await tick();
+    expect(refresh).toHaveBeenCalledOnce();
+    plan("card-action", fixture.kept, { ...fixture.kept, prizeStatus: "converted" },
+      { ...fixture.converted, action: null }, { ...fixture.converted, roundPhase: "choosing" },
+      { outcome: "error", code: "CONVERT_FAILED", spinRequestId, roundId, message: "失敗" }, lost);
+    for (const request of [end, { ...action, action: "keep" }, action, action, action, action, action]) {
+      emit(request);
+      await tick();
+      expect(refresh).toHaveBeenCalledOnce();
+    }
+    emit(query);
+    await tick();
+    expect(refresh).toHaveBeenCalledTimes(2);
+    plan("card-action", () => delayed(json(fixture.converted), 100));
+    emit(action);
+    await tick();
+    host.dispose();
+    await tick(100);
+    expect(refresh).toHaveBeenCalledTimes(2);
+  } finally {
+    listener.abort();
+  }
+});
+
 it("refreshes after BET_UNAVAILABLE and keeps SMS outside the frame", async () => {
   await connect();
   plan("spins", { outcome: "error", spinRequestId, code: "BET_UNAVAILABLE", message: "更新" });
