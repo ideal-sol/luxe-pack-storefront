@@ -531,7 +531,7 @@ describe("game cards", () => {
   });
   const first = response({ items: [card], nextCursor: "+/a=" });
   const last = response({ items: [second], nextCursor: null });
-  it.each([PublicHome, GachaCatalog])("keeps login, regular, charge, game and ended groups %#", async View => {
+  it.each([PublicHome, GachaCatalog])("orders game, login, regular, charge and ended groups %#", async View => {
     const listGameGachas = vi.fn().mockResolvedValue(response({ items: [card, card, second], nextCursor: null }));
     const client = publicClient({
       listGameGachas,
@@ -545,8 +545,11 @@ describe("game cards", () => {
     await screen.findByText("鉱山");
     await waitFor(() => expect(container.querySelectorAll(".oripa-card")).toHaveLength(6));
     const links = [...container.querySelectorAll(".oripa-card a")].map(a => a.getAttribute("href"));
-    expect(links[0]).toContain("login-gachas");
-    expect(links.slice(3, 5)).toEqual([card, second].map(item => "/game-gachas/" + item.id));
+    // ゲーム → ログインボーナス・新規限定 → 通常（新着順） → 販売終了（2026-12-23 先方のご要望）
+    expect(links.slice(0, 2)).toEqual([card, second].map(item => "/game-gachas/" + item.id));
+    expect(links[2]).toContain("login-gachas");
+    expect(container.querySelectorAll(".oripa-card")[5]).toHaveTextContent("販売終了");
+    expect(container.querySelectorAll(".oripa-card")[4]).not.toHaveTextContent("販売終了");
     expect(container.querySelectorAll(".game-card .oripa-charge, .game-card[data-highlight=true]")).toHaveLength(0);
     expect(container.querySelector(".oripa-charge")).toBeInTheDocument();
     expect(screen.getAllByText("300〜5,000 コイン")).toHaveLength(2);

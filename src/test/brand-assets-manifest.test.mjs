@@ -5,18 +5,24 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { generateBrandManifest, serializeBrandManifest, verifyBrandManifest, manifestPath } from "../../scripts/brand-assets.mjs";
 
-it("checks all 55 paths, keys, MIME signatures, bytes and SHA-256 against retained files", () => {
+it("checks all 116 paths, keys, MIME signatures, bytes and SHA-256 against retained files", () => {
   const text = readFileSync(manifestPath, "utf8");
   const manifest = JSON.parse(text);
   verifyBrandManifest(manifest);
-  expect(manifest.files).toHaveLength(55);
+  expect(manifest.files).toHaveLength(116);
+  const game = manifest.files.filter(file => file.relative_path.startsWith("game/"));
+  expect(game).toHaveLength(61);
+  const series = { ...manifest, version: "sha256-a43faa769f2abfb4903f6f99182ecc2fe741376b28388582444aec02ff9646ae",
+    files: manifest.files.filter(file => !game.includes(file)) };
+  expect(createHash("sha256").update(serializeBrandManifest(series)).digest("hex"))
+    .toBe("ad2f4c56a0181d51b2a8215a1c1f51f94674d7dc2ec4257dd44f858f9cbe8927");
   const added = manifest.files.filter(file => /^effects\/(iseki|battle|orika)_/.test(file.relative_path));
   expect(added).toHaveLength(15);
   expect(new Set(added.map(file => file.sha256)).size).toBe(15);
   const prior = {
     ...manifest,
     version: "sha256-9780b2265ceb442cfec5dae0713c50f30387bec3223b4046ed54f4fcea47bc45",
-    files: manifest.files.filter(file => !added.includes(file)),
+    files: series.files.filter(file => !added.includes(file)),
   };
   expect(prior.files).toHaveLength(40);
   expect(createHash("sha256").update(serializeBrandManifest(prior)).digest("hex"))
@@ -24,7 +30,7 @@ it("checks all 55 paths, keys, MIME signatures, bytes and SHA-256 against retain
   const cardManifest = {
     ...manifest,
     version: "sha256-20f54ff39b4ae5e8d9a7272494fd9914df0f8835d780729f22ca1a3006566ac3",
-    files: manifest.files.filter((file) => !file.relative_path.startsWith("effects/")),
+    files: series.files.filter((file) => !file.relative_path.startsWith("effects/")),
   };
   expect(cardManifest.files).toHaveLength(35);
   expect(createHash("sha256").update(serializeBrandManifest(cardManifest)).digest("hex"))
@@ -74,11 +80,11 @@ it("preserves all prior immutable keys and rejects modified supplied logos or ex
     writeFileSync(join(root, "mark.svg"), `${readFileSync(join(root, "mark.svg"), "utf8")}\n`);
     expect(() => generateBrandManifest(root)).toThrow("Existing Brand assets changed");
     writeFileSync(join(root, "extra.svg"), "<svg />");
-    expect(() => generateBrandManifest(root)).toThrow("exactly 55");
+    expect(() => generateBrandManifest(root)).toThrow("exactly 116");
     unlinkSync(join(root, "extra.svg"));
     writeFileSync(join(root, "mark.svg"), "wrong format");
     expect(() => generateBrandManifest(root)).toThrow("MIME");
     unlinkSync(join(root, "mark.svg"));
-    expect(() => generateBrandManifest(root)).toThrow("exactly 55");
+    expect(() => generateBrandManifest(root)).toThrow("exactly 116");
   } finally { rmSync(root, { recursive: true, force: true }); }
 });

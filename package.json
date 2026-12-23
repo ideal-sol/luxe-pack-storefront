@@ -44,7 +44,7 @@
     "next": "16.4.5",
     "react": "19.2.8",
     "react-dom": "19.2.8",
-    "sanitize-html": "2.18.1"
+    "sanitize-html": "2.18.2"
   },
   "devDependencies": {
     "@oripa/site-schema": "file:vendor/oripa/MIG-063B/oripa-site-schema-2.0.0-alpha.23.tgz",
@@ -56,7 +56,7 @@
     "@types/node": "22.20.1",
     "@types/react": "19.2.18",
     "@types/react-dom": "19.2.4",
-    "@types/sanitize-html": "2.16.1",
+    "@types/sanitize-html": "2.16.2",
     "eslint": "9.39.4",
     "eslint-config-next": "16.3.8",
     "jsdom": "30.0.1",
@@ -70,6 +70,8 @@
       "@oripa/site-schema@2.0.0-alpha.23": "file:vendor/oripa/MIG-063B/oripa-site-schema-2.0.0-alpha.23.tgz",
       "@oripa/storefront-client@2.0.0-alpha.64": "file:vendor/oripa/GAMECAT-20261219/oripa-storefront-client-2.0.0-alpha.64.tgz",
       "fast-uri@<3.1.7": "3.1.7",
+      "domutils@>=4.0.0 <4.1.0": "4.1.2",
+      "parse5@>=8.0.0 <8.1.1": "8.1.1",
       "undici@>=8.0.0 <8.12.2": "8.12.2",
       "nanoid@<3.3.18": "3.3.18",
       "sharp@<0.35.5": "0.35.5",

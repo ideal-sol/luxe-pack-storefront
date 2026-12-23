@@ -346,7 +346,7 @@ describe("production CDN build authority", () => {
     });
     expect(result.stderr).toBe("");
     expect(result.status).toBe(0);
-    expect(brandAssetVersion).toBe("sha256-a43faa769f2abfb4903f6f99182ecc2fe741376b28388582444aec02ff9646ae");
+    expect(brandAssetVersion).toBe("sha256-a69db1460a1bf7f9520fb8d82790c13553b5f09c84b08c5991ce4a4e4f3dd5b5");
     expect(workflow).toContain("sha256-9780b2265ceb442cfec5dae0713c50f30387bec3223b4046ed54f4fcea47bc45");
     expect(workflow).toContain("sha256-e14476bb46508a7f82edab331cda7fb1b3071bda8dc63b4be693466d7ab92d12");
     expect(workflow).toContain(brandAssetVersion);
@@ -398,6 +398,7 @@ describe("production CDN build authority", () => {
     "card35", "tampered-card35", "wrong-card-key", "missing-card",
     "effects40", "tampered-effects40",
     "effects55", "tampered-effects55", "moved-pokezou",
+    "games116", "tampered-games116", "moved-series",
     "unknown-version", "missing-client", "missing-server", "moved-existing", "wrong-new-prefix", "duplicate-path",
   ])("checks compiled CDN literals in both bundle surfaces: %s", (mode) => {
     expect(bundleValidation).toBeTruthy();
@@ -406,7 +407,12 @@ describe("production CDN build authority", () => {
       mkdirSync(join(root, "src/lib"), { recursive: true });
       const manifest = JSON.parse(readFileSync("src/lib/brand-assets.manifest.json", "utf8"));
       // Reconstruct each earlier manifest with its original immutable keys.
-      const withEffects = ["effects40", "tampered-effects40", "effects55", "tampered-effects55", "moved-pokezou"].includes(mode);
+      const withGames = ["games116", "tampered-games116", "moved-series"].includes(mode);
+      if (!withGames) {
+        manifest.version = "sha256-a43faa769f2abfb4903f6f99182ecc2fe741376b28388582444aec02ff9646ae";
+        manifest.files = manifest.files.filter((file: { relative_path: string }) => !file.relative_path.startsWith("game/"));
+      }
+      const withEffects = withGames || ["effects40", "tampered-effects40", "effects55", "tampered-effects55", "moved-pokezou"].includes(mode);
       if (mode === "effects40" || mode === "tampered-effects40") {
         manifest.version = "sha256-9780b2265ceb442cfec5dae0713c50f30387bec3223b4046ed54f4fcea47bc45";
         manifest.files = manifest.files.filter((file: { relative_path: string }) =>
@@ -442,6 +448,11 @@ describe("production CDN build authority", () => {
       if (mode === "tampered-card35") visa.sha256 = "0".repeat(64);
       if (mode === "tampered-effects40") manifest.files.find((file: { relative_path: string }) => file.relative_path.startsWith("effects/")).sha256 = "0".repeat(64);
       if (mode === "tampered-effects55") manifest.files.find((file: { relative_path: string }) => file.relative_path === "effects/orika_niji.webp").sha256 = "0".repeat(64);
+      if (mode === "tampered-games116") manifest.files.find((file: { relative_path: string }) => file.relative_path.startsWith("game/")).sha256 = "0".repeat(64);
+      if (mode === "moved-series") {
+        const original = manifest.files.find((file: { relative_path: string }) => file.relative_path === "effects/orika_niji.webp");
+        original.object_key = `static-assets/brand/${manifest.version}/${original.relative_path}`;
+      }
       if (mode === "moved-pokezou") {
         const original = manifest.files.find((file: { relative_path: string }) => file.relative_path === "effects/pokezou_ramen.webp");
         original.object_key = `static-assets/brand/${manifest.version}/${original.relative_path}`;
@@ -456,7 +467,7 @@ describe("production CDN build authority", () => {
       const result = spawnSync(process.execPath, ["--input-type=module"], {
         cwd: root, input: bundleValidation, env: cdnEnvironment(dynamicBase, staticBase), encoding: "utf8",
       });
-      expect(result.status === 0).toBe(["valid", "valid-legacy", "payment27", "candidate29", "card35", "effects40", "effects55"].includes(mode));
+      expect(result.status === 0).toBe(["valid", "valid-legacy", "payment27", "candidate29", "card35", "effects40", "effects55", "games116"].includes(mode));
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

@@ -3,8 +3,12 @@ import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join, extname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const BRAND_FILE_COUNT = 55;
+export const BRAND_FILE_COUNT = 116;
 export const POKEZOU_BRAND_VERSION = "sha256-9780b2265ceb442cfec5dae0713c50f30387bec3223b4046ed54f4fcea47bc45";
+export const SERIES_BRAND_VERSION = "sha256-a43faa769f2abfb4903f6f99182ecc2fe741376b28388582444aec02ff9646ae";
+// ゲームオリパのデザイン（2026-12-23）の絵。61点の内容をまとめて固定する。
+const isGameImage = (path) => path.startsWith("game/");
+export const GAME_IMAGES_SHA256 = "de845d1446e5ab2e3d676bee80ad3a4897b273f6a5b3c563765575b3109c3f24";
 const NEW_SERIES_IMAGE_PATHS = new Map([
   ["effects/battle_hiza.webp", "2769f5d4aa40a5690906a8dd831307cb7b8a1049f46e1ca950e7b136aca01377"],
   ["effects/battle_shogeki.webp", "2d6f3b0e689d4cba6b52728c560cc344bb0137d34229634b5a1fae80da29ea14"],
@@ -54,7 +58,7 @@ export const CARD_BRAND_IMAGE_PATHS = new Map([
 ]);
 export const manifestPath = "src/lib/brand-assets.manifest.json";
 const digest = (bytes) => createHash("sha256").update(bytes).digest("hex");
-const types = { ".webp": "image/webp", ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon" };
+const types = { ".jpg": "image/jpeg", ".webp": "image/webp", ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon" };
 
 function filesIn(root, prefix = "") {
   return readdirSync(join(root, prefix), { withFileTypes: true }).flatMap((entry) => {
@@ -68,6 +72,7 @@ function filesIn(root, prefix = "") {
 function contentType(path, bytes) {
   const extension = extname(path);
   const valid = {
+    ".jpg": bytes.subarray(0, 3).equals(Buffer.from([255, 216, 255])),
     ".png": bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])),
     ".ico": bytes.subarray(0, 4).equals(Buffer.from([0, 0, 1, 0])),
     ".webp": bytes.toString("ascii", 0, 4) === "RIFF" && bytes.toString("ascii", 8, 12) === "WEBP",
@@ -85,7 +90,9 @@ export function generateBrandManifest(root = "public/brand") {
     const bytes = readFileSync(join(root, relative_path));
     return { relative_path, content_type: contentType(relative_path, bytes), byte_size: bytes.length, sha256: digest(bytes) };
   });
-  const effectPrior = entries.filter(entry => !NEW_SERIES_IMAGE_PATHS.has(entry.relative_path));
+  const gameImages = entries.filter(entry => isGameImage(entry.relative_path));
+  const seriesPrior = entries.filter(entry => !isGameImage(entry.relative_path));
+  const effectPrior = seriesPrior.filter(entry => !NEW_SERIES_IMAGE_PATHS.has(entry.relative_path));
   const cardPrior = effectPrior.filter(entry => !EFFECT_IMAGE_PATHS.has(entry.relative_path));
   const flowPrior = cardPrior.filter(entry => !CARD_BRAND_IMAGE_PATHS.has(entry.relative_path));
   const paymentPrior = flowPrior.filter(entry => !FLOW_STEP_IMAGE_PATHS.has(entry.relative_path));
@@ -123,12 +130,19 @@ export function generateBrandManifest(root = "public/brand") {
   if (effectPrior.length !== 40 || `sha256-${digest(JSON.stringify(effectPrior))}` !== POKEZOU_BRAND_VERSION) {
     throw new Error("Existing effect assets changed; allocate a new immutable asset version");
   }
+  if (seriesPrior.length !== 55 || `sha256-${digest(JSON.stringify(seriesPrior))}` !== SERIES_BRAND_VERSION) {
+    throw new Error("Existing effect series assets changed; allocate a new immutable asset version");
+  }
+  if (gameImages.length !== 61 || digest(JSON.stringify(gameImages)) !== GAME_IMAGES_SHA256) {
+    throw new Error("Game design image changed; allocate a new immutable asset version");
+  }
   return {
     schema_version: 1,
     version,
     files: entries.map((entry) => {
       const path = entry.relative_path;
-      const assetVersion = NEW_SERIES_IMAGE_PATHS.has(path) ? version
+      const assetVersion = isGameImage(path) ? version
+        : NEW_SERIES_IMAGE_PATHS.has(path) ? SERIES_BRAND_VERSION
         : EFFECT_IMAGE_PATHS.has(path) ? POKEZOU_BRAND_VERSION
         : CARD_BRAND_IMAGE_PATHS.has(path) ? CARD_BRAND_VERSION
         : FLOW_STEP_IMAGE_PATHS.has(path) ? FLOW_STEP_BRAND_VERSION

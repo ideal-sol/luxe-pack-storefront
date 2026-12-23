@@ -32,7 +32,7 @@ export type GachaSummaryCollection = Schemas["GachaSummaryCollection"];
 
 export type PublicCatalogAdapter = Pick<
   StorefrontCatalogClient,
-  "listGameGachas" | "getGameLineup" | "listLoginGachas" | "getLoginGacha" | "getGacha" | "getGachaBySlug" | "getGachaPresentation" | "listGachaCategories" | "listGachaTags" | "listGachas"
+  "listGameGachas" | "getGameGacha" | "getGameLineup" | "listLoginGachas" | "getLoginGacha" | "getGacha" | "getGachaBySlug" | "getGachaPresentation" | "listGachaCategories" | "listGachaTags" | "listGachas"
 > & Pick<
   StorefrontContentContactClient,
   "getNotice" | "getStaticPage" | "listBanners" | "listFooterPages" | "listNotices"
@@ -44,6 +44,7 @@ export function createPublicCatalogAdapter(transport: StorefrontTransport, gameT
   const content = createStorefrontContentContactClient(transport);
   return {
     listGameGachas: games.listGameGachas,
+    getGameGacha: games.getGameGacha,
     getGameLineup: games.getGameLineup,
     listLoginGachas: catalog.listLoginGachas,
     getLoginGacha: catalog.getLoginGacha,

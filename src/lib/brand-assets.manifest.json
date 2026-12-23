@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "sha256-a43faa769f2abfb4903f6f99182ecc2fe741376b28388582444aec02ff9646ae",
+  "version": "sha256-a69db1460a1bf7f9520fb8d82790c13553b5f09c84b08c5991ce4a4e4f3dd5b5",
   "files": [
     {
       "relative_path": "effects/battle_hiza.webp",
@@ -148,6 +148,433 @@
       "byte_size": 20664,
       "sha256": "a3cdac3841d320a664021c9c0dd28a87508ed65768cfc4b53c7d6a5798bf89fb",
       "object_key": "static-assets/brand/sha256-5d603bd6eab81d6ddca776af3a5a875a9c4840859e1f57c054047f29f081df63/fukumaru_hashiru.webp"
+    },
+    {
+      "relative_path": "game/asobi/kouzan_houseki_pc_loop.jpg",
+      "content_type": "image/jpeg",
+      "byte_size": 343296,
+      "sha256": "5dbd50d6b12d09b8120e19fbdf2440a7b9b1e90f5dcb45182170972a7bc9ec46",
+      "object_key": "static-assets/brand/sha256-a69db1460a1bf7f9520fb8d82790c13553b5f09c84b08c5991ce4a4e4f3dd5b5/game/asobi/kouzan_houseki_pc_loop.jpg"
+    },
+    {
+      "relative_path": "game/asobi/kouzan_houseki_sp_loop.jpg",
+      "content_type": "image/jpeg",
+      "byte_size": 366351,
+      "sha256": "feadc1412173f715dec57e36322d893743beac10260224b3c9bf987ac05e90ae",
+      "object_key": "static-assets/brand/sha256-a69db1460a1bf7f9520fb8d82790c13553b5f09c84b08c5991ce4a4e4f3dd5b5/game/asobi/kouzan_houseki_sp_loop.jpg"
+    },
+    {
+      "relative_path": "game/asobi/kouzan_hyoshi_pc.jpg",
+      "content_type": "image/jpeg",
+      "byte_size": 376413,
+      "sha256": "a6737276b2a97ab503b5ec5305715490e3d378c86c24013ba209545b21f48f21",
+      "object_key": "static-assets/brand/sha256-a69db1460a1bf7f9520fb8d82790c13553b5f09c84b08c5991ce4a4e4f3dd5b5/game/asobi/kouzan_hyoshi_pc.jpg"
+    },
+    {
+      "relative_path": "game/asobi/kouzan_hyoshi_sp.jpg",
+      "content_type": "image/jpeg",
+      "byte_size": 293108,
+      "sha256": "7621df9b76569aad1f7ea5ae880ff952cd2f072128a7bd0aea54b99f3a0617c9",
+      "object_key": "static-assets/brand/sha256-a69db1460a1bf7f9520fb8d82790c13553b5f09c84b08c5991ce4a4e4f3dd5b5/game/asobi/kouzan_hyoshi_sp.jpg"
+    },
+    {
+      "relative_path": "game/asobi/kouzan_koudou_pc.jpg",
+      "content_type": "image/jpeg",
+      "byte_size": 305995,
+      "sha256": "a0d09f7da7fae9f552f3b210500dc182eab34dfe2dfb5f811227317aab542ea5",
+      "object_key": "static-assets/brand/sha256-a69db1460a1bf7f9520fb8d82790c13553b5f09c84b08c5991ce4a4e4f3dd5b5/game/asobi/kouzan_koudou_pc.jpg"
+    },
+    {
+      "relative_path": "game/asobi/kouzan_suisho_pc_loop.jpg",
+      "content_type": "image/jpeg",
+      "byte_size": 350648,
+      "sha256": "f69416d41b656ef065bcce0d2303d1bb142a92cc9ebbc74c05336a6ed6c6eb19",
+      "object_key": "static-assets/brand/sha256-a69db1460a1bf7f9520fb8d82790c13553b5f09c84b08c5991ce4a4e4f3dd5b5/game/asobi/kouzan_suisho_pc_loop.jpg"
+    },
+    {
+      "relative_path": "game/asobi/kouzan_suisho_sp_loop.jpg",
+      "content_type": "image/jpeg",
+      "byte_size": 348301,
+      "sha256": "522a30e2d8de5bab2f1bcf3486be97540f7f90611f2e5d5eaa9d71a728ef93fe",
+      "object_key": "static-assets/brand/sha256-a69db1460a1bf7f9520fb8d82790c13553b5f09c84b08c5991ce4a4e4f3dd5b5/game/asobi/kouzan_suisho_sp_loop.jpg"
+    },
+    {
+      "relative_path": "game/asobi/kouzan_takara_pc.jpg",
+      "content_type": "image/jpeg",
+      "byte_size": 274971,
+      "sha256": "aceaa8c71f272f6cd934a7be4c08d60203237367c75bee577690ba83e514ada9",
+      "object_key": "static-assets/brand/sha256-a69db1460a1bf7f9520fb8d82790c13553b5f09c84b08c5991ce4a4e4f3dd5b5/game/asobi/kouzan_takara_pc.jpg"
+    },
+    {
+      "relative_path": "game/asobi/kouzan_takara_sp.jpg",
+      "content_type": "image/jpeg",
+      "byte_size": 218953,
+      "sha256": "461c63ddab59e1e54f4602e19891c19ed416f9d4b8c9001a74220837345470d2",
+      "object_key": "static-assets/brand/sha256-a69db1460a1bf7f9520fb8d82790c13553b5f09c84b08c5991ce4a4e4f3dd5b5/game/asobi/kouzan_takara_sp.jpg"
+    },
+    {
+      "relative_path": "game/asobi/obi_1.webp",
+      "content_type": "image/webp",
+      "byte_size": 20194,
+      "sha256": "847bd9cbddb3ea0b50f8ba23b7ff7a73f9389f4986f93f1e371be05645e7a769",
+      "object_key": "static-assets/brand/sha256-a69db1460a1bf7f9520fb8d82790c13553b5f09c84b08c5991ce4a4e4f3dd5b5/game/asobi/obi_1.webp"
+    },
+    {
+      "relative_path": "game/asobi/obi_2.webp",
+      "content_type": "image/webp",
+      "byte_size": 22350,
+      "sha256": "6ad49ca9ebef4180152bea8eac8131dc26e63e9a42c39339aa7c2870a7dd6582",
+      "object_key": "static-assets/brand/sha256-a69db1460a1bf7f9520fb8d82790c13553b5f09c84b08c5991ce4a4e4f3dd5b5/game/asobi/obi_2.webp"
+    },
+    {
+      "relative_path": "game/asobi/obi_3.webp",
+      "content_type": "image/webp",
+      "byte_size": 24356,
+      "sha256": "074c21ac74bf445a1ff86e4a11523d5a920916f5f986df6973674d9b164b28e6",
+      "object_key": "static-assets/brand/sha256-a69db1460a1bf7f9520fb8d82790c13553b5f09c84b08c5991ce4a4e4f3dd5b5/game/asobi/obi_3.webp"
+    },
+    {
+      "relative_path": "game/asobi/obi_c.webp",
+      "content_type": "image/webp",
+      "byte_size": 30160,
+      "sha256": "8740f4ee7ccc8d7873caa890407f00cbf05cb92ea6cb6c3a94ca44eb77944916",
+      "object_key": "static-assets/brand/sha256-a69db1460a1bf7f9520fb8d82790c13553b5f09c84b08c5991ce4a4e4f3dd5b5/game/asobi/obi_c.webp"
+    },
+    {
+      "relative_path": "game/asobi/rush_hyoshi_pc.jpg",
+      "content_type": "image/jpeg",
+      "byte_size": 337999,
+      "sha256": "ced3096a20468c0a3e97fd81b91e5cff820f774dfb2531b2027dcbb4233f381e",
+      "object_key": "static-assets/brand/sha256-a69db1460a1bf7f9520fb8d82790c13553b5f09c84b08c5991ce4a4e4f3dd5b5/game/asobi/rush_hyoshi_pc.jpg"
+    },
+    {
+      "relative_path": "game/asobi/rush_hyoshi_sp.jpg",
+      "content_type": "image/jpeg",
+      "byte_size": 325773,
+      "sha256": "520ea5a526b1b0b7a278e592dac36b1084a8903569dfda6960dcef2198985405",
+      "object_key": "static-assets/brand/sha256-a69db1460a1bf7f9520fb8d82790c13553b5f09c84b08c5991ce4a4e4f3dd5b5/game/asobi/rush_hyoshi_sp.jpg"
+    },
+    {
+      "relative_path": "game/asobi/rush_kashi_pc.jpg",
+      "content_type": "image/jpeg",
+      "byte_size": 202055,
+      "sha256": "61d39bf77101c84fe5361b4305a10ed687c4f6c7339b01e125b9cdd30e55bc85",
+      "object_key": "static-assets/brand/sha256-a69db1460a1bf7f9520fb8d82790c13553b5f09c84b08c5991ce4a4e4f3dd5b5/game/asobi/rush_kashi_pc.jpg"
+    },
+    {
+      "relative_path": "game/asobi/rush_kashi_pc_loop.jpg",
+      "content_type": "image/jpeg",
+      "byte_size": 403369,
+      "sha256": "107aae7a3017876173c55c0d7cb3a6e684d8c2cc4964f27ea3f45cd757695e15",
+      "object_key": "static-assets/brand/sha256-a69db1460a1bf7f9520fb8d82790c13553b5f09c84b08c5991ce4a4e4f3dd5b5/game/asobi/rush_kashi_pc_loop.jpg"
+    },
+    {
+      "relative_path": "game/asobi/rush_kashi_sp_loop.jpg",
+      "content_type": "image/jpeg",
+      "byte_size": 445353,
+      "sha256": "bf7a70d31bffd42e5016c771595288440f3ad9160def5c9451aa6a14beb90784",
+      "object_key": "static-assets/brand/sha256-a69db1460a1bf7f9520fb8d82790c13553b5f09c84b08c5991ce4a4e4f3dd5b5/game/asobi/rush_kashi_sp_loop.jpg"
+    },
+    {
+      "relative_path": "game/asobi/rush_shiro_pc.jpg",
+      "content_type": "image/jpeg",
+      "byte_size": 179591,
+      "sha256": "16a77f6e4a0620e90a59b112e13911e5330c65183991e1e2ee54ccf6fdabcb9a",
+      "object_key": "static-assets/brand/sha256-a69db1460a1bf7f9520fb8d82790c13553b5f09c84b08c5991ce4a4e4f3dd5b5/game/asobi/rush_shiro_pc.jpg"
+    },
+    {
+      "relative_path": "game/asobi/rush_shiro_sp.jpg",
+      "content_type": "image/jpeg",
+      "byte_size": 194653,
+      "sha256": "e6492bcc9d20d28931d4dc3210810b73eff2dfd35e24a779be6555f545201bb8",
+      "object_key": "static-assets/brand/sha256-a69db1460a1bf7f9520fb8d82790c13553b5f09c84b08c5991ce4a4e4f3dd5b5/game/asobi/rush_shiro_sp.jpg"
+    },
+    {
+      "relative_path": "game/buhin/bomb_sq.webp",
+      "content_type": "image/webp",
+      "byte_size": 4714,
+      "sha256": "7d6afc105803ec5aa3c243a099efa9d810d4d9e2a37cc5a0a9fec98e13136a7d",
+      "object_key": "static-assets/brand/sha256-a69db1460a1bf7f9520fb8d82790c13553b5f09c84b08c5991ce4a4e4f3dd5b5/game/buhin/bomb_sq.webp"
+    },
+    {
+      "relative_path": "game/buhin/c_bagcandy.webp",
+      "content_type": "image/webp",
+      "byte_size": 6820,
+      "sha256": "4a9d0f2531bb4d5d68501dde0a6d2f262e94cb97cdaab34f4f5e67aa1cf5cb85",
+      "object_key": "static-assets/brand/sha256-a69db1460a1bf7f9520fb8d82790c13553b5f09c84b08c5991ce4a4e4f3dd5b5/game/buhin/c_bagcandy.webp"
+    },
+    {
+      "relative_path": "game/buhin/c_blue.webp",
+      "content_type": "image/webp",
+      "byte_size": 8044,
+      "sha256": "c1788a9901399b874a1d6794d0bec26fee0ceff72a95fe412b1474b3b810b439",
+      "object_key": "static-assets/brand/sha256-a69db1460a1bf7f9520fb8d82790c13553b5f09c84b08c5991ce4a4e4f3dd5b5/game/buhin/c_blue.webp"
+    },
+    {
+      "relative_path": "game/buhin/c_fukuame.webp",
+      "content_type": "image/webp",
+      "byte_size": 8790,
+      "sha256": "34d175ede9d88162e0769bd53659a37f41cabfa8170f87d4b4bc04523f582a05",
+      "object_key": "static-assets/brand/sha256-a69db1460a1bf7f9520fb8d82790c13553b5f09c84b08c5991ce4a4e4f3dd5b5/game/buhin/c_fukuame.webp"
+    },
+    {
+      "relative_path": "game/buhin/c_heart.webp",
+      "content_type": "image/webp",
+      "byte_size": 9770,
+      "sha256": "e77314b11fe10f768dbd5f208b810b212d03278b78f49f6e898c6a5480b1f7ad",
+      "object_key": "static-assets/brand/sha256-a69db1460a1bf7f9520fb8d82790c13553b5f09c84b08c5991ce4a4e4f3dd5b5/game/buhin/c_heart.webp"
+    },
+    {
+      "relative_path": "game/buhin/c_jelly.webp",
+      "content_type": "image/webp",
+      "byte_size": 4476,
+      "sha256": "8dc07629246c1f7abfda3355800f5ef48b1bc939eb66399501d29c11920b32fb",
+      "object_key": "static-assets/brand/sha256-a69db1460a1bf7f9520fb8d82790c13553b5f09c84b08c5991ce4a4e4f3dd5b5/game/buhin/c_jelly.webp"
+    },
+    {
+      "relative_path": "game/buhin/c_rainbow.webp",
+      "content_type": "image/webp",
+      "byte_size": 7070,
+      "sha256": "f372c4dbb41f503ca65c364bced85d50f8220a2f52162a166372813f13939524",
+      "object_key": "static-assets/brand/sha256-a69db1460a1bf7f9520fb8d82790c13553b5f09c84b08c5991ce4a4e4f3dd5b5/game/buhin/c_rainbow.webp"
+    },
+    {
+      "relative_path": "game/buhin/c_swirlcandy.webp",
+      "content_type": "image/webp",
+      "byte_size": 7512,
+      "sha256": "de1eda7f33c5e04c7707cd0dcc3508014cddac17747bab0e236f2f3e17b4f6cc",
+      "object_key": "static-assets/brand/sha256-a69db1460a1bf7f9520fb8d82790c13553b5f09c84b08c5991ce4a4e4f3dd5b5/game/buhin/c_swirlcandy.webp"
+    },
+    {
+      "relative_path": "game/buhin/chestopen_sq.webp",
+      "content_type": "image/webp",
+      "byte_size": 4710,
+      "sha256": "771b575fc61680416eb68f252cdce66cbdaba67cc7502ab25ff95e74ada69dc8",
+      "object_key": "static-assets/brand/sha256-a69db1460a1bf7f9520fb8d82790c13553b5f09c84b08c5991ce4a4e4f3dd5b5/game/buhin/chestopen_sq.webp"
+    },
+    {
+      "relative_path": "game/buhin/dia_sq.webp",
+      "content_type": "image/webp",
+      "byte_size": 4490,
+      "sha256": "abc2f13f8315969d4b9d6ec51dc34b2440c4793e0c2b92d18da43b5b8a424eec",
+      "object_key": "static-assets/brand/sha256-a69db1460a1bf7f9520fb8d82790c13553b5f09c84b08c5991ce4a4e4f3dd5b5/game/buhin/dia_sq.webp"
+    },
+    {
+      "relative_path": "game/buhin/gold_sq.webp",
+      "content_type": "image/webp",
+      "byte_size": 4428,
+      "sha256": "689cb0ab07aea45f963b77c288045c0a9df1bf19cd225f82027cf7f4f07cf48b",
+      "object_key": "static-assets/brand/sha256-a69db1460a1bf7f9520fb8d82790c13553b5f09c84b08c5991ce4a4e4f3dd5b5/game/buhin/gold_sq.webp"
+    },
+    {
+      "relative_path": "game/buhin/i_book.webp",
+      "content_type": "image/webp",
+      "byte_size": 11052,
+      "sha256": "751c46aa4a16fb87d90b026ff9a1cba7ec285e734a1065491740ccc8e15a4f88",
+      "object_key": "static-assets/brand/sha256-a69db1460a1bf7f9520fb8d82790c13553b5f09c84b08c5991ce4a4e4f3dd5b5/game/buhin/i_book.webp"
+    },
+    {
+      "relative_path": "game/buhin/i_fuku.webp",
+      "content_type": "image/webp",
+      "byte_size": 16084,
+      "sha256": "0f8da3d4482704d35749627467b1ac65ab5dd291e9b2d69032caaf4259dc2a65",
+      "object_key": "static-assets/brand/sha256-a69db1460a1bf7f9520fb8d82790c13553b5f09c84b08c5991ce4a4e4f3dd5b5/game/buhin/i_fuku.webp"
+    },
+    {
+      "relative_path": "game/buhin/i_goldbook.webp",
+      "content_type": "image/webp",
+      "byte_size": 11474,
+      "sha256": "8d78bb8e68f9847dc7eaba3b2cfed92e8a3b20393c998303ffe40cae42c272bf",
+      "object_key": "static-assets/brand/sha256-a69db1460a1bf7f9520fb8d82790c13553b5f09c84b08c5991ce4a4e4f3dd5b5/game/buhin/i_goldbook.webp"
+    },
+    {
+      "relative_path": "game/buhin/i_orika.webp",
+      "content_type": "image/webp",
+      "byte_size": 17032,
+      "sha256": "426036b6799f08653becd9d5b8a7e7e378cc5f6c036b49c53edb513ff9c45f0b",
+      "object_key": "static-assets/brand/sha256-a69db1460a1bf7f9520fb8d82790c13553b5f09c84b08c5991ce4a4e4f3dd5b5/game/buhin/i_orika.webp"
+    },
+    {
+      "relative_path": "game/buhin/i_star.webp",
+      "content_type": "image/webp",
+      "byte_size": 10198,
+      "sha256": "78eb8e096341827adfe25f9ead339f5d3f51f8b868e0b2c1f74de490d23f2af9",
+      "object_key": "static-assets/brand/sha256-a69db1460a1bf7f9520fb8d82790c13553b5f09c84b08c5991ce4a4e4f3dd5b5/game/buhin/i_star.webp"
+    },
+    {
+      "relative_path": "game/buhin/i_tnt.webp",
+      "content_type": "image/webp",
+      "byte_size": 6848,
+      "sha256": "63dfaaee839725f4e2f29d078e1725376d06203911e5f80ba772b6b4ae32e815",
+      "object_key": "static-assets/brand/sha256-a69db1460a1bf7f9520fb8d82790c13553b5f09c84b08c5991ce4a4e4f3dd5b5/game/buhin/i_tnt.webp"
+    },
+    {
+      "relative_path": "game/buhin/i_zou.webp",
+      "content_type": "image/webp",
+      "byte_size": 15078,
+      "sha256": "f42e996d64b64c8666116b67f425b9091f7134cdb47f0018cc7a777128341ac2",
+      "object_key": "static-assets/brand/sha256-a69db1460a1bf7f9520fb8d82790c13553b5f09c84b08c5991ce4a4e4f3dd5b5/game/buhin/i_zou.webp"
+    },
+    {
+      "relative_path": "game/buhin/logo_kouzan.webp",
+      "content_type": "image/webp",
+      "byte_size": 14542,
+      "sha256": "206fafff537de312237149b41cae14dd4c1381d2a2075a65f3ea00d17db2edbc",
+      "object_key": "static-assets/brand/sha256-a69db1460a1bf7f9520fb8d82790c13553b5f09c84b08c5991ce4a4e4f3dd5b5/game/buhin/logo_kouzan.webp"
+    },
+    {
+      "relative_path": "game/buhin/logo_rush.webp",
+      "content_type": "image/webp",
+      "byte_size": 47826,
+      "sha256": "a5deef014bae57a0f6d77b50862427a2b96c2cc06e472322318dec341f1955c1",
+      "object_key": "static-assets/brand/sha256-a69db1460a1bf7f9520fb8d82790c13553b5f09c84b08c5991ce4a4e4f3dd5b5/game/buhin/logo_rush.webp"
+    },
+    {
+      "relative_path": "game/buhin/obs_sq.webp",
+      "content_type": "image/webp",
+      "byte_size": 3552,
+      "sha256": "47e25a7b91a629d35feddcaf7b1e0e7d216aa572f36189875e77a857593292f2",
+      "object_key": "static-assets/brand/sha256-a69db1460a1bf7f9520fb8d82790c13553b5f09c84b08c5991ce4a4e4f3dd5b5/game/buhin/obs_sq.webp"
+    },
+    {
+      "relative_path": "game/buhin/pebble_sq.webp",
+      "content_type": "image/webp",
+      "byte_size": 3588,
+      "sha256": "6e16f7f7a8c3127365336d3483c1384d2087b2b8f70afb3770e02d9ab2720497",
+      "object_key": "static-assets/brand/sha256-a69db1460a1bf7f9520fb8d82790c13553b5f09c84b08c5991ce4a4e4f3dd5b5/game/buhin/pebble_sq.webp"
+    },
+    {
+      "relative_path": "game/buhin/pick_dia_s.webp",
+      "content_type": "image/webp",
+      "byte_size": 6054,
+      "sha256": "4ca33592965d161a929080a23a527449bde74d000bc13451cd6a29216decfa2c",
+      "object_key": "static-assets/brand/sha256-a69db1460a1bf7f9520fb8d82790c13553b5f09c84b08c5991ce4a4e4f3dd5b5/game/buhin/pick_dia_s.webp"
+    },
+    {
+      "relative_path": "game/buhin/pick_obs_s.webp",
+      "content_type": "image/webp",
+      "byte_size": 5724,
+      "sha256": "518cfb169b83bef0485985ed365cba3ec82f841bef4e3953190edeaa605355c3",
+      "object_key": "static-assets/brand/sha256-a69db1460a1bf7f9520fb8d82790c13553b5f09c84b08c5991ce4a4e4f3dd5b5/game/buhin/pick_obs_s.webp"
+    },
+    {
+      "relative_path": "game/buhin/pickgold_s.webp",
+      "content_type": "image/webp",
+      "byte_size": 6086,
+      "sha256": "5217d951a3746460b68ff101f79182af33a3cae2b73ecaacdce07946b2f18016",
+      "object_key": "static-assets/brand/sha256-a69db1460a1bf7f9520fb8d82790c13553b5f09c84b08c5991ce4a4e4f3dd5b5/game/buhin/pickgold_s.webp"
+    },
+    {
+      "relative_path": "game/buhin/pickiron_s.webp",
+      "content_type": "image/webp",
+      "byte_size": 5700,
+      "sha256": "42c0444cd5f18adf8f7bd0b3fe0ef97134ab078d675c4dce0ac1e7dfee347800",
+      "object_key": "static-assets/brand/sha256-a69db1460a1bf7f9520fb8d82790c13553b5f09c84b08c5991ce4a4e4f3dd5b5/game/buhin/pickiron_s.webp"
+    },
+    {
+      "relative_path": "game/buhin/pickwood_s.webp",
+      "content_type": "image/webp",
+      "byte_size": 5936,
+      "sha256": "2e5e99dff5c5ae1fe66fb91e0a7e9049acd8a9e3f1bda8352a72f44fbc2f912e",
+      "object_key": "static-assets/brand/sha256-a69db1460a1bf7f9520fb8d82790c13553b5f09c84b08c5991ce4a4e4f3dd5b5/game/buhin/pickwood_s.webp"
+    },
+    {
+      "relative_path": "game/buhin/q_sq.webp",
+      "content_type": "image/webp",
+      "byte_size": 3422,
+      "sha256": "3538f5b88b47cdbdd495c4fd7ea2494931db33f2202223e99a6911d5a304d92a",
+      "object_key": "static-assets/brand/sha256-a69db1460a1bf7f9520fb8d82790c13553b5f09c84b08c5991ce4a4e4f3dd5b5/game/buhin/q_sq.webp"
+    },
+    {
+      "relative_path": "game/buhin/r_gacha.webp",
+      "content_type": "image/webp",
+      "byte_size": 5736,
+      "sha256": "c85cbe128bca4e5a62de43039234013c1b1ad6bb2747e97dc4fcb1d53febf388",
+      "object_key": "static-assets/brand/sha256-a69db1460a1bf7f9520fb8d82790c13553b5f09c84b08c5991ce4a4e4f3dd5b5/game/buhin/r_gacha.webp"
+    },
+    {
+      "relative_path": "game/buhin/r_jelly.webp",
+      "content_type": "image/webp",
+      "byte_size": 3660,
+      "sha256": "636e5bc942a760c5a9ec60c350a61f74e11e2b8b7e387b65e853fe3ccacfd933",
+      "object_key": "static-assets/brand/sha256-a69db1460a1bf7f9520fb8d82790c13553b5f09c84b08c5991ce4a4e4f3dd5b5/game/buhin/r_jelly.webp"
+    },
+    {
+      "relative_path": "game/buhin/r_orb.webp",
+      "content_type": "image/webp",
+      "byte_size": 4596,
+      "sha256": "36def69f2b52e08fedc87532af07c79774b9e8d1b6ac28a381da7d68d72fd506",
+      "object_key": "static-assets/brand/sha256-a69db1460a1bf7f9520fb8d82790c13553b5f09c84b08c5991ce4a4e4f3dd5b5/game/buhin/r_orb.webp"
+    },
+    {
+      "relative_path": "game/buhin/r_pokezou.webp",
+      "content_type": "image/webp",
+      "byte_size": 5576,
+      "sha256": "6e2eba09460bc31ab6a7bbbbeea8f05d4bc3a708664e55a634811112241f64c3",
+      "object_key": "static-assets/brand/sha256-a69db1460a1bf7f9520fb8d82790c13553b5f09c84b08c5991ce4a4e4f3dd5b5/game/buhin/r_pokezou.webp"
+    },
+    {
+      "relative_path": "game/buhin/ruby_sq.webp",
+      "content_type": "image/webp",
+      "byte_size": 4114,
+      "sha256": "e41590591048eeda4d30cd4c6827e726ce3fc3e31c69ffafb72dafed9ca9cd7a",
+      "object_key": "static-assets/brand/sha256-a69db1460a1bf7f9520fb8d82790c13553b5f09c84b08c5991ce4a4e4f3dd5b5/game/buhin/ruby_sq.webp"
+    },
+    {
+      "relative_path": "game/buhin/stone_sq.webp",
+      "content_type": "image/webp",
+      "byte_size": 3012,
+      "sha256": "ecd35ebf9d800257dddb32861192ed6e4e86a9fd6e7d64aa80f320cfc9711fbb",
+      "object_key": "static-assets/brand/sha256-a69db1460a1bf7f9520fb8d82790c13553b5f09c84b08c5991ce4a4e4f3dd5b5/game/buhin/stone_sq.webp"
+    },
+    {
+      "relative_path": "game/kouzan_s1.jpg",
+      "content_type": "image/jpeg",
+      "byte_size": 78089,
+      "sha256": "7b403a361f2586ddd68b7fdda784f7357be82b57b6499518452b3e5af8e3729e",
+      "object_key": "static-assets/brand/sha256-a69db1460a1bf7f9520fb8d82790c13553b5f09c84b08c5991ce4a4e4f3dd5b5/game/kouzan_s1.jpg"
+    },
+    {
+      "relative_path": "game/kouzan_s2.jpg",
+      "content_type": "image/jpeg",
+      "byte_size": 69829,
+      "sha256": "d4c38a343640ef8e2c6ddb0f5193a967aa0fc2ba020165fd4b8ce46614b16168",
+      "object_key": "static-assets/brand/sha256-a69db1460a1bf7f9520fb8d82790c13553b5f09c84b08c5991ce4a4e4f3dd5b5/game/kouzan_s2.jpg"
+    },
+    {
+      "relative_path": "game/kouzan_s3.jpg",
+      "content_type": "image/jpeg",
+      "byte_size": 119496,
+      "sha256": "f0025cf0a9fc6ddaf81a9e34484566dd19c5638fdf8f444d14329130134c1c89",
+      "object_key": "static-assets/brand/sha256-a69db1460a1bf7f9520fb8d82790c13553b5f09c84b08c5991ce4a4e4f3dd5b5/game/kouzan_s3.jpg"
+    },
+    {
+      "relative_path": "game/rush_ladder.jpg",
+      "content_type": "image/jpeg",
+      "byte_size": 6829,
+      "sha256": "d9cda7b1c144a1c707f93edabeea3f9c5053da02c274aaebe3421dd138f8c351",
+      "object_key": "static-assets/brand/sha256-a69db1460a1bf7f9520fb8d82790c13553b5f09c84b08c5991ce4a4e4f3dd5b5/game/rush_ladder.jpg"
+    },
+    {
+      "relative_path": "game/rush_s1.jpg",
+      "content_type": "image/jpeg",
+      "byte_size": 69180,
+      "sha256": "134bc1cb83140f7a069c87807d4f0920feb59642c11fbfe018d56efe4839f959",
+      "object_key": "static-assets/brand/sha256-a69db1460a1bf7f9520fb8d82790c13553b5f09c84b08c5991ce4a4e4f3dd5b5/game/rush_s1.jpg"
+    },
+    {
+      "relative_path": "game/rush_s2.jpg",
+      "content_type": "image/jpeg",
+      "byte_size": 66474,
+      "sha256": "ed87aecba2299a65f6943cf9dcff3fbd6f41087df5a281ddef7e44ac3732bfc8",
+      "object_key": "static-assets/brand/sha256-a69db1460a1bf7f9520fb8d82790c13553b5f09c84b08c5991ce4a4e4f3dd5b5/game/rush_s2.jpg"
+    },
+    {
+      "relative_path": "game/rush_s3.jpg",
+      "content_type": "image/jpeg",
+      "byte_size": 72572,
+      "sha256": "70b5dcb351c58a35c78cee9c49bffe3ea45aa909456e9bf7beb02a0b9322fea5",
+      "object_key": "static-assets/brand/sha256-a69db1460a1bf7f9520fb8d82790c13553b5f09c84b08c5991ce4a4e4f3dd5b5/game/rush_s3.jpg"
     },
     {
       "relative_path": "icons/android-192.png",

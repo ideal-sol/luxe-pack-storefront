@@ -1,11 +1,15 @@
 "use client";
 
 import "@/styles/game-catalog.css";
+import "@/styles/game-design.css";
 import Link from "next/link";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { ApiProblemError, type PublicComponents } from "@oripa/storefront-client";
 import { gameId } from "@/lib/game-route";
+import { gameVolatility } from "@/lib/presentation/game-design";
+import { gameHowToRoute, gameReturnsRoute } from "@/lib/routes/game";
 import { CatalogAsset } from "./catalog-asset";
+import { GamePlayButton } from "./game-play";
 import { usePublicClient } from "./public-client-provider";
 import { useGachaRestore } from "./use-gacha-restore";
 
@@ -94,4 +98,28 @@ export function GameCards({ cards }: { cards: readonly Card[] }) {
       </Link>
     </article>
   ));
+}
+
+/** 「ゲーム」のタブの一覧（デザイン 13）。遊ぶ前に、必ず重要事項のポップアップを通る。 */
+export function GameShowcase({ cards }: { cards: readonly Card[] }) {
+  return <div className="game-design"><div className="gm-list">
+    {cards.map(card => {
+      const volatility = gameVolatility(card.tags);
+      const paused = card.publicState === "paused";
+      return <article aria-label={card.title} className="gm-card" key={card.id}>
+        <div className="shot">
+          <CatalogAsset alt={card.thumbnail?.alt_text ?? card.title} fallbackLabel="画像を準備中" game src={card.thumbnail?.path ?? null} />
+          {volatility && <span className="ara">荒さ <b>{volatility}</b></span>}
+        </div>
+        <Link className="rt" href={gameReturnsRoute(card.id)}>実績還元率公開中 ›</Link>
+        <div className="bd">
+          <div className="btns">
+            <Link className="how" href={gameHowToRoute(card.id)}>遊び方</Link>
+            {paused ? <span className="play" data-paused="true">一時停止中</span>
+              : <GamePlayButton className="play" id={card.id} title={card.title}>このガチャで遊ぶ</GamePlayButton>}
+          </div>
+        </div>
+      </article>;
+    })}
+  </div></div>;
 }

@@ -59,7 +59,8 @@ afterEach(() => {
 
 describe("Storefront exact dev-tool security policy", () => {
   it("accepts the exact installed dev chain and reports the vulnerability honestly", () => {
-    expect(manifest.dependencies["sanitize-html"]).toBe("2.18.1");
+    expect(manifest.dependencies["sanitize-html"]).toBe("2.18.2");
+    expect(manifest.devDependencies["@types/sanitize-html"]).toBe("2.16.2");
     expect(manifest.pnpm.overrides.vite).toBe("8.2.6");
     expect(manifest.devDependencies.vitest).toBe("4.1.10");
     expect(manifest.devDependencies.vite).toBeUndefined();
@@ -108,7 +109,7 @@ describe("Storefront exact dev-tool security policy", () => {
     const runtime = {
       ...otherAdvisory(), id: 1153195, github_advisory_id: "GHSA-g8qq-57p8-ggw5",
       url: "https://github.com/advisories/GHSA-g8qq-57p8-ggw5", module_name: "sanitize-html",
-      findings: [{ version: "2.18.1", paths: [".>sanitize-html"], dev: false, optional: false, bundled: false }],
+      findings: [{ version: "2.18.2", paths: [".>sanitize-html"], dev: false, optional: false, bundled: false }],
     };
     expect(() => validateEvidence(evidence([runtime], [runtime]))).toThrow("Production findings");
     expect(() => validateEvidence(evidence([runtime]))).toThrow("sanitize-html advisory reappeared");
