@@ -259,6 +259,12 @@ export class GameConnection {
         return;
       }
       for (const reply of replies) this.send(reply);
+      // Status recovery can report the same committed outcomes as a direct reply.
+      // Read the full wallet separately, even when the ACK omits the balance.
+      if (data.outcome === "spin_result" || (data.outcome === "card_action_ack" &&
+          data.action === "convert" && data.roundPhase === "ended" && data.prizeStatus === "converted")) {
+        document.dispatchEvent(new Event("storefront:wallet-refresh"));
+      }
       if (data.outcome === "error") {
         if (data.code === "SMS_REQUIRED") this.update({ sms: true });
         if (data.code === "BET_UNAVAILABLE") this.refresh();

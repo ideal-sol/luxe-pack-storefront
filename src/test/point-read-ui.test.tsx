@@ -1,7 +1,11 @@
+// @vitest-environment-options {"url":"https://ori-poke.com/"}
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { ApiProblemError } from "@oripa/storefront-client";
+import { USER_XSRF_COOKIE } from "@oripa/storefront-client/browser";
 import {
   PUBLIC_AUTH_FIXTURE,
+  PUBLIC_GAME_CATALOG_FIXTURES,
+  PUBLIC_GAME_FIXTURES as game,
   PUBLIC_POINT_BALANCE_FIXTURES,
   PUBLIC_POINT_HISTORY_FIXTURES,
   PUBLIC_POINT_PRODUCT_FIXTURES,
@@ -10,11 +14,13 @@ import {
 import { vi } from "vitest";
 import MyPointsPage from "@/app/mypage/points/page";
 import PointsPage from "@/app/points/page";
-import { SessionProvider } from "@/components/auth/session-provider";
+import { SessionProvider, useSession } from "@/components/auth/session-provider";
+import { GameHost } from "@/components/catalog/game-host";
 import { ToastProvider } from "@/components/common/toast-provider";
 import { SiteHeader } from "@/components/layout/site-header";
 import { PointClientProvider, usePointClient, WALLET_REFRESH_POLICY } from "@/components/points/point-client-provider";
 import type { AuthClientAdapter, PointClientAdapter } from "@/lib/platform";
+import contract from "../../vendor/oripa/GAMECAT-20261219/public.openapi.json";
 
 const metadata = { idempotency_replayed: false, status: 200 } as const;
 
@@ -49,6 +55,11 @@ function renderPointUi(children: React.ReactNode, point: PointClientAdapter | nu
 function WalletRefreshProbe() {
   const { refreshWallet } = usePointClient();
   return <button onClick={() => { void refreshWallet(); void refreshWallet(); }} type="button">wallet refresh</button>;
+}
+
+function SessionRefreshProbe() {
+  const { refreshSession } = useSession();
+  return <button onClick={() => void refreshSession()} type="button">session refresh</button>;
 }
 
 async function flushAsyncEffects() {
@@ -252,6 +263,104 @@ describe("SITE-030 Coin history and canonical Wallet presentation", () => {
     resolveInitial({ data: PUBLIC_POINT_BALANCE_FIXTURES.positive, metadata });
     await waitFor(() => expect(getWallet).toHaveBeenCalledTimes(2));
     await waitFor(() => expect(screen.getAllByLabelText("コイン残高")[0]).toHaveTextContent("コイン 4,321"));
+  });
+
+  it("supersedes a passive read and its queued manual refresh after a confirmed mutation", async () => {
+    const original = { data: PUBLIC_POINT_BALANCE_FIXTURES.positive, metadata };
+    let finish!: (result: typeof original) => void;
+    const getWallet = vi.fn().mockReturnValueOnce(new Promise(resolve => { finish = resolve; }))
+      .mockResolvedValueOnce({ data: { ...original.data, total_points: 7654 }, metadata });
+    renderPointUi(<><SiteHeader /><WalletRefreshProbe /></>, pointClient({ getWallet }));
+    await waitFor(() => expect(getWallet).toHaveBeenCalledOnce());
+    fireEvent.click(screen.getByRole("button", { name: "wallet refresh" }));
+    document.dispatchEvent(new Event("storefront:wallet-refresh"));
+    await waitFor(() => expect(screen.getAllByLabelText("コイン残高")[0]).toHaveTextContent("7,654"));
+    await act(async () => finish(original));
+    expect(getWallet).toHaveBeenCalledTimes(2);
+    expect(screen.getAllByLabelText("コイン残高")[0]).toHaveTextContent("7,654");
+  });
+
+  it("ignores a late mutation read after switching members", async () => {
+    const session = PUBLIC_AUTH_FIXTURE.authenticated_session;
+    const auth = authClient({ getCurrentSession: vi.fn().mockResolvedValueOnce({ data: session, metadata })
+      .mockResolvedValueOnce({ data: { ...session, user: { ...session.user, id: "other-member" } }, metadata }) });
+    const original = { data: PUBLIC_POINT_BALANCE_FIXTURES.positive, metadata };
+    let finish!: (result: typeof original) => void;
+    const getWallet = vi.fn().mockResolvedValueOnce(original)
+      .mockReturnValueOnce(new Promise(resolve => { finish = resolve; }))
+      .mockResolvedValueOnce({ data: { ...original.data, total_points: 2345 }, metadata });
+    renderPointUi(<><SiteHeader /><SessionRefreshProbe /></>, pointClient({ getWallet }), auth);
+    await waitFor(() => expect(getWallet).toHaveBeenCalledOnce());
+    document.dispatchEvent(new Event("storefront:wallet-refresh"));
+    expect(getWallet).toHaveBeenCalledTimes(2);
+    fireEvent.click(screen.getByRole("button", { name: "session refresh" }));
+    await waitFor(() => expect(screen.getAllByLabelText("コイン残高")[0]).toHaveTextContent("2,345"));
+    await act(async () => finish(original));
+    expect(screen.getAllByLabelText("コイン残高")[0]).toHaveTextContent("2,345");
+  });
+
+  it.each(["normal", "delayed", "failed"])("syncs both headers after game commits with a %s spin wallet read", async (mode) => {
+    const origin = "https://game.ori-poke.com";
+    const id = "00000000-0000-4000-8000-000000000001";
+    const { playerKey, gameVersion } = game.session;
+    const { spinRequestId, roundId } = game.playing;
+    const wallet = (total: number) => ({ data: { ...PUBLIC_POINT_BALANCE_FIXTURES.positive,
+      total_points: total, paid_points: total, free_points: 0 }, metadata });
+    let finish!: (value: ReturnType<typeof wallet>) => void;
+    const pending = new Promise<ReturnType<typeof wallet>>(resolve => { finish = resolve; });
+    const getWallet = vi.fn().mockResolvedValueOnce(wallet(31567))
+      .mockImplementationOnce(async () => {
+        if (mode === "failed") throw new Error("wallet offline");
+        return mode === "delayed" ? pending : wallet(31267);
+      })
+      .mockResolvedValueOnce(wallet(31767));
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", window.location.origin);
+    vi.stubEnv("NEXT_PUBLIC_GAME_ORIGIN", origin);
+    vi.stubEnv("NEXT_PUBLIC_PLATFORM_API_BASE_URL", contract.servers[0]!.url);
+    document.cookie = USER_XSRF_COOKIE + "=" + "a".repeat(64) + "; Path=/; Secure";
+    vi.stubGlobal("fetch", async (url: string) => {
+      if (url.endsWith("/auth/session")) return Response.json(PUBLIC_AUTH_FIXTURE.authenticated_session);
+      switch (url.split("/").at(-1)) {
+        case id: return Response.json(PUBLIC_GAME_CATALOG_FIXTURES.detail);
+        case "session": return Response.json({ ...game.session, balanceCoin: 31567 });
+        case "balance": return Response.json({ outcome: "balance", playerKey, balanceCoin: 31567, balanceSeq: 1 });
+        case "spins": return Response.json({ ...game.playing, betCoin: 300, balanceCoin: 31267 });
+        case "card-action": return Response.json(mode === "normal" ? { ...game.converted, balanceCoin: 31767 }
+          : { ...game.converted, balanceCoin: undefined, balanceSeq: undefined });
+        default: throw new Error("Unexpected game request");
+      }
+    });
+    try {
+      renderPointUi(<><SiteHeader /><GameHost id={id} /></>, pointClient({ getWallet }));
+      const frame = await screen.findByTitle<HTMLIFrameElement>("ゲームオリパ");
+      const source = frame.contentWindow!;
+      const send = vi.spyOn(source, "postMessage").mockImplementation(() => {});
+      const emit = (data: object) => act(async () => {
+        window.dispatchEvent(new MessageEvent("message", { data, origin, source }));
+      });
+      const headers = (amount: string) => {
+        const labels = screen.getAllByLabelText("コイン残高");
+        expect(labels).toHaveLength(2);
+        for (const label of labels) expect(label).toHaveTextContent("コイン " + amount);
+      };
+      await emit({ type: "ready", version: gameVersion, interfaceVersions: [1] });
+      headers("31,567");
+      await emit({ type: "spinRequest", playerKey, requestId: spinRequestId, betCoin: 300 });
+      expect(send).toHaveBeenLastCalledWith(expect.objectContaining({ type: "balanceUpdate", balanceCoin: 31267 }), origin);
+      expect(getWallet).toHaveBeenCalledTimes(2);
+      headers(mode === "normal" ? "31,267" : "31,567");
+      await emit({ type: "cardAction", playerKey, spinRequestId, roundId, requestId: "convert-01", action: "convert" });
+      expect(send).toHaveBeenLastCalledWith(expect.objectContaining({ type: "cardActionAck", action: "convert" }), origin);
+      expect(getWallet).toHaveBeenCalledTimes(3);
+      headers("31,767");
+      await act(async () => finish(wallet(31267)));
+      headers("31,767");
+    } finally {
+      document.cookie = USER_XSRF_COOKIE + "=; Max-Age=0; Path=/; Secure";
+      vi.restoreAllMocks();
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
+    }
   });
 
   it("cleans up polling and foreground listeners on unmount", async () => {
