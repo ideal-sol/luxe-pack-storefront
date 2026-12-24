@@ -1,3 +1,25 @@
+## SFAUTH352-20261228 — Storefront #352 Production Authority Draft
+
+Issue #353 / R3 / Strict Change / Application Runtime Activation deferred.
+For NEWPROD-20261228, Human selected #352 at 0cfc555145796393832b0cd8506335e3cd2570c1.
+The reviewed HEAD ea61acfe6df7ce25fa3e3f80767173a0e464d240 and squash have tree 71ef6bea490346659d3754d31572a8b4557fe3eb and zero content differences.
+[Required checks](https://github.com/ideal-sol/luxe-pack-storefront/actions/runs/51508954580) passed 5/5.
+At preparation, protected main had no matching checks and one matching merged PR (#352).
+The future Workflow Authority must be verified independently at the then-current protected main.
+Use the reviewed-tree fallback only when there are zero matching checks.
+
+Platform #809 published REL-064, recorded by #810. Verified contract artifact 17357264450
+(run 50605478260, attempt 1) against the ledger, ZIP digest, five bundled files and separate Site provenance.
+Client and Testkit stay at alpha.64, Public API at alpha.58 (111 operations) and Site Schema at alpha.23.
+Bind Platform runtime #811 to the verified #816 authority squash 172ee188e6df42afbca0bea6905da06a07bf701f.
+Keep activation_authorized=false. No application, dependencies, assets, Vendor, workflow or deployment changes.
+
+The new validator passed against a clean checkout of #352. Artifact, 116 brand assets (55 retained,
+61 game), policy, security, focused lint and 336 provenance, workflow and brand tests passed locally.
+Record final-head CI and machine-readable review in the Draft PR. Technical verification does not establish
+Human browser acceptance, CDN publication or game availability. No release build, Stage, migration,
+service change or Production GO. Stop in Draft for Human review. Close the Draft to withdraw it.
+
 ## CHARGE-UI-ADD1-20261218 — Show purchase rights on catalog cards and the detail panel
 
 v1.1 follow-up / Issue #339. When the reported daily remainder is lower than the balance, show 保有権利 with the full balance and omit the draw promise. Keep the daily remainder, CTA and allowed counts unchanged. Focused catalog, purchase-right and redraw tests passed (89), including the transition to an equal daily remainder.

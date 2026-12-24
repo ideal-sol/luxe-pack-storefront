@@ -7,8 +7,8 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const authorityRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const authorityPath = "docs/production-approved-source.json";
 const repository = "ideal-sol/luxe-pack-storefront";
-// Require the verified protected squash of Platform Authority PR #799.
-const approvedPlatformAuthorityMergeSha = "157f03c46b3f9e063f7bdaa919d152b6183e89af";
+// Require the verified protected squash of Platform Authority PR #816.
+const approvedPlatformAuthorityMergeSha = "172ee188e6df42afbca0bea6905da06a07bf701f";
 const requiredChecks = ["policy-gate", "quality-gate", "security-gate", "integration-gate", "ci-gate"];
 const fullSha = /^[0-9a-f]{40}$/;
 export const approvedSource = JSON.parse(readFileSync(join(authorityRoot, authorityPath), "utf8"));
@@ -27,13 +27,16 @@ function digest(file) {
 
 export function validateProvenance(root, authority = approvedSource) {
   requireValue(authority.activation_authorized === false, "Production activation must remain deferred");
+  requireValue(authority.source_pr === 352 && authority.source_sha === "0cfc555145796393832b0cd8506335e3cd2570c1",
+    "Runtime Source mismatch");
   const packageJson = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
   const clientPin = packageJson.dependencies?.["@oripa/storefront-client"];
   const testkitPin = packageJson.devDependencies?.["@oripa/storefront-testkit"];
+  requireValue(authority.manifest_path === "vendor/oripa/GAMECAT-20261219/artifact-manifest.json",
+    "stale provenance authority");
   const directory = dirname(authority.manifest_path);
-  requireValue(directory === "vendor/oripa/GRADEATDRAW-20261214", "stale provenance authority");
-  requireValue(authority.contract_version === "2.0.0-alpha.62", "unapproved contract version");
-  requireValue(authority.platform_runtime_source_sha === "dea0b3c6ba70f0b2d449f3ab9824aa0c27394fb1"
+  requireValue(authority.contract_version === "2.0.0-alpha.64", "unapproved contract version");
+  requireValue(authority.platform_runtime_source_sha === "c875bea717235bc6eadfd7c3d59ba142f4ee815c"
     && authority.platform_authority_merge_sha === approvedPlatformAuthorityMergeSha,
   "Platform runtime authority mismatch");
   const manifestPath = join(root, directory, "artifact-manifest.json");
@@ -41,17 +44,18 @@ export function validateProvenance(root, authority = approvedSource) {
   const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
   requireValue(manifest.bundle?.version === authority.contract_version && manifest.bundle?.immutable === true,
     "source and manifest contract mismatch");
-  requireValue(manifest.source_commit === authority.platform_source_sha, "Platform source mismatch");
-  // Pin the published alpha.62 evidence bytes.
+  requireValue(authority.platform_source_sha === "f3f2ee3c04f42dafaaacf5bd6cf6e893de0d1897"
+    && manifest.source_commit === authority.platform_source_sha, "Platform source mismatch");
+  // Pin Site provenance separately from the published alpha.64 checksum file.
   // This rejects missing, duplicate, conflicting and legacy declarations without
   // rewriting Vendor evidence or accepting a permissive regex fallback.
-  requireValue(authority.artifact_id === "16752385417", "Artifact ID mismatch");
-  requireValue(authority.contract_archive_sha256 === "986fb9bc690d19185bd9e33822524a68b99fba9abed6e6870ac0f501ef3f4a06",
+  requireValue(authority.artifact_id === "17357264450", "Artifact ID mismatch");
+  requireValue(authority.contract_archive_sha256 === "4d9e96cef8744d557e3fa15088d098bc96856cb59a994358eb70039409ca5ed0",
     "Contract archive authority mismatch");
-  requireValue(digest(join(root, directory, "PROVENANCE.md")) === "0a040df60e8b747068b5b390f37eabeef9f880fbb914afb2e9fbf6ffc9c72f36",
-    "Formal alpha.62 provenance digest mismatch");
+  requireValue(digest(join(root, directory, "PROVENANCE.md")) === "db6d15e881f1d56d88e44c93513b68ca7aa253aab2936a55c6dfe6a9f17b7d6e",
+    "Formal alpha.64 provenance digest mismatch");
   requireValue(digest(join(root, directory, "SHA256SUMS")) ===
-    "cdae31dd28cae9996199230aa4b0490754e22c4c0395d099d6b509d0b42ed201", "SHA256SUMS digest mismatch");
+    "addf1b314c32a706618052478b1186d764e0de269b945d00df0fd29052e5c327", "SHA256SUMS digest mismatch");
   const lockfile = readFileSync(join(root, "pnpm-lock.yaml"), "utf8");
   for (const [name, pin, expectedDigest] of [
     ["@oripa/storefront-client", clientPin, authority.client_sha256],
@@ -68,15 +72,18 @@ export function validateProvenance(root, authority = approvedSource) {
       "lockfile pin mismatch");
     requireValue(digest(join(root, directory, file)) === expectedDigest, "package digest mismatch");
   }
+  const client = manifest.packages.find((entry) => entry.name === "@oripa/storefront-client");
   const testkit = manifest.packages.find((entry) => entry.name === "@oripa/storefront-testkit");
   requireValue(testkit.storefront_client_version === authority.contract_version, "Client/Testkit mismatch");
   requireValue(manifest.public_openapi?.file === "public.openapi.json"
-    && authority.public_openapi_version === "2.0.0-alpha.56"
+    && authority.public_openapi_version === "2.0.0-alpha.58"
+    && client.minimum_public_api_contract === authority.public_openapi_version
+    && testkit.public_api_operation_count === 111 && manifest.public_openapi.operation_count === 111
     && manifest.public_openapi.version === authority.public_openapi_version
     && manifest.public_openapi.sha256 === authority.public_openapi_sha256
     && digest(join(root, directory, "public.openapi.json")) === authority.public_openapi_sha256,
   "Public OpenAPI digest mismatch");
-  requireValue(authority.manifest_sha256 === "8f77ff7129b2768328ad00974a5445306817a3d0bd3c1e3eb712b978dfd61d5a",
+  requireValue(authority.manifest_sha256 === "3e4e3a97c0df39d7f74267eec6d6bf509c0a7d057f272b21749b3e0c6c912ec5",
     "unapproved formal manifest digest");
   requireValue(packageJson.engines?.node === "22.24.0"
     && packageJson.engines?.pnpm === "10.12.1"
@@ -155,7 +162,7 @@ export async function authorize(root, sourceSha, workflowSha, get = apiGet) {
   requireValue(fullSha.test(sourceSha) && fullSha.test(workflowSha), "invalid exact SHA");
   const authority = JSON.parse(git(root, "show", `${workflowSha}:${authorityPath}`));
   requireValue(authority.repository === repository && authority.schema_version === "1.0"
-    && authority.source_sha === sourceSha && authority.activation_authorized === false
+    && authority.source_pr === 352 && authority.source_sha === sourceSha && authority.activation_authorized === false
     && authority.authority?.startsWith("Human-approved exact Runtime Source:"), "Human-approved source mismatch");
   requireValue(git(root, "rev-parse", "HEAD") === workflowSha, "workflow checkout mismatch");
   requireValue(git(root, "cat-file", "-t", sourceSha) === "commit", "source is not a commit");
