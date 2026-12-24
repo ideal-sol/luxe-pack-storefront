@@ -6,9 +6,9 @@ import { fileURLToPath } from "node:url";
 export const BRAND_FILE_COUNT = 116;
 export const POKEZOU_BRAND_VERSION = "sha256-9780b2265ceb442cfec5dae0713c50f30387bec3223b4046ed54f4fcea47bc45";
 export const SERIES_BRAND_VERSION = "sha256-a43faa769f2abfb4903f6f99182ecc2fe741376b28388582444aec02ff9646ae";
-// ゲームオリパのデザイン（2026-12-23）の絵。61点の内容をまとめて固定する。
+// ゲームオリパのデザイン（2026-12-23。2026-12-24 に JPEG 23点を WebP へ変換）の絵。61点の内容をまとめて固定する。
 const isGameImage = (path) => path.startsWith("game/");
-export const GAME_IMAGES_SHA256 = "de845d1446e5ab2e3d676bee80ad3a4897b273f6a5b3c563765575b3109c3f24";
+export const GAME_IMAGES_SHA256 = "bced763abc5ff619686c489865d757b8e6e60a9ca1a3068535fb3d750c55b0e6";
 const NEW_SERIES_IMAGE_PATHS = new Map([
   ["effects/battle_hiza.webp", "2769f5d4aa40a5690906a8dd831307cb7b8a1049f46e1ca950e7b136aca01377"],
   ["effects/battle_shogeki.webp", "2d6f3b0e689d4cba6b52728c560cc344bb0137d34229634b5a1fae80da29ea14"],

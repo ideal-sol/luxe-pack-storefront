@@ -28,21 +28,21 @@ export function HowToKouzan({ pick, links, play, other }: HowToSlots) {
       <span className="no">STEP 1</span>
       <h4>スロットが止まる</h4>
       <p>スロットが<wbr />回って<wbr />止まります。<br className="spb" />止まった<b><wbr />ピッケルが、<wbr />その真下の<wbr />列を<wbr />削ります</b>。<br className="spb" />ピッケルに<wbr />書かれている<wbr />数字が、<wbr />1回で削れる<wbr />回数です。</p>
-      <Img alt="スロットが止まったところ" name="kouzan_s1.jpg" />
+      <Img alt="スロットが止まったところ" name="kouzan_s1.webp" />
       <div className="fig">▲ スロットが<wbr />止まった<wbr />ところ</div>
     </div></div>
 <div className="gh-step"><div className="in">
       <span className="no">STEP 2</span>
       <h4>ブロックを削る</h4>
       <p>ブロックごとに<wbr />硬さが<wbr />決まっていて、<br className="spb" />削り切ると<wbr />下のマスへ<wbr />進みます。<b><br className="spb" />削ったぶんが<wbr />コインに<wbr />なります</b>ので、<br className="spb" />下の層まで<wbr />進むほど<wbr />コインが<wbr />増えます。</p>
-      <Img alt="ブロックを削っているところ" name="kouzan_s2.jpg" />
+      <Img alt="ブロックを削っているところ" name="kouzan_s2.webp" />
       <div className="fig">▲ ブロックを<wbr />削っている<wbr />ところ</div>
     </div></div>
 <div className="gh-step"><div className="in">
       <span className="no">STEP 3</span>
       <h4>掘り切ると宝箱が開く</h4>
       <p>列を<b>一番<wbr />下まで<wbr />掘り切ると、<wbr />その列の<wbr />宝箱が<wbr />開きます</b>。<br className="spb" />宝箱の<wbr />倍率が、<wbr />それまでに<wbr />貯めた<wbr />コインに<wbr />掛かります。<br className="spb" />5回まわり<wbr />終わると、<br className="spb" />出たコインに<wbr />応じた<wbr />カードが<wbr />当たります。</p>
-      <Img alt="宝箱が開いたところ" name="kouzan_s3.jpg" />
+      <Img alt="宝箱が開いたところ" name="kouzan_s3.webp" />
       <div className="fig">▲ 宝箱が<wbr />開いたところ</div>
     </div></div>
   </div>
@@ -50,7 +50,7 @@ export function HowToKouzan({ pick, links, play, other }: HowToSlots) {
 <div className="gh-ch"><b>THE BOARD</b></div>
 <div className="gh-mini">画面の見方</div>
   <div className="gh-big"><div className="in">
-    <Img alt="オリポケ鉱山の盤面" name="kouzan_s1.jpg" />
+    <Img alt="オリポケ鉱山の盤面" name="kouzan_s1.webp" />
     <div className="fig">▲ 上が<wbr />スロット、<wbr />真ん中が掘る<wbr />盤、<wbr />右が<wbr />目盛りです</div>
   </div></div>
   <div className="gh-tips">

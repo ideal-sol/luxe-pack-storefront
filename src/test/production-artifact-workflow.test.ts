@@ -346,7 +346,7 @@ describe("production CDN build authority", () => {
     });
     expect(result.stderr).toBe("");
     expect(result.status).toBe(0);
-    expect(brandAssetVersion).toBe("sha256-a69db1460a1bf7f9520fb8d82790c13553b5f09c84b08c5991ce4a4e4f3dd5b5");
+    expect(brandAssetVersion).toBe("sha256-bb28481821da9657882fdc141321d632de59467120cdf2e1a936cd660d94d766");
     expect(workflow).toContain("sha256-9780b2265ceb442cfec5dae0713c50f30387bec3223b4046ed54f4fcea47bc45");
     expect(workflow).toContain("sha256-e14476bb46508a7f82edab331cda7fb1b3071bda8dc63b4be693466d7ab92d12");
     expect(workflow).toContain(brandAssetVersion);
