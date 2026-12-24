@@ -79,24 +79,32 @@ export function GamePages({ page, home = false }: { page: ReturnType<typeof useG
   return page.loading ? <p className="game-more">ゲームオリパを読み込み中…</p> : null;
 }
 
-const number = new Intl.NumberFormat("ja-JP");
+/** 「遊び方」「このガチャで遊ぶ」。小さいカードと「ゲーム」のタブの大きいカードで共通。 */
+function GameActions({ card }: { card: Card }) {
+  return <>
+    <Link className="how" href={gameHowToRoute(card.id)}>遊び方</Link>
+    {card.publicState === "paused" ? <span className="play" data-paused="true">一時停止中</span>
+      : <GamePlayButton className="play" id={card.id} title={card.title}>このガチャで遊ぶ</GamePlayButton>}
+  </>;
+}
+
+/** TOP と「すべて」の小さいカード。絵の下に実績還元率の帯、ガチャ名と必要コインの代わりに2つのボタンを置く（2026-12-24）。 */
 export function GameCards({ cards }: { cards: readonly Card[] }) {
   return cards.map(card => (
-    <article className="oripa-card game-card" key={card.id}>
+    <article aria-label={card.title} className="oripa-card game-card" key={card.id}>
       <Link className="oripa-card__link" href={"/game-gachas/" + card.id} aria-label={card.title + "の詳細を見る"}>
         <div className="oripa-card__thumb">
           <CatalogAsset alt={card.thumbnail?.alt_text ?? card.title} fallbackLabel="画像を準備中" game src={card.thumbnail?.path ?? null} />
         </div>
-        <div className="oripa-card__tags">
-          <span className="oripa-tag oripa-tag--category">ゲーム</span>
-          <span className={"oripa-tag oripa-tag--" + (card.publicState === "paused" ? "muted" : "sale")}>
-            {card.publicState === "paused" ? "一時停止" : "販売中"}
-          </span>
-        </div>
-        <h2>{card.title}</h2>
-        <p>{number.format(card.minBetCoin)}〜{number.format(card.maxBetCoin)} コイン</p>
       </Link>
       <Link aria-label={card.title + "の実績還元率公開中"} className="game-card__returns" href={gameReturnsRoute(card.id)}>実績還元率公開中 ›</Link>
+      <div className="oripa-card__tags">
+        <span className="oripa-tag oripa-tag--category">ゲーム</span>
+        <span className={"oripa-tag oripa-tag--" + (card.publicState === "paused" ? "muted" : "sale")}>
+          {card.publicState === "paused" ? "一時停止" : "販売中"}
+        </span>
+      </div>
+      <div className="game-card__actions"><GameActions card={card} /></div>
     </article>
   ));
 }
@@ -106,7 +114,6 @@ export function GameShowcase({ cards }: { cards: readonly Card[] }) {
   return <div className="game-design"><div className="gm-list">
     {cards.map(card => {
       const volatility = gameVolatility(card.tags);
-      const paused = card.publicState === "paused";
       return <article aria-label={card.title} className="gm-card" key={card.id}>
         <div className="shot">
           <CatalogAsset alt={card.thumbnail?.alt_text ?? card.title} fallbackLabel="画像を準備中" game src={card.thumbnail?.path ?? null} />
@@ -115,9 +122,7 @@ export function GameShowcase({ cards }: { cards: readonly Card[] }) {
         <Link className="rt" href={gameReturnsRoute(card.id)}>実績還元率公開中 ›</Link>
         <div className="bd">
           <div className="btns">
-            <Link className="how" href={gameHowToRoute(card.id)}>遊び方</Link>
-            {paused ? <span className="play" data-paused="true">一時停止中</span>
-              : <GamePlayButton className="play" id={card.id} title={card.title}>このガチャで遊ぶ</GamePlayButton>}
+            <GameActions card={card} />
           </div>
         </div>
       </article>;

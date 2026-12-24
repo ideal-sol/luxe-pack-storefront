@@ -1,16 +1,23 @@
 .game-card, .game-history { min-width: 0; overflow-wrap: anywhere; }
-.game-card h2, .game-card p { font-size: 1rem; line-height: 1.5; margin: 7px 12px; }
-.game-card p { color: var(--teal-dd); font-weight: 900; margin-bottom: 14px; }
-.game-card .catalog-asset img { object-fit: contain; }
-/* TOP と「すべて」の小さいカード：実績還元率へのリンクを、サムネイルの右上に重ねる（「ゲーム」のタブの大きいカードは、絵の下の帯） */
-.game-card { position: relative; }
+.game-card .catalog-asset img { object-fit: cover; }
+/* TOP と「すべて」の小さいカード：実績還元率へのリンクは、「ゲーム」のタブと同じく、サムネイルのすぐ下に帯で置く */
+.game-card { display: flex; flex-direction: column; }
+.game-card .oripa-card__link { height: auto; }
 .game-card__returns {
-  background: linear-gradient(180deg, #ffdc7a, #f9c62d); border-radius: 999px; box-shadow: 0 2px 0 #d9a61c; color: #5b3d00;
-  font-size: 12px; font-weight: 900; line-height: 1; padding: 7px 12px; position: absolute; right: 9px; text-decoration: none; top: 9px; white-space: nowrap; z-index: 2;
+  align-items: center; background: linear-gradient(180deg, #ffe27a, #f5b92e); color: #3a2600; display: flex; font-size: 13.5px; font-weight: 900;
+  justify-content: center; min-height: 38px; padding: 0 12px; text-decoration: none;
 }
-/* 指で押しやすいように、押せる範囲を札より広くする */
-.game-card__returns::after { content: ""; inset: -6px -6px -14px -10px; position: absolute; }
-.game-card__returns:focus-visible { outline: 3px solid rgba(0, 190, 177, .8); outline-offset: 2px; }
+.game-card__returns:focus-visible { outline: 3px solid rgba(0, 190, 177, .8); outline-offset: -3px; }
+/* 小さいカードの「遊び方」「このガチャで遊ぶ」。見た目は「ゲーム」のタブのボタンと同じ */
+.game-card__actions { display: flex; gap: 8px; margin-top: auto; padding: 12px 12px 14px; }
+.game-card__actions > * {
+  align-items: center; border: 0; border-radius: 12px; box-sizing: border-box; display: flex; font: inherit; font-size: 14px; font-weight: 900;
+  height: 48px; justify-content: center; text-decoration: none; white-space: nowrap;
+}
+.game-card__actions .how { background: #fff; border: 2px solid var(--line); color: #5c7f81; flex: none; padding: 0 14px; }
+.game-card__actions .play { background: linear-gradient(180deg, var(--teal-lt), var(--teal-dd)); box-shadow: 0 3px 0 #0b7f7a; color: #fff; cursor: pointer; flex: 1; min-width: 0; padding: 0 8px; }
+.game-card__actions .play[data-paused="true"] { background: #b8c6c7; box-shadow: none; cursor: default; }
+.game-card__actions > :focus-visible { outline: 3px solid rgba(0, 190, 177, .5); outline-offset: 2px; }
 .game-more { text-align: center; }
 .history-sections { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr); }
 .game-history .prize-grade-badge {

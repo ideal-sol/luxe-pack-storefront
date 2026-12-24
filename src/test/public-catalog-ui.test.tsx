@@ -542,11 +542,11 @@ describe("game cards", () => {
       ] })),
     });
     const { container } = renderPublic(<View />, client);
-    await screen.findByText("鉱山");
+    await screen.findByLabelText("鉱山", { selector: "article" });
     await waitFor(() => expect(container.querySelectorAll(".oripa-card")).toHaveLength(6));
     // 実績還元率へのリンクは、小さいゲームのカードに1つずつ付く。並び順はカード本体のリンクで見る。
     expect(container.querySelectorAll(".game-card .game-card__returns")).toHaveLength(2);
-    const links = [...container.querySelectorAll(".oripa-card a:not(.game-card__returns)")].map(a => a.getAttribute("href"));
+    const links = [...container.querySelectorAll(".oripa-card__link")].map(a => a.getAttribute("href"));
     // ゲーム → ログインボーナス・新規限定 → 通常（新着順） → 販売終了（2026-12-23 先方のご要望）
     expect(links.slice(0, 2)).toEqual([card, second].map(item => "/game-gachas/" + item.id));
     expect(links[2]).toContain("login-gachas");
@@ -554,11 +554,16 @@ describe("game cards", () => {
     expect(container.querySelectorAll(".oripa-card")[4]).not.toHaveTextContent("販売終了");
     expect(container.querySelectorAll(".game-card .oripa-charge, .game-card[data-highlight=true]")).toHaveLength(0);
     expect(container.querySelector(".oripa-charge")).toBeInTheDocument();
-    expect(screen.getAllByText("300〜5,000 コイン")).toHaveLength(2);
+    // ガチャ名と必要コインは出さず、「遊び方」「このガチャで遊ぶ」を置く（2026-12-24）。
+    expect(screen.queryByText("鉱山")).toBeNull();
+    expect(screen.queryByText("300〜5,000 コイン")).toBeNull();
+    expect(screen.getAllByRole("link", { name: "遊び方" })).toHaveLength(2);
+    expect(screen.getAllByRole("button", { name: "このガチャで遊ぶ" })).toHaveLength(1);
+    expect(screen.getByText("一時停止中")).toBeInTheDocument();
     expect(screen.getByText("一時停止")).toBeInTheDocument();
     fireEvent(window, new PageTransitionEvent("pageshow", { persisted: true }));
     await waitFor(() => expect(listGameGachas).toHaveBeenCalledTimes(2));
-    expect(await screen.findAllByText("鉱山")).toHaveLength(1);
+    expect(await screen.findAllByLabelText("鉱山", { selector: "article" })).toHaveLength(1);
   });
 
   it.each([PublicHome, GachaCatalog])("keeps game only and ordinary only on independent errors %#", async View => {
@@ -572,7 +577,7 @@ describe("game cards", () => {
         await screen.findByText("ゲームオリパを取得できませんでした。");
         expect(view.container.querySelector(".oripa-card")).toBeInTheDocument();
       } else {
-        await screen.findByText("洞窟");
+        await screen.findByLabelText("洞窟", { selector: "article" });
         expect(screen.queryByText(/オリパがありません|ラインナップを準備中/)).toBeNull();
       }
       view.unmount();
@@ -587,14 +592,14 @@ describe("game cards", () => {
     const more = await screen.findByText("ゲームオリパをさらに表示");
     fireEvent.click(more);
     fireEvent.click(more);
-    await screen.findByText("洞窟");
-    expect(screen.getByText("鉱山")).toBeInTheDocument();
+    await screen.findByLabelText("洞窟", { selector: "article" });
+    expect(screen.getByLabelText("鉱山", { selector: "article" })).toBeInTheDocument();
     fireEvent.click(screen.getByText("ゲームオリパをさらに表示"));
     await waitFor(() => expect(listGameGachas).toHaveBeenCalledTimes(4));
     expect(listGameGachas.mock.calls.map(([q]) => q)).toEqual([{}, { cursor: "+/a=" }, { cursor: "next" }, {}]
       .map(extra => ({ category: "cards", limit: 100, ...extra })));
-    expect(await screen.findByText("洞窟")).toBeInTheDocument();
-    expect(screen.queryByText("鉱山")).toBeNull();
+    expect(await screen.findByLabelText("洞窟", { selector: "article" })).toBeInTheDocument();
+    expect(screen.queryByLabelText("鉱山", { selector: "article" })).toBeNull();
     expect(screen.queryByText("ゲームオリパをさらに表示")).toBeNull();
   });
 
@@ -606,7 +611,7 @@ describe("game cards", () => {
       expect(listGameGachas).toHaveBeenCalledTimes(count);
       listGameGachas.mockResolvedValue(last);
       fireEvent.click(reload);
-      await screen.findByText("洞窟");
+      await screen.findByLabelText("洞窟", { selector: "article" });
     });
 
   it("ignores delayed previous category pages", async () => {
@@ -616,9 +621,9 @@ describe("game cards", () => {
     renderPublic(<GachaCatalog />, publicClient({ listGameGachas }));
     fireEvent.click(await screen.findByText("ゲームオリパをさらに表示"));
     fireEvent.click(screen.getByRole("button", { name: summary.category.name }));
-    await screen.findByText("洞窟");
+    await screen.findByLabelText("洞窟", { selector: "article" });
     release(first);
     await new Promise(ok => setTimeout(ok, 0));
-    expect(screen.queryByText("鉱山")).toBeNull();
+    expect(screen.queryByLabelText("鉱山", { selector: "article" })).toBeNull();
   });
 });
