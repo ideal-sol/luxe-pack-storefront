@@ -300,6 +300,16 @@ it("links the small game card to the return rates without nesting it in the deta
   const detailLink = screen.getByRole("link", { name: "オリポケ鉱山の詳細を見る" });
   expect(detailLink).toHaveAttribute("href", `/game-gachas/${card.id}`);
   expect(detailLink).not.toContainElement(returns);
+  // 帯は、サムネイルに重ねず、すぐ下に置く。
+  expect(returns.previousElementSibling).toBe(detailLink);
+});
+
+it("opens the notice from the small game card before the game", async () => {
+  const card = { ...fixture.page.items[0]!, title: "オリポケ鉱山" };
+  open(<GameCards cards={[card]} />, () => Response.json(list), () => Response.json({ ...detail, title: "オリポケ鉱山" }));
+  expect(screen.getByRole("link", { name: "遊び方" })).toHaveAttribute("href", `/game-gachas/${card.id}/how-to-play`);
+  fireEvent.click(screen.getByRole("button", { name: "このガチャで遊ぶ" }));
+  expect(await screen.findByRole("dialog")).toBeInTheDocument();
 });
 
 it("goes from the showcase through the notice to the game, and back with close", async () => {
