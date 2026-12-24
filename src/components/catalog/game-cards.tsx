@@ -96,6 +96,7 @@ export function GameCards({ cards }: { cards: readonly Card[] }) {
         <h2>{card.title}</h2>
         <p>{number.format(card.minBetCoin)}〜{number.format(card.maxBetCoin)} コイン</p>
       </Link>
+      <Link aria-label={card.title + "の実績還元率公開中"} className="game-card__returns" href={gameReturnsRoute(card.id)}>実績還元率公開中 ›</Link>
     </article>
   ));
 }

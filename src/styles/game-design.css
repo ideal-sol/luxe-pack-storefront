@@ -692,21 +692,31 @@
 /* ゲーム側の地色は透明。背景の絵を敷かないとき（スマートフォンなど）は、これまでの地色をここで敷く */
 .gp-frame { background: radial-gradient(90% 55% at 50% -8%, #3a2f1a 0%, #231b10 42%, #120d07 100%); }
 .gp-frame:not(:has(> iframe:not([hidden]))) { background: none; }
+/* 背景は画面いっぱいに固定して敷く。スマートフォンはゲームの地色だけ、パソコンは絵（見本どおり。白いふちを出さない） */
+.gp-bg:is(.kouzan, .rush) { position: relative; z-index: 0; }
+.gp-bg:is(.kouzan, .rush)::before { background: center / cover no-repeat; content: ""; inset: 0; pointer-events: none; position: fixed; z-index: -1; }
+.gp-bg.kouzan::before { background-image: radial-gradient(90% 55% at 50% -8%, #3a2f1a 0%, #231b10 42%, #120d07 100%); }
+.gp-bg.rush::before { background-color: #f6eef3; }
+.gp-bg:is(.kouzan, .rush) .gp-frame { background: none; }
 .game-design .gp-back { color: var(--sub); display: inline-flex; font-size: 12.5px; font-weight: 900; gap: 6px; margin: 4px 0 10px; }
 .game-design .gp-status { display: grid; gap: 12px; justify-items: center; text-align: center; }
 .game-design .gp-status:empty { display: none; }
 .game-design .gp-status > p { font-size: 13px; font-weight: 700; line-height: 1.8; }
+/* 絵や地色の上でも読めるように */
+.game-design.gp-bg:is(.kouzan, .rush) .gp-back { background: rgba(23, 58, 60, .82); border-radius: 999px; color: #fff; margin: 10px 0 0; padding: 8px 18px; }
+.game-design.gp-bg:is(.kouzan, .rush) .gp-status:not(:empty) { background: #fff; border-radius: 14px; margin-block: 14px; padding: 18px 22px; }
+/* 背景は画面に固定して敷くので、フッターはその上に出す */
+body:has(.gp-bg.kouzan, .gp-bg.rush) .site-footer { position: relative; z-index: 1; }
+@media (max-width: 599px) {
+  /* ページの左右の余白（14px）を打ち消し、ゲームを画面の幅いっぱいに使う */
+  .gp-bg:is(.kouzan, .rush) .gp-frame { margin-inline: -14px; }
+}
 @media (min-width: 768px) {
-  .gp-bg { align-items: center; display: flex; flex-direction: column; min-height: 100vh; padding: 18px 0 44px; position: relative; z-index: 0; }
+  .gp-bg { align-items: center; display: flex; flex-direction: column; min-height: 100vh; padding: 18px 0 44px; }
   .gp-bg .gp-frame { max-width: 450px; width: 100%; }
-  .gp-bg:is(.kouzan, .rush) .gp-frame { background: none; }
-  .gp-bg::before { background: center / cover no-repeat; content: ""; inset: 0; pointer-events: none; position: fixed; z-index: -1; }
   .gp-bg.kouzan::before { background-color: #1e1512; background-image: var(--img-kouzan_koudou_pc); }
   .gp-bg.rush::before { background-color: #f0248f; background-image: var(--img-rush_kashi_pc); }
-  .game-design.gp-bg:is(.kouzan, .rush) .gp-back { background: rgba(23, 58, 60, .82); border-radius: 999px; color: #fff; padding: 8px 18px; }
-  .game-design.gp-bg:is(.kouzan, .rush) .gp-status:not(:empty) { background: #fff; border-radius: 14px; margin-bottom: 14px; padding: 18px 22px; }
-  /* 背景は画面に固定して敷くので、フッターはその上に出す */
-  body:has(.gp-bg.kouzan, .gp-bg.rush) .site-footer { position: relative; z-index: 1; }
+  .game-design.gp-bg:is(.kouzan, .rush) .gp-back { margin: 4px 0 10px; }
 }
 @media (min-width: 960px) {
   .game-design .gm-list { padding-bottom: 28px; }

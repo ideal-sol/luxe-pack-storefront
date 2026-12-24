@@ -2,6 +2,15 @@
 .game-card h2, .game-card p { font-size: 1rem; line-height: 1.5; margin: 7px 12px; }
 .game-card p { color: var(--teal-dd); font-weight: 900; margin-bottom: 14px; }
 .game-card .catalog-asset img { object-fit: contain; }
+/* TOP と「すべて」の小さいカード：実績還元率へのリンクを、サムネイルの右上に重ねる（「ゲーム」のタブの大きいカードは、絵の下の帯） */
+.game-card { position: relative; }
+.game-card__returns {
+  background: linear-gradient(180deg, #ffdc7a, #f9c62d); border-radius: 999px; box-shadow: 0 2px 0 #d9a61c; color: #5b3d00;
+  font-size: 12px; font-weight: 900; line-height: 1; padding: 7px 12px; position: absolute; right: 9px; text-decoration: none; top: 9px; white-space: nowrap; z-index: 2;
+}
+/* 指で押しやすいように、押せる範囲を札より広くする */
+.game-card__returns::after { content: ""; inset: -6px -6px -14px -10px; position: absolute; }
+.game-card__returns:focus-visible { outline: 3px solid rgba(0, 190, 177, .8); outline-offset: 2px; }
 .game-more { text-align: center; }
 .history-sections { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr); }
 .game-history .prize-grade-badge {
