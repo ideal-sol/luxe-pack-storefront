@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -330,6 +331,57 @@ function cdnEnvironment(dynamic?: string, fixed?: string) {
   return env;
 }
 
+// Only the 23 replaced files need historical metadata to reproduce #352 in a shallow checkout.
+const originalGameVersion = "sha256-a69db1460a1bf7f9520fb8d82790c13553b5f09c84b08c5991ce4a4e4f3dd5b5";
+const originalJpegs = new Map<string, [number, string]>([
+  ["asobi/kouzan_houseki_pc_loop", [343296, "5dbd50d6b12d09b8120e19fbdf2440a7b9b1e90f5dcb45182170972a7bc9ec46"]],
+  ["asobi/kouzan_houseki_sp_loop", [366351, "feadc1412173f715dec57e36322d893743beac10260224b3c9bf987ac05e90ae"]],
+  ["asobi/kouzan_hyoshi_pc", [376413, "a6737276b2a97ab503b5ec5305715490e3d378c86c24013ba209545b21f48f21"]],
+  ["asobi/kouzan_hyoshi_sp", [293108, "7621df9b76569aad1f7ea5ae880ff952cd2f072128a7bd0aea54b99f3a0617c9"]],
+  ["asobi/kouzan_koudou_pc", [305995, "a0d09f7da7fae9f552f3b210500dc182eab34dfe2dfb5f811227317aab542ea5"]],
+  ["asobi/kouzan_suisho_pc_loop", [350648, "f69416d41b656ef065bcce0d2303d1bb142a92cc9ebbc74c05336a6ed6c6eb19"]],
+  ["asobi/kouzan_suisho_sp_loop", [348301, "522a30e2d8de5bab2f1bcf3486be97540f7f90611f2e5d5eaa9d71a728ef93fe"]],
+  ["asobi/kouzan_takara_pc", [274971, "aceaa8c71f272f6cd934a7be4c08d60203237367c75bee577690ba83e514ada9"]],
+  ["asobi/kouzan_takara_sp", [218953, "461c63ddab59e1e54f4602e19891c19ed416f9d4b8c9001a74220837345470d2"]],
+  ["asobi/rush_hyoshi_pc", [337999, "ced3096a20468c0a3e97fd81b91e5cff820f774dfb2531b2027dcbb4233f381e"]],
+  ["asobi/rush_hyoshi_sp", [325773, "520ea5a526b1b0b7a278e592dac36b1084a8903569dfda6960dcef2198985405"]],
+  ["asobi/rush_kashi_pc", [202055, "61d39bf77101c84fe5361b4305a10ed687c4f6c7339b01e125b9cdd30e55bc85"]],
+  ["asobi/rush_kashi_pc_loop", [403369, "107aae7a3017876173c55c0d7cb3a6e684d8c2cc4964f27ea3f45cd757695e15"]],
+  ["asobi/rush_kashi_sp_loop", [445353, "bf7a70d31bffd42e5016c771595288440f3ad9160def5c9451aa6a14beb90784"]],
+  ["asobi/rush_shiro_pc", [179591, "16a77f6e4a0620e90a59b112e13911e5330c65183991e1e2ee54ccf6fdabcb9a"]],
+  ["asobi/rush_shiro_sp", [194653, "e6492bcc9d20d28931d4dc3210810b73eff2dfd35e24a779be6555f545201bb8"]],
+  ["kouzan_s1", [78089, "7b403a361f2586ddd68b7fdda784f7357be82b57b6499518452b3e5af8e3729e"]],
+  ["kouzan_s2", [69829, "d4c38a343640ef8e2c6ddb0f5193a967aa0fc2ba020165fd4b8ce46614b16168"]],
+  ["kouzan_s3", [119496, "f0025cf0a9fc6ddaf81a9e34484566dd19c5638fdf8f444d14329130134c1c89"]],
+  ["rush_ladder", [6829, "d9cda7b1c144a1c707f93edabeea3f9c5053da02c274aaebe3421dd138f8c351"]],
+  ["rush_s1", [69180, "134bc1cb83140f7a069c87807d4f0920feb59642c11fbfe018d56efe4839f959"]],
+  ["rush_s2", [66474, "ed87aecba2299a65f6943cf9dcff3fbd6f41087df5a281ddef7e44ac3732bfc8"]],
+  ["rush_s3", [72572, "70b5dcb351c58a35c78cee9c49bffe3ea45aa909456e9bf7beb02a0b9322fea5"]],
+]);
+
+function gameManifest(original: boolean) {
+  const manifest = JSON.parse(readFileSync("src/lib/brand-assets.manifest.json", "utf8")) as
+    typeof import("@/lib/brand-assets.manifest.json");
+  if (original) {
+    manifest.version = originalGameVersion;
+    for (const file of manifest.files) {
+      if (!file.relative_path.startsWith("game/")) continue;
+      const jpeg = originalJpegs.get(file.relative_path.slice(5, -5));
+      if (jpeg) {
+        file.relative_path = file.relative_path.replace(/\.webp$/, ".jpg");
+        file.content_type = "image/jpeg";
+        [file.byte_size, file.sha256] = jpeg;
+      }
+      file.object_key = `static-assets/brand/${manifest.version}/${file.relative_path}`;
+    }
+  }
+  const bytes = `${JSON.stringify(manifest, null, 2)}\n`;
+  expect(createHash("sha256").update(bytes).digest("hex")).toBe(original
+    ? "56e6df37ff35dde55b70e7f3ff8b3c554fed7a660d794a70b0f380c260c02bd1"
+    : "d4fe090980ccbca317bdbc9bd13e0d0b0cda227f47350f4be47dd3252237b5be");
+  return manifest;
+}
+
 describe("production CDN build authority", () => {
   it("requires both dispatch inputs and validates existing resolver prefixes before dependencies or build", () => {
     for (const name of ["asset_public_base_url", "static_asset_base_url"]) {
@@ -346,7 +398,7 @@ describe("production CDN build authority", () => {
     });
     expect(result.stderr).toBe("");
     expect(result.status).toBe(0);
-    expect(brandAssetVersion).toBe("sha256-a69db1460a1bf7f9520fb8d82790c13553b5f09c84b08c5991ce4a4e4f3dd5b5");
+    expect(brandAssetVersion).toBe("sha256-bb28481821da9657882fdc141321d632de59467120cdf2e1a936cd660d94d766");
     expect(workflow).toContain("sha256-9780b2265ceb442cfec5dae0713c50f30387bec3223b4046ed54f4fcea47bc45");
     expect(workflow).toContain("sha256-e14476bb46508a7f82edab331cda7fb1b3071bda8dc63b4be693466d7ab92d12");
     expect(workflow).toContain(brandAssetVersion);
@@ -399,15 +451,18 @@ describe("production CDN build authority", () => {
     "effects40", "tampered-effects40",
     "effects55", "tampered-effects55", "moved-pokezou",
     "games116", "tampered-games116", "moved-series",
+    "original116", "original116-tampered", "original116-swapped", "original116-mixed",
+    "games116-swapped", "games116-mixed",
     "unknown-version", "missing-client", "missing-server", "moved-existing", "wrong-new-prefix", "duplicate-path",
   ])("checks compiled CDN literals in both bundle surfaces: %s", (mode) => {
     expect(bundleValidation).toBeTruthy();
     const root = mkdtempSync(join(tmpdir(), "storefront-cdn-bundle-"));
     try {
       mkdirSync(join(root, "src/lib"), { recursive: true });
-      const manifest = JSON.parse(readFileSync("src/lib/brand-assets.manifest.json", "utf8"));
+      const original = mode.startsWith("original116");
+      const withGames = original || mode.startsWith("games116") || ["tampered-games116", "moved-series"].includes(mode);
+      const manifest = withGames ? gameManifest(original) : JSON.parse(readFileSync("src/lib/brand-assets.manifest.json", "utf8"));
       // Reconstruct each earlier manifest with its original immutable keys.
-      const withGames = ["games116", "tampered-games116", "moved-series"].includes(mode);
       if (!withGames) {
         manifest.version = "sha256-a43faa769f2abfb4903f6f99182ecc2fe741376b28388582444aec02ff9646ae";
         manifest.files = manifest.files.filter((file: { relative_path: string }) => !file.relative_path.startsWith("game/"));
@@ -448,7 +503,13 @@ describe("production CDN build authority", () => {
       if (mode === "tampered-card35") visa.sha256 = "0".repeat(64);
       if (mode === "tampered-effects40") manifest.files.find((file: { relative_path: string }) => file.relative_path.startsWith("effects/")).sha256 = "0".repeat(64);
       if (mode === "tampered-effects55") manifest.files.find((file: { relative_path: string }) => file.relative_path === "effects/orika_niji.webp").sha256 = "0".repeat(64);
-      if (mode === "tampered-games116") manifest.files.find((file: { relative_path: string }) => file.relative_path.startsWith("game/")).sha256 = "0".repeat(64);
+      if (withGames) {
+        const game = manifest.files.find((file: { relative_path: string }) => file.relative_path.startsWith("game/"));
+        const otherVersion = original ? brandAssetVersion : originalGameVersion;
+        if (mode.endsWith("-swapped")) manifest.version = otherVersion;
+        if (mode.endsWith("-mixed")) game.object_key = game.object_key.replace(manifest.version, otherVersion);
+        if (mode === "tampered-games116" || mode === "original116-tampered") game.sha256 = "0".repeat(64);
+      }
       if (mode === "moved-series") {
         const original = manifest.files.find((file: { relative_path: string }) => file.relative_path === "effects/orika_niji.webp");
         original.object_key = `static-assets/brand/${manifest.version}/${original.relative_path}`;
@@ -467,7 +528,9 @@ describe("production CDN build authority", () => {
       const result = spawnSync(process.execPath, ["--input-type=module"], {
         cwd: root, input: bundleValidation, env: cdnEnvironment(dynamicBase, staticBase), encoding: "utf8",
       });
-      expect(result.status === 0).toBe(["valid", "valid-legacy", "payment27", "candidate29", "card35", "effects40", "effects55", "games116"].includes(mode));
+      const valid = ["valid", "valid-legacy", "payment27", "candidate29", "card35", "effects40", "effects55", "games116", "original116"].includes(mode);
+      expect(result.status === 0).toBe(valid);
+      if (withGames && !valid) expect(result.stderr).toContain("Approved Brand manifest mismatch");
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

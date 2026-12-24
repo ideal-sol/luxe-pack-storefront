@@ -224,7 +224,13 @@ jobs:
           const cardBrandVersion = "sha256-20f54ff39b4ae5e8d9a7272494fd9914df0f8835d780729f22ca1a3006566ac3";
           const effectVersion = "sha256-9780b2265ceb442cfec5dae0713c50f30387bec3223b4046ed54f4fcea47bc45";
           const expandedEffectVersion = "sha256-a43faa769f2abfb4903f6f99182ecc2fe741376b28388582444aec02ff9646ae";
-          const gameVersion = "sha256-a69db1460a1bf7f9520fb8d82790c13553b5f09c84b08c5991ce4a4e4f3dd5b5";
+          // The protected workflow and the approved runtime can use different image versions.
+          const gameManifestHashes = new Map([
+            ["sha256-a69db1460a1bf7f9520fb8d82790c13553b5f09c84b08c5991ce4a4e4f3dd5b5",
+              "56e6df37ff35dde55b70e7f3ff8b3c554fed7a660d794a70b0f380c260c02bd1"],
+            ["sha256-bb28481821da9657882fdc141321d632de59467120cdf2e1a936cd660d94d766",
+              "d4fe090980ccbca317bdbc9bd13e0d0b0cda227f47350f4be47dd3252237b5be"],
+          ]);
           const addedPaths = new Set(["sd_orika_touroku.webp", "sd_pokezou_coin.webp"]);
           const paymentPaths = new Set(["payments/netridecash-logo.png", "payments/paidy-logo.png"]);
           const flowPaths = new Set(["sd_fukumaru_gacha.webp", "sd_orika_uketoru.webp"]);
@@ -240,9 +246,9 @@ jobs:
             [cardBrandVersion, 35],
             [effectVersion, 40],
             [expandedEffectVersion, 55],
-            [gameVersion, 116],
           ]);
-          const expectedCount = approvedCounts.get(brand.version);
+          const gameManifestHash = gameManifestHashes.get(brand.version);
+          const expectedCount = gameManifestHash ? 116 : approvedCounts.get(brand.version);
           if (!expectedCount || brand.files.length !== expectedCount ||
               new Set(brand.files.map(file => file.relative_path)).size !== expectedCount ||
               brand.files.filter(file => addedPaths.has(file.relative_path)).length !== (expectedCount >= 25 ? 2 : 0) ||
@@ -251,8 +257,7 @@ jobs:
               brand.files.filter(file => cardBrandPaths.has(file.relative_path)).length !== (expectedCount >= 35 ? 6 : 0) ||
               brand.files.filter(file => file.relative_path.startsWith("effects/")).length !== (expectedCount >= 55 ? 20 : expectedCount === 40 ? 5 : 0) ||
               brand.files.filter(file => file.relative_path.startsWith("game/")).length !== (expectedCount === 116 ? 61 : 0) ||
-              (expectedCount === 116 && createHash("sha256").update(brandBytes).digest("hex") !==
-                "56e6df37ff35dde55b70e7f3ff8b3c554fed7a660d794a70b0f380c260c02bd1") ||
+              (expectedCount === 116 && createHash("sha256").update(brandBytes).digest("hex") !== gameManifestHash) ||
               (expectedCount === 55 && createHash("sha256").update(brandBytes).digest("hex") !==
                 "ad2f4c56a0181d51b2a8215a1c1f51f94674d7dc2ec4257dd44f858f9cbe8927") ||
               (expectedCount === 40 && createHash("sha256").update(brandBytes).digest("hex") !==
@@ -266,7 +271,7 @@ jobs:
             throw new Error("Approved Brand manifest mismatch");
           }
           for (const file of brand.files) {
-            const version = file.relative_path.startsWith("game/") ? gameVersion
+            const version = file.relative_path.startsWith("game/") ? brand.version
               : file.relative_path.startsWith("effects/pokezou_") ? effectVersion
               : file.relative_path.startsWith("effects/") ? expandedEffectVersion
               : cardBrandPaths.has(file.relative_path) ? cardBrandVersion

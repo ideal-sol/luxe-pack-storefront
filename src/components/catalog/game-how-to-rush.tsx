@@ -28,21 +28,21 @@ export function HowToRush({ pick, links, play, other }: HowToSlots) {
       <span className="no">STEP 1</span>
       <h4>盤が落ちてくる</h4>
       <p>7列×7行の<wbr />盤に、<wbr />キャンディが<wbr />上から<wbr />落ちてきます。<b><br className="spb" />同じ<wbr />キャンディが<wbr />タテヨコに<wbr />5個以上<wbr />つながると<wbr />当たり</b>です。</p>
-      <Img alt="盤が落ちてきたところ" name="rush_s1.jpg" />
+      <Img alt="盤が落ちてきたところ" name="rush_s1.webp" />
       <div className="fig">▲ 盤が<wbr />落ちてきた<wbr />ところ</div>
     </div></div>
 <div className="gh-step"><div className="in">
       <span className="no">STEP 2</span>
       <h4>つながると消える</h4>
       <p>つながった<wbr />キャンディが<wbr />消えて、<b><br className="spb" />消えたぶんが<wbr />コインに<wbr />なります</b>。<br className="spb" />つながった<wbr />数が多い<wbr />ほど、<wbr />コインは<wbr />大きく<wbr />伸びます。<br className="spb" />消えた<wbr />ところには<wbr />上から<wbr />落ちてきて、<wbr />そのまま<b><wbr />連鎖</b>します。</p>
-      <Img alt="当たって消えたところ" name="rush_s2.jpg" />
+      <Img alt="当たって消えたところ" name="rush_s2.webp" />
       <div className="fig">▲ 当たって<wbr />消えたところ</div>
     </div></div>
 <div className="gh-step"><div className="in">
       <span className="no">STEP 3</span>
       <h4>倍率が残って育つ</h4>
       <p>当たった<wbr />マスには枠が<wbr />残り、<b><br className="spb" />同じマスで<wbr />もう一度<wbr />当たると<wbr />倍率が<wbr />付きます</b>。<br className="spb" />盤に出ている<wbr />倍率の<wbr />合計が、<wbr />その回の<wbr />コインに<wbr />掛かります。<br className="spb" />10回まわり<wbr />終わると、<br className="spb" />出たコインに<wbr />応じた<wbr />カードが<wbr />当たります。</p>
-      <Img alt="倍率スポットが育ったところ" name="rush_s3.jpg" />
+      <Img alt="倍率スポットが育ったところ" name="rush_s3.webp" />
       <div className="fig">▲ 倍率スポットが<wbr />育ったところ</div>
     </div></div>
   </div>
@@ -114,7 +114,7 @@ export function HowToRush({ pick, links, play, other }: HowToSlots) {
 <div className="gh-mini">下の札の見方</div>
   <div className="gh-lead">盤の下に並ぶ<wbr />6つの札は、<b><br className="spb" />獲得コインが<wbr />その額に<wbr />届くと<wbr />光ります。</b><br className="spb" />札の数字は<wbr />「消費コイン×その<wbr />段の<wbr />倍率」ですので、<br className="spb" />消費コインを<wbr />変えると<wbr />一緒に<wbr />変わります。</div>
   <div className="gh-big" style={{ marginBottom: "11px" } as CSSProperties}><div className="in">
-    <Img alt="段の札" name="rush_ladder.jpg" />
+    <Img alt="段の札" name="rush_ladder.webp" />
     <div className="fig">▲ 消費コイン 2,000 の<wbr />ときの札</div>
   </div></div>
   <div className="gh-rank">
