@@ -7,9 +7,9 @@ import { useSession } from "@/components/auth/session-provider";
 import { gameId } from "@/lib/game-route";
 import { GameConnection, initial, type Surface } from "@/lib/game/connection";
 import { gameDesignVariables, gameKind } from "@/lib/presentation/game-design";
-import { gameListRoute } from "@/lib/routes/game";
 import { smsVerificationRoute } from "@/lib/routes/navigation";
 import { CatalogLoading, CatalogMessage } from "./catalog-message";
+import { GameBackLink } from "./game-back-link";
 
 export function GameHost({ id }: { id: string }) {
   const { state, refreshSession } = useSession();
@@ -44,15 +44,15 @@ export function GameHost({ id }: { id: string }) {
     };
   }, [id, valid, member, guest, refreshSession, state]);
 
-  if (!valid || view.status === "missing") return <CatalogMessage
-    description="指定されたオリパは公開されていないか、見つかりません。" title="オリパが見つかりません" />;
+  if (!valid || view.status === "missing") return <><GameBackLink /><CatalogMessage
+    description="指定されたオリパは公開されていないか、見つかりません。" title="オリパが見つかりません" /></>;
   const returnTo = "?returnTo=" + encodeURIComponent("/game-gachas/" + id);
   const cover = view.detail ?? view.cover;
   const title = cover?.title ?? "ゲームオリパ";
   const authFailure = state.status === "error" || state.status === "configuration-unavailable";
   const kind = gameKind(cover?.title);
   return <article className={"game-design gp-bg" + (kind ? " " + kind : "")} style={kind ? gameDesignVariables(kind) : undefined}>
-    <Link className="gp-back" href={gameListRoute}><span aria-hidden="true">‹</span>ゲーム一覧へ戻る</Link>
+    <GameBackLink />
     <h1 className="visually-hidden">{title}</h1>
     <section aria-live="polite" className="gp-status">
       {view.ended && <p>販売を終了しました。この画面から、販売終了前に回した結果を確認できます。</p>}
