@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { PUBLIC_GAME_CATALOG_FIXTURES as fixture, PUBLIC_AUTH_FIXTURE } from "@oripa/storefront-testkit";
 import { SessionProvider } from "@/components/auth/session-provider";
-import { GameShowcase } from "@/components/catalog/game-cards";
+import { GameCards, GameShowcase } from "@/components/catalog/game-cards";
 import { GameHost } from "@/components/catalog/game-host";
 import { GameHowTo } from "@/components/catalog/game-how-to";
 import { GameNotice } from "@/components/catalog/game-notice";
@@ -289,6 +289,17 @@ it.each(["", "【重要事項】**確認**" + "長い先頭行".repeat(250)])("k
   expect(region.querySelector("button, .cardlink, .who, .ttl")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "確認した" }));
   expect(onConfirm).toHaveBeenCalledOnce();
+});
+
+it("links the small game card to the return rates without nesting it in the detail link", () => {
+  const card = { ...fixture.page.items[0]!, title: "オリポケ鉱山" };
+  open(<GameCards cards={[card]} />, () => Response.json(list));
+  const returns = screen.getByRole("link", { name: "オリポケ鉱山の実績還元率公開中" });
+  expect(returns).toHaveTextContent("実績還元率公開中 ›");
+  expect(returns).toHaveAttribute("href", `/game-gachas/${card.id}/returns`);
+  const detailLink = screen.getByRole("link", { name: "オリポケ鉱山の詳細を見る" });
+  expect(detailLink).toHaveAttribute("href", `/game-gachas/${card.id}`);
+  expect(detailLink).not.toContainElement(returns);
 });
 
 it("goes from the showcase through the notice to the game, and back with close", async () => {

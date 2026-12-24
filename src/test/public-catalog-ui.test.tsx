@@ -544,7 +544,9 @@ describe("game cards", () => {
     const { container } = renderPublic(<View />, client);
     await screen.findByText("鉱山");
     await waitFor(() => expect(container.querySelectorAll(".oripa-card")).toHaveLength(6));
-    const links = [...container.querySelectorAll(".oripa-card a")].map(a => a.getAttribute("href"));
+    // 実績還元率へのリンクは、小さいゲームのカードに1つずつ付く。並び順はカード本体のリンクで見る。
+    expect(container.querySelectorAll(".game-card .game-card__returns")).toHaveLength(2);
+    const links = [...container.querySelectorAll(".oripa-card a:not(.game-card__returns)")].map(a => a.getAttribute("href"));
     // ゲーム → ログインボーナス・新規限定 → 通常（新着順） → 販売終了（2026-12-23 先方のご要望）
     expect(links.slice(0, 2)).toEqual([card, second].map(item => "/game-gachas/" + item.id));
     expect(links[2]).toContain("login-gachas");
