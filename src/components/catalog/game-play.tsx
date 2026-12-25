@@ -59,7 +59,7 @@ function GameEntrance({ id, onConfirm }: { readonly id: string; readonly onConfi
   if (state.status === "ended") return <GameHost id={id} />;
   if (state.status === "missing") return <><GameBackLink /><CatalogMessage
     description="指定されたオリパは公開されていないか、見つかりません。" title="オリパが見つかりません" /></>;
-  if (state.status === "loading") return <CatalogLoading label="ゲームを準備しています" />;
+  if (state.status === "loading") return <><GameBackLink /><CatalogLoading label="ゲームを準備しています" /></>;
   if (state.status === "failed") {
     return <><GameBackLink /><CatalogMessage action={reload} description="通信の状態を確かめて、もう一度お試しください。" title="ゲームの情報を取得できませんでした" tone="error" /></>;
   }

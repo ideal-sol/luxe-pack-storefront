@@ -385,10 +385,37 @@ it("shows the notice before the game when the page is opened directly", async ()
   expect(await screen.findByRole("link", { name: /ログイン/ })).toHaveAttribute("href", "/login?returnTo=" + encodeURIComponent("/game-gachas/" + revision));
 });
 
+it("keeps one exit while a direct visit loads, then hands control to the notice", async () => {
+  let resolve!: (response: Response) => void;
+  const pending = new Promise<Response>(done => { resolve = done; });
+  open(<GamePlay id={id} />, () => Response.json(list), () => pending);
+  expect(screen.getByRole("status")).toHaveTextContent("ゲームを準備しています");
+  expect(screen.getByRole("link", { name: "ゲーム一覧へ戻る" })).toHaveAttribute("href", "/gachas?category=game");
+  resolve(Response.json(detail));
+  const dialog = await screen.findByRole("dialog");
+  expect(screen.queryByText("ゲーム一覧へ戻る")).toBeNull();
+  fireEvent.click(within(dialog).getByText("閉じる"));
+  expect(push).toHaveBeenCalledWith("/gachas?category=game");
+  expect(calls.map(call => call.url)).toEqual([root]);
+});
+
+it.each([GamePlay, GameHost])("keeps an exit for missing and invalid games in %s", async Component => {
+  for (const value of [id, "invalid"]) {
+    open(<Component id={value} />, () => Response.json(list), () => problem(404, "NOT_FOUND"));
+    await screen.findByText("オリパが見つかりません");
+    expect(screen.getByRole("link", { name: "ゲーム一覧へ戻る" })).toHaveAttribute("href", "/gachas?category=game");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    cleanup();
+  }
+  expect(calls.map(call => call.url)).toEqual([root]);
+});
+
 it("retries a failed direct visit without fetching the notice twice and closes to the list", async () => {
   open(<GamePlay id={id} />, () => Response.json(list), () => details().length === 1
     ? problem(503, "UNAVAILABLE") : Response.json(detail));
-  fireEvent.click(await screen.findByText("再読み込み"));
+  const retry = await screen.findByText("再読み込み");
+  expect(screen.getByRole("link", { name: "ゲーム一覧へ戻る" })).toHaveAttribute("href", "/gachas?category=game");
+  fireEvent.click(retry);
   await waitFor(() => expect(screen.getByRole("button", { name: "確認した" })).toBeEnabled());
   expect(details()).toHaveLength(2);
   fireEvent.keyDown(document, { key: "Escape" });

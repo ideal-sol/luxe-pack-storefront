@@ -688,15 +688,24 @@
 .game-design .gh-play[data-paused="true"] { background: #b8c6c7; border-color: transparent; box-shadow: none; color: var(--ink); text-shadow: none; }
 
 /* ゲーム画面 */
-.site-main--game-play { height: 100vh; height: 100dvh; min-height: 0; overflow-y: auto; overscroll-behavior: none; }
+.site-main--game-play { height: 100vh; min-height: 0; overflow-y: auto; overscroll-behavior: none; }
 .site-main--game-play > .page-container { padding-block: 0; }
+/* 一覧のスクロール復元用の高さをプレイ画面に持ち込まない。横向きでも接続中の案内を収める。 */
+.site-main--game-play > .page-container:has(> :is(.loading-state, .catalog-loading):only-child) { min-height: 0; }
+.site-main--game-play :is(.loading-state, .catalog-loading) { min-height: min(40vh, 260px); }
+/* CSSの最適化で従来のvh指定が削除されないように分ける。 */
+@supports (height: 100dvh) {
+  .site-main--game-play { height: 100dvh; }
+  .site-main--game-play :is(.loading-state, .catalog-loading) { min-height: min(40dvh, 260px); }
+}
 .site-main--game-play > .page-container > .gp-back { color: var(--sub); display: inline-flex; font-size: 12.5px; font-weight: 900; gap: 6px; padding: 12px 0; }
-.site-main--game-play > .page-container:has(> .gp-bg) { height: 100%; }
+.site-main--game-play > .gacha-detail-page { height: 100%; }
 /* ゲームの枠は、戻るリンクの下から画面の下端まで。ページはスクロールしない */
 .gp-bg { display: flex; flex-direction: column; height: 100%; padding-bottom: env(safe-area-inset-bottom); }
 .gp-back { align-self: flex-start; flex: none; }
 .gp-status { flex: none; }
 .gp-frame { flex: 1; min-height: 0; }
+/* 接続時の720pxとゲームからのresize通知に優先して、実際の残り高さに合わせる。 */
 .gp-frame > iframe { display: block; height: 100% !important; }
 .gp-frame > iframe[hidden] { display: none; }
 /* ゲーム側の地色は透明。背景の絵を敷かないとき（スマートフォンなど）は、これまでの地色をここで敷く */
