@@ -7,8 +7,8 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const authorityRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const authorityPath = "docs/production-approved-source.json";
 const repository = "ideal-sol/luxe-pack-storefront";
-// Require the verified protected squash of Platform Authority PR #816.
-const approvedPlatformAuthorityMergeSha = "172ee188e6df42afbca0bea6905da06a07bf701f";
+// Require the verified protected squash of Platform Authority PR #822.
+const approvedPlatformAuthorityMergeSha = "403c6ade147a321c279ab4ab168a5ed78c97bf68";
 const requiredChecks = ["policy-gate", "quality-gate", "security-gate", "integration-gate", "ci-gate"];
 const fullSha = /^[0-9a-f]{40}$/;
 export const approvedSource = JSON.parse(readFileSync(join(authorityRoot, authorityPath), "utf8"));
@@ -27,7 +27,7 @@ function digest(file) {
 
 export function validateProvenance(root, authority = approvedSource) {
   requireValue(authority.activation_authorized === false, "Production activation must remain deferred");
-  requireValue(authority.source_pr === 352 && authority.source_sha === "0cfc555145796393832b0cd8506335e3cd2570c1",
+  requireValue(authority.source_pr === 358 && authority.source_sha === "38d795f969cca7e689821ea6872dd0fcfdc89dbd",
     "Runtime Source mismatch");
   const packageJson = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
   const clientPin = packageJson.dependencies?.["@oripa/storefront-client"];
@@ -36,7 +36,7 @@ export function validateProvenance(root, authority = approvedSource) {
     "stale provenance authority");
   const directory = dirname(authority.manifest_path);
   requireValue(authority.contract_version === "2.0.0-alpha.64", "unapproved contract version");
-  requireValue(authority.platform_runtime_source_sha === "c875bea717235bc6eadfd7c3d59ba142f4ee815c"
+  requireValue(authority.platform_runtime_source_sha === "deeea7237e3c4a5668753297c9992d37d4af3970"
     && authority.platform_authority_merge_sha === approvedPlatformAuthorityMergeSha,
   "Platform runtime authority mismatch");
   const manifestPath = join(root, directory, "artifact-manifest.json");
@@ -162,7 +162,7 @@ export async function authorize(root, sourceSha, workflowSha, get = apiGet) {
   requireValue(fullSha.test(sourceSha) && fullSha.test(workflowSha), "invalid exact SHA");
   const authority = JSON.parse(git(root, "show", `${workflowSha}:${authorityPath}`));
   requireValue(authority.repository === repository && authority.schema_version === "1.0"
-    && authority.source_pr === 352 && authority.source_sha === sourceSha && authority.activation_authorized === false
+    && authority.source_pr === 358 && authority.source_sha === sourceSha && authority.activation_authorized === false
     && authority.authority?.startsWith("Human-approved exact Runtime Source:"), "Human-approved source mismatch");
   requireValue(git(root, "rev-parse", "HEAD") === workflowSha, "workflow checkout mismatch");
   requireValue(git(root, "cat-file", "-t", sourceSha) === "commit", "source is not a commit");
