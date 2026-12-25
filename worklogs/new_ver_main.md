@@ -1,3 +1,20 @@
+## SFAUTH358-20261228 — Storefront #358 Production Authority Draft
+
+Issue #359 / R3 / Strict Change / Application Runtime Activation deferred.
+For NEWPROD-20261228, pin the selected #358 squash 38d795f969cca7e689821ea6872dd0fcfdc89dbd.
+Reviewed HEAD 88d346d0cb83485404417ca27fe8009d7ed4be79 shares tree f68ebcd2aa71148371543b2665637b29814e07cd with the squash.
+The direct diff is empty. [Attempt 1](https://github.com/ideal-sol/luxe-pack-storefront/actions/runs/51703795472) passed all five required checks.
+Keep the Runtime Source fixed independently of the Draft and any future Workflow Authority.
+Recheck protected main at dispatch. Reviewed-tree fallback requires zero matching checks and a unique verified merge.
+
+Platform runtime #817 (5b43cccb832a93c960367e62eca579c083f2262a) and Authority #818 (16503bc312b2652621a24731c23f5889ca850313)
+retain the #809 publisher and #810 REL-064 ledger. Artifact 17357264450, Client/Testkit alpha.64 and Public alpha.58 (111 operations) remain fixed.
+The new validator passed against clean #358. Artifact and brand checks passed with 55 retained entries and 61 game WebP files.
+All 359 focused provenance, production workflow and brand manifest tests passed, including rejection of stale, swapped and mistyped identities.
+
+Hold the Draft for Human review with activation_authorized=false. Require five checks and fresh review of the final head.
+No Ready, merge, issuance, live delivery check, deployment or activation. Withdraw by closing the Draft.
+
 ## SFAUTH352-20261228 — Storefront #352 Production Authority Draft
 
 Issue #353 / R3 / Strict Change / Application Runtime Activation deferred.

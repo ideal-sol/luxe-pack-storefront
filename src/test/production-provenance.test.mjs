@@ -6,8 +6,8 @@ import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { approvedSource, authorize, checkRuns, validateProvenance } from "../../scripts/production-provenance.mjs";
 
-// Verify independently against the protected squash of Platform Authority PR #816.
-const expectedPlatformAuthorityMergeSha = "172ee188e6df42afbca0bea6905da06a07bf701f";
+// Verify independently against the protected squash of Platform Authority PR #818.
+const expectedPlatformAuthorityMergeSha = "16503bc312b2652621a24731c23f5889ca850313";
 
 let root;
 let authority;
@@ -75,27 +75,28 @@ describe("exact alpha.64 Production provenance", () => {
     expect(() => validateProvenance(root, authority)).toThrow("Runtime toolchain pin mismatch");
   });
 
-  it("pins the Human-approved PR352 Runtime Source independently of Workflow/main without Activation GO", () => {
-    expect(approvedSource.source_sha).toBe("0cfc555145796393832b0cd8506335e3cd2570c1");
-    expect(approvedSource.source_pr).toBe(352);
+  it("pins the Human-approved PR358 Runtime Source independently of Workflow/main without Activation GO", () => {
+    expect(approvedSource.source_sha).toBe("38d795f969cca7e689821ea6872dd0fcfdc89dbd");
+    expect(approvedSource.source_pr).toBe(358);
     expect(approvedSource.source_sha).not.toBe("9d9044b3e9b63263b506a4b73436d016acad5cf9");
-    expect(approvedSource.authority).toContain("PR #352 for NEWPROD-20261228");
+    expect(approvedSource.authority).toContain("PR #358 for NEWPROD-20261228");
     expect(approvedSource.source_sha).not.toBe("721c99a869be210fa6021b40927e8c1c97a4504d");
     expect(approvedSource.authority).toContain("Vite 8.2.6 and Rolldown 1.2.18");
     expect(approvedSource.source_sha).not.toBe("1e3ba92780825a12485f651ea79025ad47f1321b");
-    expect(approvedSource.authority).toContain("71ef6bea490346659d3754d31572a8b4557fe3eb");
-    expect(approvedSource.authority).toContain("ea61acfe6df7ce25fa3e3f80767173a0e464d240");
+    expect(approvedSource.authority).toContain("f68ebcd2aa71148371543b2665637b29814e07cd");
+    expect(approvedSource.authority).toContain("88d346d0cb83485404417ca27fe8009d7ed4be79");
     expect(approvedSource.source_sha).not.toBe("a64cacbafec52790f322c557d8f21acc9090be14");
-    expect(approvedSource.authority).toContain("Required checks 5/5 on 51508954580");
+    expect(approvedSource.authority).toContain("Required checks 5/5 on 51703795472 Attempt 1");
     expect(approvedSource.authority).toContain("External semver 6.3.2 and 7.8.6");
     expect(approvedSource.authority).toContain("Stage, deployment, activation and Production GO remain unauthorized");
     expect(approvedSource.source_sha).not.toBe("4799fe650a1b69429adb2303f5a46c42b566786e");
+    expect(approvedSource.authority).toContain("Platform runtime #817 is approved by #818 at its verified squash");
     expect(approvedSource.authority).toContain("immutable artifact 17357264450");
     expect(approvedSource.authority).toContain("matching HTTPS delivery of all six PNG files");
-    expect(approvedSource.authority).toContain("sha256-a69db1460a1bf7f9520fb8d82790c13553b5f09c84b08c5991ce4a4e4f3dd5b5");
+    expect(approvedSource.authority).toContain("sha256-bb28481821da9657882fdc141321d632de59467120cdf2e1a936cd660d94d766");
     expect(approvedSource.authority).toContain("55 existing object keys");
-    expect(approvedSource.authority).toContain("61 game assets for 116 total");
-    expect(approvedSource.authority).toContain("56e6df37ff35dde55b70e7f3ff8b3c554fed7a660d794a70b0f380c260c02bd1");
+    expect(approvedSource.authority).toContain("61 game WebP assets for 116 total");
+    expect(approvedSource.authority).toContain("d4fe090980ccbca317bdbc9bd13e0d0b0cda227f47350f4be47dd3252237b5be");
     expect(approvedSource.authority).toContain("https://game.ori-poke.com");
     expect(approvedSource.authority).toContain("Draft review only");
     expect(approvedSource.authority).not.toContain("one Storefront issuance");
@@ -116,6 +117,12 @@ describe("exact alpha.64 Production provenance", () => {
 
   it.each([
     ["source_pr", 334],
+    ["source_pr", 352],
+    ["source_pr", 356],
+    ["source_pr", "358"],
+    ["source_sha", "0cfc555145796393832b0cd8506335e3cd2570c1"], // #352
+    ["source_sha", "ce0ca6c927f15b76d0e233faabe95b03d549e3c5"], // #356
+    ["source_sha", "88d346d0cb83485404417ca27fe8009d7ed4be79"], // #358 reviewed HEAD
     ["source_pr", "352"],
     ["source_pr", undefined],
     ["source_sha", "0eba9f4b847c13e4877f722fcaa3064ce478f526"], // #334
@@ -255,12 +262,12 @@ describe("exact alpha.64 Production provenance", () => {
 
   it("accepts approved source pins, immutable artifact identity and every digest", () => {
     expect(validateProvenance(root)).toMatchObject({
-      source_sha: "0cfc555145796393832b0cd8506335e3cd2570c1",
+      source_sha: "38d795f969cca7e689821ea6872dd0fcfdc89dbd",
       contract_version: "2.0.0-alpha.64", contract_artifact_id: "17357264450",
       contract_manifest_path: "vendor/oripa/GAMECAT-20261219/artifact-manifest.json",
       contract_manifest_sha256: "3e4e3a97c0df39d7f74267eec6d6bf509c0a7d057f272b21749b3e0c6c912ec5",
       client_pin: "2.0.0-alpha.64", testkit_pin: "2.0.0-alpha.64", public_openapi_pin: "2.0.0-alpha.58",
-      platform_runtime_source_sha: "c875bea717235bc6eadfd7c3d59ba142f4ee815c",
+      platform_runtime_source_sha: "5b43cccb832a93c960367e62eca579c083f2262a",
       platform_authority_merge_sha: expectedPlatformAuthorityMergeSha,
       contract_archive_sha256: "4d9e96cef8744d557e3fa15088d098bc96856cb59a994358eb70039409ca5ed0",
       platform_source_sha: "f3f2ee3c04f42dafaaacf5bd6cf6e893de0d1897",
@@ -288,6 +295,13 @@ describe("exact alpha.64 Production provenance", () => {
   });
 
   it.each([
+    ["platform_runtime_source_sha", "c875bea717235bc6eadfd7c3d59ba142f4ee815c"], // #811
+    ["platform_runtime_source_sha", "4f19d76be9aaaab7e4764e0f48d960209797be96"], // #817 reviewed HEAD
+    ["platform_runtime_source_sha", "ddeaf3941fd3fbc35541dd3ef12db2085586ba06"], // #819
+    ["platform_authority_merge_sha", "172ee188e6df42afbca0bea6905da06a07bf701f"], // #816
+    ["platform_authority_merge_sha", "5b43cccb832a93c960367e62eca579c083f2262a"], // #817 runtime
+    ["platform_authority_merge_sha", "b3a1623f2b27031e1f446d3dc01803d487e5850d"], // #818 reviewed HEAD
+    ["platform_authority_merge_sha", "ddeaf3941fd3fbc35541dd3ef12db2085586ba06"], // #819
     ["platform_runtime_source_sha", "dea0b3c6ba70f0b2d449f3ab9824aa0c27394fb1"], // #796
     ["platform_authority_merge_sha", "157f03c46b3f9e063f7bdaa919d152b6183e89af"], // #799
     ["platform_authority_merge_sha", "b2c6d073659dee43b9ba349f4cc24c00354d0e84"], // #816 reviewed HEAD
@@ -591,6 +605,18 @@ describe("Production source authority", () => {
     expect(await authorize(root, source, workflow, get)).toMatchObject({
       source_sha: source, workflow_sha: workflow, reviewed_sha: sourceHead, workflow_reviewed_sha: workflowHead,
     });
+  });
+
+  it.each([
+    ["source_pr", "358"],
+    ["source_pr", 352],
+    ["source_pr", 356],
+    ["activation_authorized", true],
+  ])("rejects workflow authority %s=%s before looking up GitHub", async (field, value) => {
+    mutateJson("docs/production-approved-source.json", (record) => { record[field] = value; });
+    git("add", ".");
+    git("commit", "-qm", "invalid workflow authority");
+    await expect(authorize(root, source, git("rev-parse", "HEAD"), get)).rejects.toThrow("Human-approved source mismatch");
   });
 
   it("still rejects an unapproved Draft authority before any GitHub authority lookup", async () => {
