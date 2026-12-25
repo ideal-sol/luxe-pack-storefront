@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { gameListRoute, gameRoute } from "@/lib/routes/game";
 import { CatalogLoading, CatalogMessage } from "./catalog-message";
+import { GameBackLink } from "./game-back-link";
 import { useGameDetail } from "./game-detail-state";
 import { GameHost } from "./game-host";
 import { GameNotice, GameNoticeDialog } from "./game-notice";
@@ -56,11 +57,11 @@ function GameEntrance({ id, onConfirm }: { readonly id: string; readonly onConfi
   const { state, reload } = useGameDetail(id);
   // 終了前の結果の確認は GameHost が受け持つ。
   if (state.status === "ended") return <GameHost id={id} />;
-  if (state.status === "missing") return <CatalogMessage
-    description="指定されたオリパは公開されていないか、見つかりません。" title="オリパが見つかりません" />;
-  if (state.status === "loading") return <CatalogLoading label="ゲームを準備しています" />;
+  if (state.status === "missing") return <><GameBackLink /><CatalogMessage
+    description="指定されたオリパは公開されていないか、見つかりません。" title="オリパが見つかりません" /></>;
+  if (state.status === "loading") return <><GameBackLink /><CatalogLoading label="ゲームを準備しています" /></>;
   if (state.status === "failed") {
-    return <CatalogMessage action={reload} description="通信の状態を確かめて、もう一度お試しください。" title="ゲームの情報を取得できませんでした" tone="error" />;
+    return <><GameBackLink /><CatalogMessage action={reload} description="通信の状態を確かめて、もう一度お試しください。" title="ゲームの情報を取得できませんでした" tone="error" /></>;
   }
   return <GameNoticeDialog id={id} state={state} reload={reload} onClose={() => router.push(gameListRoute)}
     onConfirm={onConfirm} title={state.detail.title} />;

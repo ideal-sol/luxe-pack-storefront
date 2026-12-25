@@ -75,12 +75,12 @@ export function HowToKouzan({ pick, links, play, other }: HowToSlots) {
 <div className="gh-mini">そのほかのアイテム</div>
   <div className="gh-items">
 <div className="i"><Img alt="" name="buhin/i_star.webp" /><div className="x"><div className="n">スター</div><div className="d">スピン中に<wbr />止まると、<wbr />1個に<wbr />つきスピンが<b><wbr />1回増えます</b>。</div></div></div>
-<div className="i"><Img alt="" name="buhin/i_book.webp" /><div className="x"><div className="n">強化の書</div><div className="d">同じ列の<wbr />ピッケルを、<wbr />すべて<b>ダイヤ<wbr />（5回）</b>に<wbr />します。</div></div></div>
+<div className="i"><Img alt="" name="buhin/i_book.webp" /><div className="x"><div className="n">強化の書</div><div className="d">同じ列の<wbr />ピッケルの<wbr />うち、<b><wbr />ダイヤ<wbr />（5回）より<wbr />弱いもの</b>を<wbr />ダイヤにします。</div></div></div>
 <div className="i"><Img alt="" name="buhin/i_goldbook.webp" /><div className="x"><div className="n">超強化の書</div><div className="d">同じ列の<wbr />ピッケルを、<wbr />すべて<b>黒曜石<wbr />（7回）</b>に<wbr />します。</div></div></div>
 <div className="i"><Img alt="" name="buhin/i_tnt.webp" /><div className="x"><div className="n">ダイナマイト</div><div className="d">ピッケルの<wbr />あとに<wbr />落ちて、<b><wbr />まわり3×3マス</b>を<wbr />2回ぶん<wbr />削ります。</div></div></div>
-<div className="i"><Img alt="" name="buhin/i_fuku.webp" /><div className="x"><div className="n">ふくまるの犬かき</div><div className="d">いちばん詰まっている<wbr />列を、<b><wbr />一番下まで</b><wbr />掘り<wbr />抜きます。</div></div></div>
-<div className="i"><Img alt="" name="buhin/i_orika.webp" /><div className="x"><div className="n">オリカの呼び込み</div><div className="d">盤で<wbr />いちばん値の<wbr />高い鉱石を<wbr />1種類、<b><wbr />まるごと</b><wbr />砕きます。</div></div></div>
-<div className="i"><Img alt="" name="buhin/i_zou.webp" /><div className="x"><div className="n">ポケゾウタックル</div><div className="d">残っている<wbr />いちばん上の<b><wbr />2段を<wbr />横一面</b>に<wbr />削ります。</div></div></div>
+<div className="i"><Img alt="" name="buhin/i_fuku.webp" /><div className="x"><div className="n">ふくまるの犬かき</div><div className="d">いちばん詰まっている<wbr />列を、<b><wbr />一番下まで</b><wbr />掘り抜きます（<wbr />その列の<wbr />宝箱が1つ<wbr />開きます）。</div></div></div>
+<div className="i"><Img alt="" name="buhin/i_orika.webp" /><div className="x"><div className="n">オリカの呼び込み</div><div className="d">まるごと<wbr />砕いたときに<b><wbr />いちばんコインに<wbr />なる鉱石</b>を<wbr />1種類、<wbr />呼び集めて<wbr />砕きます（<wbr />「?」は<wbr />呼べません）。</div></div></div>
+<div className="i"><Img alt="" name="buhin/i_zou.webp" /><div className="x"><div className="n">ポケゾウタックル</div><div className="d">ブロックが<wbr />いちばん多く<wbr />残っている、となり合う<b><wbr />2段を<wbr />横一面</b>に、<b><wbr />5回ぶん</b><wbr />削ります。</div></div></div>
   </div>
 
 </section>
