@@ -12,6 +12,12 @@ passed with all 116 manifest entries. All 367 focused tests passed, including re
 superseded and reviewed-head values. Keep activation_authorized=false. Require fresh CI and review of
 the updated head. Hold the Draft for Human review. No Ready, merge, issuance or activation.
 
+[CI 51757369684](https://github.com/ideal-sol/luxe-pack-storefront/actions/runs/51757369684) on abf4a5e5085d9226355ba30b9b221026511cd246
+passed the ordinary suite and build. The clean-directory suite failed one of 2,807 tests in
+gtm-build-verification.test.mjs (compiled LINE push count, expected 1, observed 0).
+The unchanged GTM suite passed 44/44 locally in isolation. The cause remains unconfirmed.
+No GTM, LINE, test assertion, timeout or Workflow changes. Require all gates on the updated head.
+
 ## SFAUTH358-20261228 — Storefront #358 Production Authority Draft
 
 Issue #359 / R3 / Strict Change / Application Runtime Activation deferred.
