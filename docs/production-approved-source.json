@@ -3,7 +3,7 @@
   "repository": "ideal-sol/luxe-pack-storefront",
   "source_sha": "38d795f969cca7e689821ea6872dd0fcfdc89dbd",
   "source_pr": 358,
-  "authority": "Human-approved exact Runtime Source: PR #358 for NEWPROD-20261228. Reviewed HEAD 88d346d0cb83485404417ca27fe8009d7ed4be79 and common tree f68ebcd2aa71148371543b2665637b29814e07cd. Required checks 5/5 on 51703795472 Attempt 1. External semver 6.3.2 and 7.8.6 retained with Vite 8.2.6 and Rolldown 1.2.18. Platform #809 published GAMECAT-20261219 alpha.64, Public alpha.58 (111 operations), Site Schema alpha.23 referenced. Ledger #810 (REL-064) at 230946d84af5849efccff0503a4d0d8d5b050857 records immutable artifact 17357264450 from run 50605478260 attempt 1. Platform runtime #817 is approved by #818 at its verified squash. Keep GTM-5DQRPNN2, https://ori-poke.com, https://game.ori-poke.com, CDN and compiled Build ID checks. Retain 55 existing object keys and content, including all 20 effect images within the 55 brand assets. Require matching HTTPS delivery of all six PNG files. Add 61 game WebP assets for 116 total. Manifest version sha256-bb28481821da9657882fdc141321d632de59467120cdf2e1a936cd660d94d766, file SHA-256 d4fe090980ccbca317bdbc9bd13e0d0b0cda227f47350f4be47dd3252237b5be. Approval covers source selection and Draft review only. Authority Ready/Merge and formal Production Build/Dispatch/Stage/Cutover require separate Human GO. Stage, deployment, activation and Production GO remain unauthorized.",
+  "authority": "Human-approved exact Runtime Source: PR #358 for NEWPROD-20261228. Reviewed HEAD 88d346d0cb83485404417ca27fe8009d7ed4be79 and common tree f68ebcd2aa71148371543b2665637b29814e07cd. Required checks 5/5 on 51703795472 Attempt 1. External semver 6.3.2 and 7.8.6 retained with Vite 8.2.6 and Rolldown 1.2.18. Platform #809 published GAMECAT-20261219 alpha.64, Public alpha.58 (111 operations), Site Schema alpha.23 referenced. Ledger #810 (REL-064) at 230946d84af5849efccff0503a4d0d8d5b050857 records immutable artifact 17357264450 from run 50605478260 attempt 1. Platform runtime #821 is approved by #822 at its verified squash. Keep GTM-5DQRPNN2, https://ori-poke.com, https://game.ori-poke.com, CDN and compiled Build ID checks. Retain 55 existing object keys and content, including all 20 effect images within the 55 brand assets. Require matching HTTPS delivery of all six PNG files. Add 61 game WebP assets for 116 total. Manifest version sha256-bb28481821da9657882fdc141321d632de59467120cdf2e1a936cd660d94d766, file SHA-256 d4fe090980ccbca317bdbc9bd13e0d0b0cda227f47350f4be47dd3252237b5be. Approval covers source selection and Draft review only. Authority Ready/Merge and formal Production Build/Dispatch/Stage/Cutover require separate Human GO. Stage, deployment, activation and Production GO remain unauthorized.",
   "activation_authorized": false,
   "contract_version": "2.0.0-alpha.64",
   "artifact_id": "17357264450",
@@ -13,8 +13,8 @@
   "client_sha256": "90714ecbab6937f3e92d0faa92c91ba629d380526af0b73ba93937ea55cd0bb8",
   "testkit_sha256": "445b62b0cc56ce1ef68f141113808e99181467ab376561d1f3e4a93afa0ebad8",
   "public_openapi_sha256": "7a436155d16aa6dd058f4a2d1af8c53b72b94a07dec641941573c65f3974ce13",
-  "platform_runtime_source_sha": "5b43cccb832a93c960367e62eca579c083f2262a",
-  "platform_authority_merge_sha": "16503bc312b2652621a24731c23f5889ca850313",
+  "platform_runtime_source_sha": "deeea7237e3c4a5668753297c9992d37d4af3970",
+  "platform_authority_merge_sha": "403c6ade147a321c279ab4ab168a5ed78c97bf68",
   "public_openapi_version": "2.0.0-alpha.58",
   "contract_archive_sha256": "4d9e96cef8744d557e3fa15088d098bc96856cb59a994358eb70039409ca5ed0"
 }

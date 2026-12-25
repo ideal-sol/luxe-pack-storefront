@@ -1,3 +1,17 @@
+## SFAUTH358-20261228 — #360 Platform reference update
+
+Issue #359 / R3 / Strict Change / Application Runtime Activation deferred.
+Keep Storefront #358 and REL-064 fixed. Platform selected PREDIS-20261225 in place of the initial pairing.
+Pin runtime #821 (deeea7237e3c4a5668753297c9992d37d4af3970) and Authority #822 (403c6ade147a321c279ab4ab168a5ed78c97bf68).
+Verified both merged PRs and their matching reviewed and squash trees, the #822 source selection and
+[main CI](https://github.com/ideal-sol/oripa/actions/runs/51754300803) with five successful gates.
+Platform artifact issuance and the overall security decision remain separate.
+
+The validator on clean #358 changed only the two Platform values in its output. Artifact and brand checks
+passed with all 116 manifest entries. All 367 focused tests passed, including rejection of mixed, reversed,
+superseded and reviewed-head values. Keep activation_authorized=false. Require fresh CI and review of
+the updated head. Hold the Draft for Human review. No Ready, merge, issuance or activation.
+
 ## SFAUTH358-20261228 — Storefront #358 Production Authority Draft
 
 Issue #359 / R3 / Strict Change / Application Runtime Activation deferred.

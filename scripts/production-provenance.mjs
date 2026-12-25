@@ -7,8 +7,8 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const authorityRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const authorityPath = "docs/production-approved-source.json";
 const repository = "ideal-sol/luxe-pack-storefront";
-// Require the verified protected squash of Platform Authority PR #818.
-const approvedPlatformAuthorityMergeSha = "16503bc312b2652621a24731c23f5889ca850313";
+// Require the verified protected squash of Platform Authority PR #822.
+const approvedPlatformAuthorityMergeSha = "403c6ade147a321c279ab4ab168a5ed78c97bf68";
 const requiredChecks = ["policy-gate", "quality-gate", "security-gate", "integration-gate", "ci-gate"];
 const fullSha = /^[0-9a-f]{40}$/;
 export const approvedSource = JSON.parse(readFileSync(join(authorityRoot, authorityPath), "utf8"));
@@ -36,7 +36,7 @@ export function validateProvenance(root, authority = approvedSource) {
     "stale provenance authority");
   const directory = dirname(authority.manifest_path);
   requireValue(authority.contract_version === "2.0.0-alpha.64", "unapproved contract version");
-  requireValue(authority.platform_runtime_source_sha === "5b43cccb832a93c960367e62eca579c083f2262a"
+  requireValue(authority.platform_runtime_source_sha === "deeea7237e3c4a5668753297c9992d37d4af3970"
     && authority.platform_authority_merge_sha === approvedPlatformAuthorityMergeSha,
   "Platform runtime authority mismatch");
   const manifestPath = join(root, directory, "artifact-manifest.json");

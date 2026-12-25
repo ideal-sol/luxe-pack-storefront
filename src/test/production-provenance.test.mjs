@@ -6,8 +6,9 @@ import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { approvedSource, authorize, checkRuns, validateProvenance } from "../../scripts/production-provenance.mjs";
 
-// Verify independently against the protected squash of Platform Authority PR #818.
-const expectedPlatformAuthorityMergeSha = "16503bc312b2652621a24731c23f5889ca850313";
+const expectedPlatformRuntimeSha = "deeea7237e3c4a5668753297c9992d37d4af3970"; // #821 squash
+// Verify independently against the protected squash of Platform Authority PR #822.
+const expectedPlatformAuthorityMergeSha = "403c6ade147a321c279ab4ab168a5ed78c97bf68";
 
 let root;
 let authority;
@@ -90,7 +91,7 @@ describe("exact alpha.64 Production provenance", () => {
     expect(approvedSource.authority).toContain("External semver 6.3.2 and 7.8.6");
     expect(approvedSource.authority).toContain("Stage, deployment, activation and Production GO remain unauthorized");
     expect(approvedSource.source_sha).not.toBe("4799fe650a1b69429adb2303f5a46c42b566786e");
-    expect(approvedSource.authority).toContain("Platform runtime #817 is approved by #818 at its verified squash");
+    expect(approvedSource.authority).toContain("Platform runtime #821 is approved by #822 at its verified squash");
     expect(approvedSource.authority).toContain("immutable artifact 17357264450");
     expect(approvedSource.authority).toContain("matching HTTPS delivery of all six PNG files");
     expect(approvedSource.authority).toContain("sha256-bb28481821da9657882fdc141321d632de59467120cdf2e1a936cd660d94d766");
@@ -111,6 +112,7 @@ describe("exact alpha.64 Production provenance", () => {
     expect(approvedSource.authority).not.toContain("Formal Human Source GO is NOT ISSUED");
     expect(approvedSource.authority).not.toContain("Draft candidate exact Runtime Source:");
     expect(approvedSource.platform_authority_merge_sha).toMatch(/^[0-9a-f]{40}$/);
+    expect(approvedSource.platform_runtime_source_sha).toBe(expectedPlatformRuntimeSha);
     expect(approvedSource.platform_authority_merge_sha).toBe(expectedPlatformAuthorityMergeSha);
     expect(approvedSource.authority).not.toContain("PR #186 GTM is excluded");
   });
@@ -267,7 +269,7 @@ describe("exact alpha.64 Production provenance", () => {
       contract_manifest_path: "vendor/oripa/GAMECAT-20261219/artifact-manifest.json",
       contract_manifest_sha256: "3e4e3a97c0df39d7f74267eec6d6bf509c0a7d057f272b21749b3e0c6c912ec5",
       client_pin: "2.0.0-alpha.64", testkit_pin: "2.0.0-alpha.64", public_openapi_pin: "2.0.0-alpha.58",
-      platform_runtime_source_sha: "5b43cccb832a93c960367e62eca579c083f2262a",
+      platform_runtime_source_sha: expectedPlatformRuntimeSha,
       platform_authority_merge_sha: expectedPlatformAuthorityMergeSha,
       contract_archive_sha256: "4d9e96cef8744d557e3fa15088d098bc96856cb59a994358eb70039409ca5ed0",
       platform_source_sha: "f3f2ee3c04f42dafaaacf5bd6cf6e893de0d1897",
@@ -289,6 +291,19 @@ describe("exact alpha.64 Production provenance", () => {
     expect(() => validateProvenance(root, authority)).toThrow("source and manifest contract mismatch");
   });
 
+  it.each([
+    ["#817 and #818", "5b43cccb832a93c960367e62eca579c083f2262a", "16503bc312b2652621a24731c23f5889ca850313"],
+    ["#817 and #822", "5b43cccb832a93c960367e62eca579c083f2262a", expectedPlatformAuthorityMergeSha],
+    ["#821 and #818", expectedPlatformRuntimeSha, "16503bc312b2652621a24731c23f5889ca850313"],
+    ["reversed roles", expectedPlatformAuthorityMergeSha, expectedPlatformRuntimeSha],
+    ["#821 reviewed HEAD", "c8324b38e7da848eb3abab248301c97542f1a6de", expectedPlatformAuthorityMergeSha],
+    ["#822 reviewed HEAD", expectedPlatformRuntimeSha, "2d483b413aace7f1e19c5955dacc8361c7ae1cba"],
+  ])("rejects invalid Platform pairing: %s", (_, runtime, merge) => {
+    authority.platform_runtime_source_sha = runtime;
+    authority.platform_authority_merge_sha = merge;
+    expect(() => validateProvenance(root, authority)).toThrow("Platform runtime authority mismatch");
+  });
+
   it.each(["platform_runtime_source_sha", "platform_authority_merge_sha"])("rejects wrong %s", (field) => {
     authority[field] = "f".repeat(40);
     expect(() => validateProvenance(root, authority)).toThrow("Platform runtime authority mismatch");
@@ -300,6 +315,8 @@ describe("exact alpha.64 Production provenance", () => {
     ["platform_runtime_source_sha", "ddeaf3941fd3fbc35541dd3ef12db2085586ba06"], // #819
     ["platform_authority_merge_sha", "172ee188e6df42afbca0bea6905da06a07bf701f"], // #816
     ["platform_authority_merge_sha", "5b43cccb832a93c960367e62eca579c083f2262a"], // #817 runtime
+    ["platform_authority_merge_sha", expectedPlatformRuntimeSha], // #821 runtime
+    ["platform_runtime_source_sha", "16503bc312b2652621a24731c23f5889ca850313"], // #818 authority
     ["platform_authority_merge_sha", "b3a1623f2b27031e1f446d3dc01803d487e5850d"], // #818 reviewed HEAD
     ["platform_authority_merge_sha", "ddeaf3941fd3fbc35541dd3ef12db2085586ba06"], // #819
     ["platform_runtime_source_sha", "dea0b3c6ba70f0b2d449f3ab9824aa0c27394fb1"], // #796
