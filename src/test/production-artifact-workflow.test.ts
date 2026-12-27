@@ -359,9 +359,15 @@ const originalJpegs = new Map<string, [number, string]>([
   ["rush_s3", [72572, "70b5dcb351c58a35c78cee9c49bffe3ea45aa909456e9bf7beb02a0b9322fea5"]],
 ]);
 
+const webpGameVersion = "sha256-bb28481821da9657882fdc141321d632de59467120cdf2e1a936cd660d94d766";
+const isHyoryu = (path: string) => /^game\/(?:(?:asobi\/|buhin\/logo_)?hyoryu|buhin\/h_)/.test(path);
+
 function gameManifest(original: boolean) {
   const manifest = JSON.parse(readFileSync("src/lib/brand-assets.manifest.json", "utf8")) as
     typeof import("@/lib/brand-assets.manifest.json");
+  // 氷竜の塔の18点を除くと、61点のときの一覧にバイト単位で戻る。
+  manifest.version = webpGameVersion;
+  manifest.files = manifest.files.filter((file) => !isHyoryu(file.relative_path));
   if (original) {
     manifest.version = originalGameVersion;
     for (const file of manifest.files) {
@@ -398,7 +404,7 @@ describe("production CDN build authority", () => {
     });
     expect(result.stderr).toBe("");
     expect(result.status).toBe(0);
-    expect(brandAssetVersion).toBe("sha256-bb28481821da9657882fdc141321d632de59467120cdf2e1a936cd660d94d766");
+    expect(brandAssetVersion).toBe("sha256-7b2226a39cfe27e5fc9005fa6e660906650798b573e21608393b47016add9e82");
     expect(workflow).toContain("sha256-9780b2265ceb442cfec5dae0713c50f30387bec3223b4046ed54f4fcea47bc45");
     expect(workflow).toContain("sha256-e14476bb46508a7f82edab331cda7fb1b3071bda8dc63b4be693466d7ab92d12");
     expect(workflow).toContain(brandAssetVersion);
@@ -453,6 +459,7 @@ describe("production CDN build authority", () => {
     "games116", "tampered-games116", "moved-series",
     "original116", "original116-tampered", "original116-swapped", "original116-mixed",
     "games116-swapped", "games116-mixed",
+    "games134", "games134-tampered", "games134-swapped", "games134-moved-prior", "games134-missing",
     "unknown-version", "missing-client", "missing-server", "moved-existing", "wrong-new-prefix", "duplicate-path",
   ])("checks compiled CDN literals in both bundle surfaces: %s", (mode) => {
     expect(bundleValidation).toBeTruthy();
@@ -460,8 +467,9 @@ describe("production CDN build authority", () => {
     try {
       mkdirSync(join(root, "src/lib"), { recursive: true });
       const original = mode.startsWith("original116");
-      const withGames = original || mode.startsWith("games116") || ["tampered-games116", "moved-series"].includes(mode);
-      const manifest = withGames ? gameManifest(original) : JSON.parse(readFileSync("src/lib/brand-assets.manifest.json", "utf8"));
+      const withHyoryu = mode.startsWith("games134");
+      const withGames = withHyoryu || original || mode.startsWith("games116") || ["tampered-games116", "moved-series"].includes(mode);
+      const manifest = withGames && !withHyoryu ? gameManifest(original) : JSON.parse(readFileSync("src/lib/brand-assets.manifest.json", "utf8"));
       // Reconstruct each earlier manifest with its original immutable keys.
       if (!withGames) {
         manifest.version = "sha256-a43faa769f2abfb4903f6f99182ecc2fe741376b28388582444aec02ff9646ae";
@@ -503,9 +511,17 @@ describe("production CDN build authority", () => {
       if (mode === "tampered-card35") visa.sha256 = "0".repeat(64);
       if (mode === "tampered-effects40") manifest.files.find((file: { relative_path: string }) => file.relative_path.startsWith("effects/")).sha256 = "0".repeat(64);
       if (mode === "tampered-effects55") manifest.files.find((file: { relative_path: string }) => file.relative_path === "effects/orika_niji.webp").sha256 = "0".repeat(64);
-      if (withGames) {
+      if (withHyoryu) {
+        const added = manifest.files.find((file: { relative_path: string }) => isHyoryu(file.relative_path));
+        const prior = manifest.files.find((file: { relative_path: string }) => file.relative_path === "game/kouzan_s1.webp");
+        if (mode === "games134-tampered") added.sha256 = "0".repeat(64);
+        if (mode === "games134-swapped") manifest.version = webpGameVersion;
+        if (mode === "games134-moved-prior") prior.object_key = prior.object_key.replace(webpGameVersion, manifest.version);
+        if (mode === "games134-missing") manifest.files = manifest.files.filter((file: unknown) => file !== added);
+      }
+      if (withGames && !withHyoryu) {
         const game = manifest.files.find((file: { relative_path: string }) => file.relative_path.startsWith("game/"));
-        const otherVersion = original ? brandAssetVersion : originalGameVersion;
+        const otherVersion = original ? webpGameVersion : originalGameVersion;
         if (mode.endsWith("-swapped")) manifest.version = otherVersion;
         if (mode.endsWith("-mixed")) game.object_key = game.object_key.replace(manifest.version, otherVersion);
         if (mode === "tampered-games116" || mode === "original116-tampered") game.sha256 = "0".repeat(64);
@@ -528,7 +544,7 @@ describe("production CDN build authority", () => {
       const result = spawnSync(process.execPath, ["--input-type=module"], {
         cwd: root, input: bundleValidation, env: cdnEnvironment(dynamicBase, staticBase), encoding: "utf8",
       });
-      const valid = ["valid", "valid-legacy", "payment27", "candidate29", "card35", "effects40", "effects55", "games116", "original116"].includes(mode);
+      const valid = ["valid", "valid-legacy", "payment27", "candidate29", "card35", "effects40", "effects55", "games116", "original116", "games134"].includes(mode);
       expect(result.status === 0).toBe(valid);
       if (withGames && !valid) expect(result.stderr).toContain("Approved Brand manifest mismatch");
     } finally {

@@ -240,6 +240,20 @@ it("switches the game on the information pages and tells the games apart by titl
     .toEqual(["オリポケ鉱山", "オリポケラッシュ"]));
 });
 
+it("shows the Hyoryu page with every other game when three games are open", async () => {
+  const [mine, rush] = [fixture.history.items[0]!.roundId, revision];
+  const card = fixture.page.items[0]!;
+  const page = { items: [{ ...card, id: mine, title: "オリポケ鉱山" }, { ...card, id: rush, title: "オリポケラッシュ" }, { ...card, title: "氷竜の塔" }], nextCursor: null };
+  const view = open(<GameHowTo id={id} />, () => Response.json(list), () => Response.json({ ...detail, title: "氷竜の塔" }), page);
+  await screen.findByText("塔のしかけ");
+  await waitFor(() => expect(within(screen.getByRole("navigation", { name: "ゲーム" })).getAllByRole("link").map(a => a.textContent))
+    .toEqual(["オリポケ鉱山", "オリポケラッシュ", "氷竜の塔"]));
+  expect([...view.container.querySelectorAll<HTMLAnchorElement>("a.gh-other")].map(a => a.getAttribute("href")))
+    .toEqual([mine, rush].map(other => `/game-gachas/${other}/how-to-play`));
+  expect(screen.getAllByText("ほかのゲーム")).toHaveLength(2);
+  expect(view.container.querySelectorAll('.gh-stage.ice img[src*="hyoryu"], .gh-stage.ice img[src*="/h_"]').length).toBeGreaterThan(10);
+});
+
 it("falls back to the registered how-to text, as literal text, for other games", async () => {
   const text = "操作\n<script>説明</script>";
   const view = open(<GameHowTo id={id} />, () => Response.json(list), () => Response.json({ ...detail, howToPlay: text }));
@@ -247,7 +261,7 @@ it("falls back to the registered how-to text, as literal text, for other games",
   expect(view.container.querySelector("script")).toBeNull();
 });
 
-it.each(["オリポケ鉱山", "オリポケラッシュ", "共通版"])("keeps %s readable without a play action when paused", async title => {
+it.each(["オリポケ鉱山", "オリポケラッシュ", "氷竜の塔", "共通版"])("keeps %s readable without a play action when paused", async title => {
   open(<GameHowTo id={id} />, () => Response.json(list),
     () => Response.json({ ...detail, title, publicState: "paused" }), fixture.page);
   const paused = await screen.findByText("一時停止中");
@@ -261,7 +275,7 @@ it.each(["オリポケ鉱山", "オリポケラッシュ", "共通版"])("keeps 
   expect(screen.getByRole("link", { name: "実績還元率を見る" })).toHaveAttribute("href", `/game-gachas/${id}/returns`);
 });
 
-it.each(["オリポケ鉱山", "オリポケラッシュ", "共通版"])("uses the selling detail for %s even when no bet is available", async title => {
+it.each(["オリポケ鉱山", "オリポケラッシュ", "氷竜の塔", "共通版"])("uses the selling detail for %s even when no bet is available", async title => {
   open(<GameHowTo id={id} />, () => Response.json(list), () => Response.json({
     ...detail, title, publicState: "selling", bets: [{ ...bet, available: false }], importantNotes: "確認する本文",
   }));

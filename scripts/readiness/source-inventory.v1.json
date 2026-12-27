@@ -94,6 +94,7 @@
   "src/components/catalog/game-design-image.tsx",
   "src/components/catalog/game-detail-state.ts",
   "src/components/catalog/game-host.tsx",
+  "src/components/catalog/game-how-to-hyoryu.tsx",
   "src/components/catalog/game-how-to-kouzan.tsx",
   "src/components/catalog/game-how-to-rush.tsx",
   "src/components/catalog/game-how-to.tsx",
