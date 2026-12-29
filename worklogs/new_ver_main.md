@@ -1,3 +1,10 @@
+## GAMETAB-20261229 オリパ一覧のタブ位置を統一
+
+- Issue #365 / R1 / Lite Maintenance / Application Runtime Activation deferred。#364 の `bc256a89cd3f013c9ef7d85d2dc7b169cc724c7e` を基点に原パッチ3ファイル（+7 / −3）を適用。追加はこの記録のみ。
+- /gachas のゲーム選択時にだけ表示していた見出しと下線、その余白指定を削除。非表示のh1「オリパ一覧」、ゲームボタン、専用カード、絞り込みとURL、他ページの見出しは維持。
+- 初期表示の追加3ケースは変更前にゲームだけ失敗し、変更後は関連2ファイル114件すべて成功。Policy、Catalog・Game境界、Security、画像134点の照合が成功。
+- 隔離Chromiumの合成データで各幅6回切替。3タブの上端は390px幅で81px、1200px幅で107pxを維持。最終HEADのCIとSelf-reviewはPRに記録。#364の本番承認情報と契約に変更なし。Draftで停止し、環境反映と実環境確認は別工程。
+
 ## SFAUTH362-20261229　#364 本人レビュー後の承認範囲
 
 - Issue #363 / R3 / Strict Change / Application Runtime Activation deferred / activation_authorized=false
