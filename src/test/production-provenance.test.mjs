@@ -80,7 +80,7 @@ describe("exact alpha.64 Production provenance", () => {
     expect(approvedSource.source_sha).toBe("8e9ea10c7b1460ab61cd999cf1eebb3a4b88df3f");
     expect(approvedSource.source_pr).toBe(362);
     expect(approvedSource.source_sha).not.toBe("9d9044b3e9b63263b506a4b73436d016acad5cf9");
-    expect(approvedSource.authority).toContain("PR #362 for Draft review only");
+    expect(approvedSource.authority).toContain("PR #362. Reviewed HEAD");
     expect(approvedSource.source_sha).not.toBe("721c99a869be210fa6021b40927e8c1c97a4504d");
     expect(approvedSource.authority).toContain("Vite 8.2.6 and Rolldown 1.2.18");
     expect(approvedSource.source_sha).not.toBe("1e3ba92780825a12485f651ea79025ad47f1321b");
@@ -99,8 +99,8 @@ describe("exact alpha.64 Production provenance", () => {
     expect(approvedSource.authority).toContain("18 Hyoryu WebP assets for 134 total");
     expect(approvedSource.authority).toContain("5fb3e81e84f6ecbc41872a52f5b5c7bb1a3490fbcd8c4461b50a7895249ef561");
     expect(approvedSource.authority).toContain("https://game.ori-poke.com");
-    expect(approvedSource.authority).toContain("Draft review only");
-    expect(approvedSource.authority).not.toContain("one Storefront issuance");
+    expect(approvedSource.authority).not.toContain("Draft review only");
+    expect(approvedSource.authority).toContain("one Storefront issuance for #362");
     expect(approvedSource.authority).toContain("Ledger #810 (REL-064) at 230946d84af5849efccff0503a4d0d8d5b050857");
     expect(approvedSource.authority).toContain("all 20 effect images within the 55 brand assets");
     expect(approvedSource.authority).toContain("GTM-5DQRPNN2");
@@ -108,7 +108,7 @@ describe("exact alpha.64 Production provenance", () => {
     expect(approvedSource.source_sha).not.toBe("7dc355d3174bdf8a4731741eea7aa4a80752b724");
     expect(approvedSource.source_sha).not.toBe("9702793ec7fdad4332e634b230dc6661ff176655");
     expect(approvedSource.authority.startsWith("Human-approved exact Runtime Source:")).toBe(true);
-    expect(approvedSource.authority).toContain("Authority Ready/Merge and formal Production Build/Dispatch/Stage/Cutover require separate Human GO");
+    expect(approvedSource.authority).toContain("Human approval covers PR #364 Ready and Squash Merge after verification, one Storefront issuance for #362, verification and handoff only");
     expect(approvedSource.authority).not.toContain("Formal Human Source GO is NOT ISSUED");
     expect(approvedSource.authority).not.toContain("Draft candidate exact Runtime Source:");
     expect(approvedSource.platform_authority_merge_sha).toMatch(/^[0-9a-f]{40}$/);

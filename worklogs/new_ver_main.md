@@ -1,3 +1,9 @@
+## SFAUTH362-20261229　#364 本人レビュー後の承認範囲
+
+- Issue #363 / R3 / Strict Change / Application Runtime Activation deferred / activation_authorized=false
+- 本人は最終HEADの検証を条件にReady化・Squash Mergeと#362の正式Artifact発行・検証・引継ぎを承認。Draft限定の記載と対応する期待値を更新。Runtime Source、Platform #821／#822、REL-064、画像134点、Workflowに変更なし。
+- 本番接続、画像の本番配置、Stage、切替、メンテナンス操作、本番GOは対象外。最終結果はPRと引継ぎ資料に記録する。
+
 ## SFAUTH362-20261229　氷竜の塔のStorefront Production Authority（本人レビュー用Draft）
 
 - Issue #363 / R3 / Strict Change / Application Runtime Activation deferred / activation_authorized=false
