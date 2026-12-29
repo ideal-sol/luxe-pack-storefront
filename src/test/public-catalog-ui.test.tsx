@@ -566,6 +566,13 @@ describe("game cards", () => {
     expect(await screen.findAllByLabelText("鉱山", { selector: "article" })).toHaveLength(1);
   });
 
+  it.each(["", "pokemon", "game"])("starts with the tabs and no visible title, so the tabs keep one position (%s)", async (initialCategory) => {
+    const { container } = renderPublic(<GachaCatalog initialCategory={initialCategory} />, publicClient({}));
+    await screen.findByRole("button", { name: "すべて" });
+    expect(container.querySelector(".catalog-browser")!.firstElementChild).toBe(screen.getByRole("navigation", { name: "オリパの絞り込み" }));
+    expect(container.querySelector(".page-title")).toBeNull();
+  });
+
   it.each([PublicHome, GachaCatalog])("keeps game only and ordinary only on independent errors %#", async View => {
     for (const fail of ["games", "ordinary", "empty"]) {
       const view = renderPublic(<View />, publicClient({

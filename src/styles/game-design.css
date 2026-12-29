@@ -657,7 +657,6 @@
 /* ===== ここから、サイトに合わせて足した分 ===== */
 /* 一覧：左右の余白はページの枠が持つ */
 .game-design .gm-list { padding: 0 0 18px; }
-.catalog-browser .page-title { padding-top: 4px; }
 .game-design .gm-card .shot .catalog-asset { aspect-ratio: 3 / 2; height: auto; }
 .game-design .gm-card .shot .catalog-asset img { height: 100%; object-fit: cover; width: 100%; }
 .game-design .gm-card .btns .play[data-paused="true"] { background: #b8c6c7; box-shadow: none; }

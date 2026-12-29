@@ -8,7 +8,6 @@ import type {
   LoginGachaSummary,
   PlatformProblemPresentation,
 } from "@/lib/platform";
-import { PageTitle } from "@/components/common/page-title";
 import { presentPlatformProblem } from "@/lib/platform";
 import { gameCategorySlug } from "@/lib/routes/game";
 import { useGachaRestore } from "./use-gacha-restore";
@@ -129,7 +128,6 @@ export function GachaCatalog({ initialCategory }: { readonly initialCategory?: s
   const listed = showcase ? [] : games.items;
   return (
     <div className="catalog-browser">
-      {showcase && <PageTitle headingAs="p" title="ゲーム" />}
       <nav aria-label="オリパの絞り込み" className="segment-tabs">
         <button aria-pressed={category === ""} disabled={loadingMore} onClick={() => selectCategory("")} type="button">すべて</button>
         {categories.map((item) => <button aria-pressed={category === item.slug} disabled={loadingMore} key={item.id} onClick={() => selectCategory(item.slug)} type="button">{item.name}</button>)}
