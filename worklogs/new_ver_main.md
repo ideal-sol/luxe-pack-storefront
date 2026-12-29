@@ -1,3 +1,11 @@
+## SFAUTH362-20261229　氷竜の塔のStorefront Production Authority（本人レビュー用Draft）
+
+- Issue #363 / R3 / Strict Change / Application Runtime Activation deferred / activation_authorized=false
+- #360直後の#362のSquash `8e9ea10c7b1460ab61cd999cf1eebb3a4b88df3f` のみを選択。Reviewed HEAD `e035d8dea13c58a1b0392565b3bc2663af1041a4` とTree `81e9f6de36cd3a8e3a8280e2d5973432430dc81f` が一致し、内容差分0件。Source CI 52435934036 Attempt 1は必須5件成功。
+- 検証と発行前認可を数値362に固定。旧#358、Reviewed HEADの誤指定、必須チェック不足の拒否をテスト対象に追加。Platform #821・Authority #822、REL-064、Client/Testkit alpha.64、Public alpha.58、依存とWorkflowを維持。
+- #362に対するProvenance検証、配布物照合、既存116点のキーと内容、新規WebP 18点、計134点のManifest照合に合格。最終HEADのテスト・必須CI・セルフレビューはPRに記録する。
+- 本人レビュー待ちでDraftを維持。Ready化、Merge、正式発行、画像配置、実配信検証、環境反映、Production GOは今回の範囲外。取り下げ時はDraftを閉じる。
+
 ## GAMEICE-20261227 氷竜の塔の遊び方・プレイ背景と別ゲームへの導線
 
 - Issue #361 / R3 / Strict Change / Application Runtime Activation deferred。#360 の `76930b5c2f95137d0e0f69d43a52c5906a2d53b8` から専用Worktreeで開始。原パッチのSHA-256と適用後のpatch-idを照合し、画像を含む30ファイル（+353 / −39）を1回適用。追加はこの記録のみ。

@@ -76,28 +76,28 @@ describe("exact alpha.64 Production provenance", () => {
     expect(() => validateProvenance(root, authority)).toThrow("Runtime toolchain pin mismatch");
   });
 
-  it("pins the Human-approved PR358 Runtime Source independently of Workflow/main without Activation GO", () => {
-    expect(approvedSource.source_sha).toBe("38d795f969cca7e689821ea6872dd0fcfdc89dbd");
-    expect(approvedSource.source_pr).toBe(358);
+  it("pins the Human-approved PR362 Runtime Source independently of Workflow/main without Activation GO", () => {
+    expect(approvedSource.source_sha).toBe("8e9ea10c7b1460ab61cd999cf1eebb3a4b88df3f");
+    expect(approvedSource.source_pr).toBe(362);
     expect(approvedSource.source_sha).not.toBe("9d9044b3e9b63263b506a4b73436d016acad5cf9");
-    expect(approvedSource.authority).toContain("PR #358 for NEWPROD-20261228");
+    expect(approvedSource.authority).toContain("PR #362 for Draft review only");
     expect(approvedSource.source_sha).not.toBe("721c99a869be210fa6021b40927e8c1c97a4504d");
     expect(approvedSource.authority).toContain("Vite 8.2.6 and Rolldown 1.2.18");
     expect(approvedSource.source_sha).not.toBe("1e3ba92780825a12485f651ea79025ad47f1321b");
-    expect(approvedSource.authority).toContain("f68ebcd2aa71148371543b2665637b29814e07cd");
-    expect(approvedSource.authority).toContain("88d346d0cb83485404417ca27fe8009d7ed4be79");
+    expect(approvedSource.authority).toContain("81e9f6de36cd3a8e3a8280e2d5973432430dc81f");
+    expect(approvedSource.authority).toContain("e035d8dea13c58a1b0392565b3bc2663af1041a4");
     expect(approvedSource.source_sha).not.toBe("a64cacbafec52790f322c557d8f21acc9090be14");
-    expect(approvedSource.authority).toContain("Required checks 5/5 on 51703795472 Attempt 1");
+    expect(approvedSource.authority).toContain("Required checks 5/5 on 52435934036 Attempt 1");
     expect(approvedSource.authority).toContain("External semver 6.3.2 and 7.8.6");
     expect(approvedSource.authority).toContain("Stage, deployment, activation and Production GO remain unauthorized");
     expect(approvedSource.source_sha).not.toBe("4799fe650a1b69429adb2303f5a46c42b566786e");
     expect(approvedSource.authority).toContain("Platform runtime #821 is approved by #822 at its verified squash");
     expect(approvedSource.authority).toContain("immutable artifact 17357264450");
     expect(approvedSource.authority).toContain("matching HTTPS delivery of all six PNG files");
-    expect(approvedSource.authority).toContain("sha256-bb28481821da9657882fdc141321d632de59467120cdf2e1a936cd660d94d766");
-    expect(approvedSource.authority).toContain("55 existing object keys");
-    expect(approvedSource.authority).toContain("61 game WebP assets for 116 total");
-    expect(approvedSource.authority).toContain("d4fe090980ccbca317bdbc9bd13e0d0b0cda227f47350f4be47dd3252237b5be");
+    expect(approvedSource.authority).toContain("sha256-7b2226a39cfe27e5fc9005fa6e660906650798b573e21608393b47016add9e82");
+    expect(approvedSource.authority).toContain("116 existing object keys");
+    expect(approvedSource.authority).toContain("18 Hyoryu WebP assets for 134 total");
+    expect(approvedSource.authority).toContain("5fb3e81e84f6ecbc41872a52f5b5c7bb1a3490fbcd8c4461b50a7895249ef561");
     expect(approvedSource.authority).toContain("https://game.ori-poke.com");
     expect(approvedSource.authority).toContain("Draft review only");
     expect(approvedSource.authority).not.toContain("one Storefront issuance");
@@ -122,6 +122,10 @@ describe("exact alpha.64 Production provenance", () => {
     ["source_pr", 352],
     ["source_pr", 356],
     ["source_pr", "358"],
+    ["source_pr", 358],
+    ["source_pr", "362"],
+    ["source_sha", "38d795f969cca7e689821ea6872dd0fcfdc89dbd"], // #358 squash
+    ["source_sha", "e035d8dea13c58a1b0392565b3bc2663af1041a4"], // #362 reviewed HEAD
     ["source_sha", "0cfc555145796393832b0cd8506335e3cd2570c1"], // #352
     ["source_sha", "ce0ca6c927f15b76d0e233faabe95b03d549e3c5"], // #356
     ["source_sha", "88d346d0cb83485404417ca27fe8009d7ed4be79"], // #358 reviewed HEAD
@@ -264,7 +268,7 @@ describe("exact alpha.64 Production provenance", () => {
 
   it("accepts approved source pins, immutable artifact identity and every digest", () => {
     expect(validateProvenance(root)).toMatchObject({
-      source_sha: "38d795f969cca7e689821ea6872dd0fcfdc89dbd",
+      source_sha: "8e9ea10c7b1460ab61cd999cf1eebb3a4b88df3f",
       contract_version: "2.0.0-alpha.64", contract_artifact_id: "17357264450",
       contract_manifest_path: "vendor/oripa/GAMECAT-20261219/artifact-manifest.json",
       contract_manifest_sha256: "3e4e3a97c0df39d7f74267eec6d6bf509c0a7d057f272b21749b3e0c6c912ec5",
@@ -626,6 +630,10 @@ describe("Production source authority", () => {
 
   it.each([
     ["source_pr", "358"],
+    ["source_pr", 358],
+    ["source_pr", "362"],
+    ["source_sha", "38d795f969cca7e689821ea6872dd0fcfdc89dbd"], // #358 squash
+    ["source_sha", "e035d8dea13c58a1b0392565b3bc2663af1041a4"], // #362 reviewed HEAD
     ["source_pr", 352],
     ["source_pr", 356],
     ["activation_authorized", true],
@@ -693,6 +701,14 @@ describe("Production source authority", () => {
   it("rejects reviewed tree mismatch", async () => {
     responses[`git/commits/${sourceHead}`].tree.sha = workflowTree;
     await expect(authorize(root, source, workflow, get)).rejects.toThrow("reviewed tree mismatch");
+  });
+
+  it("rejects missing checks on the Runtime Source reviewed head", async () => {
+    const payload = checks(sourceHead);
+    payload.check_runs = payload.check_runs.filter((check) => check.name !== "security-gate");
+    payload.total_count = payload.check_runs.length;
+    responses[`commits/${sourceHead}/check-runs?filter=all&per_page=100&page=1`] = payload;
+    await expect(authorize(root, source, workflow, get)).rejects.toThrow("required checks not successful");
   });
 
   it("does not fall back when a single current required check exists", async () => {
