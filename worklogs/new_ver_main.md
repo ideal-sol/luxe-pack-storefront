@@ -1,3 +1,11 @@
+## GAMEICE-20261227 氷竜の塔の遊び方・プレイ背景と別ゲームへの導線
+
+- Issue #361 / R3 / Strict Change / Application Runtime Activation deferred。#360 の `76930b5c2f95137d0e0f69d43a52c5906a2d53b8` から専用Worktreeで開始。原パッチのSHA-256と適用後のpatch-idを照合し、画像を含む30ファイル（+353 / −39）を1回適用。追加はこの記録のみ。
+- 「氷竜の塔」を含むタイトルに専用の遊び方とプレイ背景を追加。ほかのゲームは従来の候補順で0本なら非表示、1本なら「もうひとつのゲーム」、2本以上なら「ほかのゲーム」として全候補を表示。既存の2種と登録文へのフォールバックを維持。
+- 既存116点の内容とキーを維持し、WebP 18点（2,333,420 bytes）を追加。全134点を検証し、新規分は照合表と一致。画像マニフェストのSHA-256は `5fb3e81e84f6ecbc41872a52f5b5c7bb1a3490fbcd8c4461b50a7895249ef561`。本番Workflowは画像検証だけを拡張し、従来版と新版の照合・改変拒否を検証。#360の承認情報、#358の固定Source、activation_authorized=falseを維持。
+- src台帳368件、Artifact・Policy・Security・画像・各境界検査、lint、型検査、重点9ファイル625件が成功。ブラウザ並行時のローカル全体テストは景品大量表示1件の失敗を記録し、集計前に終了（143）。該当ファイルは変更せず単独で22件成功。最終HEADの全件テスト・Build・必須Checks・Self-reviewはPRで記録。
+- 隔離Chromiumと合成API・代替iframeで幅390・1440pxの一覧、3種の遊び方、全6方向の遷移、重要事項、一時停止、プレイ枠、一覧復帰と消費・交換後の残高を確認。画像欠け・ページ横はみ出しは各0。実ゲーム・実機・配信確認と環境反映は未実施。Client／Testkit alpha.64、Platform、DB、管理データ、ゲーム本体に変更なし。DraftでHumanレビュー待ち。
+
 ## SFAUTH358-20261228 — #360 Platform reference update
 
 Issue #359 / R3 / Strict Change / Application Runtime Activation deferred.

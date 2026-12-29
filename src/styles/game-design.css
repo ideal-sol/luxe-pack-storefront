@@ -627,6 +627,33 @@
 .game-design .gh-items{grid-template-columns:1fr 1fr;gap:12px;} .game-design .gh-items .i{padding:14px 18px;} .game-design .gh-items img{width:78px;height:78px;} .game-design .gh-items .n{font-size:18px;} .game-design .gh-items .d{font-size:15px;}
 .game-design .gh-hit{max-width:860px;margin:0 auto;gap:24px;} .game-design .gh-hit .k{padding:22px;} .game-design .gh-hit .t{font-size:15px;} .game-design .gh-hit .fig{font-size:14px;}
 }
+/* ===== 氷竜の塔（先方デザイン 2026-12-26） ===== */
+.game-design .gh-stage.ice{background:#071A3D;--ore:#FFD976;--ore2:#C98A2E;--tx:#EAF5FF;--hl:#FFE27A;--ttl:#fff;--fig:#B9D9F2;--num:#FFD976;--stroke:#061530;
+  --ground:rgba(6,24,62,.94);--pan:rgba(6,24,62,.86);--pan2:rgba(6,24,62,.92);--bdc:rgba(255,217,118,.5);--chip:linear-gradient(180deg,#FFF0A8,#F0A020);--chipink:#3A2100;}
+.game-design .ice .gz.top{background-color:#071A3D;background-image:var(--img-hyoryu_hyoshi_sp);}
+.game-design .ice .gz.a,.game-design .ice .gz.b,.game-design .ice .gz.c{background-color:#0A2A5C;background-image:var(--img-hyoryu_kabe_sp_loop);background-size:100% auto;background-repeat:repeat-y;background-position:top center;padding-bottom:44px;}
+.game-design .ice .gz.c::before{content:none;}
+.game-design .ice .gh-mini{text-shadow:0 2px 0 #06183C,0 0 6px #06183C,0 0 16px rgba(4,16,44,.95);} .game-design .ice .gh-ch b{color:#FFE27A;text-shadow:0 1px 4px #06183C,0 0 8px #06183C;}
+/* 境目：塔の柵と同じ、金のふちに電球 */
+.game-design .ice .gz-obi{height:26px;margin:-4px 0;background:radial-gradient(circle,#fff 0 2.5px,rgba(180,225,255,.75) 4px,transparent 6px) center/30px 100% repeat-x,linear-gradient(#8A5A10 0 1px,#FFD976 1px 4px,#8A5A10 4px 5px,#2F74E8 5px,#1746A8 calc(100% - 5px),#8A5A10 calc(100% - 5px) calc(100% - 4px),#FFD976 calc(100% - 4px) calc(100% - 1px),#8A5A10 calc(100% - 1px));}
+/* 札 */
+.game-design .ice .tg{display:inline-grid;place-items:center;min-width:46px;height:28px;padding:0 8px;border-radius:6px;border:1.5px solid rgba(255,255,255,.8);font-weight:900;font-size:14px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.55);white-space:nowrap;}
+.game-design .ice .ts{display:flex;flex-wrap:wrap;gap:6px;} .game-design .ice .tb{flex:none;width:62px;text-align:center;}
+.game-design .ice .gh-jn .in{align-items:center;} .game-design .ice .gh-jn .in .no{min-width:58px;text-align:center;} .game-design .ice .gh-jn .d{margin-top:8px;}
+.game-design .ice .gh-rank .ts{flex:1;} .game-design .ice .gh-rank .tx{flex:none;width:70px;text-align:right;}
+.game-design .ice .gh-items .i>div:last-child{flex:1;min-width:0;} .game-design .ice .gh-items .d{word-break:keep-all;overflow-wrap:anywhere;}
+.game-design .ice .gh-motto .m img{width:50px;height:50px;}
+.game-design .ice .kin{flex:none;width:46px;height:46px;margin:6px;border-radius:50%;background:conic-gradient(from 200deg,#ffd23a 0 50%,#ff5a7a,#ffc23a,#6de05a,#3ab8ff,#b07cff);box-shadow:inset 0 -6px 10px rgba(0,0,0,.3),0 0 12px rgba(255,220,120,.8);}
+@media (min-width: 960px) {
+.game-design .ice .gz.top{background-image:var(--img-hyoryu_hyoshi_pc);}
+.game-design .ice .gz.a,.game-design .ice .gz.b,.game-design .ice .gz.c{background-image:var(--img-hyoryu_kabe_pc_loop);padding-bottom:64px;}
+.game-design .ice .gh-jn{grid-template-columns:repeat(2,1fr);} .game-design .ice .gh-step .in{display:flex;flex-direction:column;align-items:center;} .game-design .ice .gh-step .in img{margin-top:auto;} .game-design .ice .gh-step p{margin-bottom:16px;}
+.game-design .ice .gh-items.fuda{grid-template-columns:repeat(3,1fr);gap:16px;} .game-design .ice .fuda .i:last-child:nth-child(odd){grid-column:auto;width:auto;justify-self:stretch;}
+.game-design .ice .fuda .i{flex-direction:column;text-align:center;gap:14px;padding:24px 20px 22px;} .game-design .ice .fuda .i>div:last-child{flex:none;} .game-design .ice .fuda .tb{width:auto;} .game-design .ice .fuda .tg{font-size:26px;height:50px;min-width:104px;border-radius:9px;} .game-design .ice .fuda .n{font-size:20px;} .game-design .ice .fuda .d{margin-top:6px;text-wrap:balance;}
+.game-design .ice .gh-items.shikake{grid-template-columns:repeat(6,1fr);gap:16px;} .game-design .ice .shikake .i{grid-column:span 2;} .game-design .ice .shikake .i:nth-child(n+4),.game-design .ice .shikake .i:last-child:nth-child(odd){grid-column:span 3;width:auto;justify-self:stretch;} .game-design .ice .shikake .d{text-wrap:pretty;}
+.game-design .ice .gh-jn .in .tx{text-align:center;} .game-design .ice .gh-jn .ts{justify-content:center;} .game-design .ice .gh-jn .in .no{font-size:13px;}
+.game-design .ice .gz-obi{height:34px;} .game-design .ice .tg{font-size:17px;height:34px;min-width:58px;} .game-design .ice .tb{width:80px;} .game-design .ice .gh-rank .tx{width:110px;}
+}
 /* ===== ここから、サイトに合わせて足した分 ===== */
 /* 一覧：左右の余白はページの枠が持つ */
 .game-design .gm-list { padding: 0 0 18px; }
@@ -681,6 +708,10 @@
 .game-design .gh-play { width: calc(100% - 0px); }
 .game-design .gh-other .catalog-asset { border-radius: 8px; flex: none; height: 52px; overflow: hidden; width: 52px; }
 .game-design .gh-other .catalog-asset img { border-radius: 0; height: 100%; width: 100%; }
+/* ほかのゲームが2本以上あるとき（氷竜の塔のデザイン 2026-12-26） */
+.game-design .gh-others { display: grid; gap: 10px; margin-top: 14px; }
+.game-design .gh-others .gh-other { margin: 0; }
+.game-design .gh-others:has(> :nth-child(2)) .gh-other .catalog-asset { height: 56px; width: 84px; }
 .game-how-to__plain { display: grid; gap: 14px; }
 .game-how-to__plain > p { line-height: 1.9; white-space: pre-wrap; }
 .game-how-to__plain .gh-link p { background: none; color: var(--sub); padding: 0; }
@@ -712,28 +743,30 @@
 .gp-frame { background: radial-gradient(90% 55% at 50% -8%, #3a2f1a 0%, #231b10 42%, #120d07 100%); }
 .gp-frame:not(:has(> iframe:not([hidden]))) { background: none; }
 /* 背景は画面いっぱいに固定して敷く。スマートフォンはゲームの地色だけ、パソコンは絵（見本どおり。白いふちを出さない） */
-.gp-bg:is(.kouzan, .rush) { position: relative; z-index: 0; }
-.gp-bg:is(.kouzan, .rush)::before { background: center / cover no-repeat; content: ""; inset: 0; pointer-events: none; position: fixed; z-index: -1; }
+.gp-bg:is(.kouzan, .rush, .hyoryu) { position: relative; z-index: 0; }
+.gp-bg:is(.kouzan, .rush, .hyoryu)::before { background: center / cover no-repeat; content: ""; inset: 0; pointer-events: none; position: fixed; z-index: -1; }
 .gp-bg.kouzan::before { background-image: radial-gradient(90% 55% at 50% -8%, #3a2f1a 0%, #231b10 42%, #120d07 100%); }
 .gp-bg.rush::before { background-color: #f6eef3; }
-.gp-bg:is(.kouzan, .rush) .gp-frame { background: none; }
+.gp-bg.hyoryu::before { background-color: #071a3d; }
+.gp-bg:is(.kouzan, .rush, .hyoryu) .gp-frame { background: none; }
 .game-design .gp-back { color: var(--sub); display: inline-flex; font-size: 12.5px; font-weight: 900; gap: 6px; margin: 4px 0 10px; }
 .game-design .gp-status { display: grid; gap: 12px; justify-items: center; text-align: center; }
 .game-design .gp-status:empty { display: none; }
 .game-design .gp-status > p { font-size: 13px; font-weight: 700; line-height: 1.8; }
 /* 絵や地色の上でも読めるように */
-.game-design.gp-bg:is(.kouzan, .rush) .gp-back { background: rgba(23, 58, 60, .82); border-radius: 999px; color: #fff; margin: 10px 0 0; padding: 8px 18px; }
-.game-design.gp-bg:is(.kouzan, .rush) .gp-status:not(:empty) { background: #fff; border-radius: 14px; margin-block: 14px; padding: 18px 22px; }
+.game-design.gp-bg:is(.kouzan, .rush, .hyoryu) .gp-back { background: rgba(23, 58, 60, .82); border-radius: 999px; color: #fff; margin: 10px 0 0; padding: 8px 18px; }
+.game-design.gp-bg:is(.kouzan, .rush, .hyoryu) .gp-status:not(:empty) { background: #fff; border-radius: 14px; margin-block: 14px; padding: 18px 22px; }
 @media (max-width: 599px) {
   /* ページの左右の余白（14px）を打ち消し、ゲームを画面の幅いっぱいに使う */
-  .gp-bg:is(.kouzan, .rush) .gp-frame { margin-inline: -14px; }
+  .gp-bg:is(.kouzan, .rush, .hyoryu) .gp-frame { margin-inline: -14px; }
 }
 @media (min-width: 768px) {
   .gp-bg { align-items: center; }
   .gp-bg .gp-frame { max-width: 450px; width: 100%; }
   .gp-bg.kouzan::before { background-color: #1e1512; background-image: var(--img-kouzan_koudou_pc); }
   .gp-bg.rush::before { background-color: #f0248f; background-image: var(--img-rush_kashi_pc); }
-  .game-design.gp-bg:is(.kouzan, .rush) .gp-back { margin: 4px 0 10px; }
+  .gp-bg.hyoryu::before { background-image: var(--img-hyoryu_koudou_pc); }
+  .game-design.gp-bg:is(.kouzan, .rush, .hyoryu) .gp-back { margin: 4px 0 10px; }
 }
 @media (min-width: 960px) {
   .game-design .gm-list { padding-bottom: 28px; }
@@ -741,4 +774,6 @@
   .game-design .pop .ft .btns > * { font-size: 16px; height: 54px; }
   .game-design .cards .tx { font-size: 12.5px; }
   .game-design .gh-other .catalog-asset { height: 64px; width: 64px; }
+  .game-design .gh-others:has(> :nth-child(2)) { gap: 16px; grid-template-columns: 1fr 1fr; margin-top: 20px; }
+  .game-design .gh-others:has(> :nth-child(2)) .gh-other .catalog-asset { height: 80px; width: 120px; }
 }

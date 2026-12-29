@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "sha256-bb28481821da9657882fdc141321d632de59467120cdf2e1a936cd660d94d766",
+  "version": "sha256-7b2226a39cfe27e5fc9005fa6e660906650798b573e21608393b47016add9e82",
   "files": [
     {
       "relative_path": "effects/battle_hiza.webp",
@@ -148,6 +148,41 @@
       "byte_size": 20664,
       "sha256": "a3cdac3841d320a664021c9c0dd28a87508ed65768cfc4b53c7d6a5798bf89fb",
       "object_key": "static-assets/brand/sha256-5d603bd6eab81d6ddca776af3a5a875a9c4840859e1f57c054047f29f081df63/fukumaru_hashiru.webp"
+    },
+    {
+      "relative_path": "game/asobi/hyoryu_hyoshi_pc.webp",
+      "content_type": "image/webp",
+      "byte_size": 243670,
+      "sha256": "dd0ad3b125784709cafbccd90bfb54db893cf33986aedb0803fbbe71a13e2a18",
+      "object_key": "static-assets/brand/sha256-7b2226a39cfe27e5fc9005fa6e660906650798b573e21608393b47016add9e82/game/asobi/hyoryu_hyoshi_pc.webp"
+    },
+    {
+      "relative_path": "game/asobi/hyoryu_hyoshi_sp.webp",
+      "content_type": "image/webp",
+      "byte_size": 254910,
+      "sha256": "e70fdaeb22ee920fcebbecb6d84189ef29d4d355f5836bf1701d33684288d5a3",
+      "object_key": "static-assets/brand/sha256-7b2226a39cfe27e5fc9005fa6e660906650798b573e21608393b47016add9e82/game/asobi/hyoryu_hyoshi_sp.webp"
+    },
+    {
+      "relative_path": "game/asobi/hyoryu_kabe_pc_loop.webp",
+      "content_type": "image/webp",
+      "byte_size": 298582,
+      "sha256": "cc62f88cea791347ab66e34511f446cdee598676f130c23a0457abecd56b415a",
+      "object_key": "static-assets/brand/sha256-7b2226a39cfe27e5fc9005fa6e660906650798b573e21608393b47016add9e82/game/asobi/hyoryu_kabe_pc_loop.webp"
+    },
+    {
+      "relative_path": "game/asobi/hyoryu_kabe_sp_loop.webp",
+      "content_type": "image/webp",
+      "byte_size": 299926,
+      "sha256": "49e2b2f979965657a2198cb3ed81c7927d1d05bd36e195ce51de684d370df41c",
+      "object_key": "static-assets/brand/sha256-7b2226a39cfe27e5fc9005fa6e660906650798b573e21608393b47016add9e82/game/asobi/hyoryu_kabe_sp_loop.webp"
+    },
+    {
+      "relative_path": "game/asobi/hyoryu_koudou_pc.webp",
+      "content_type": "image/webp",
+      "byte_size": 151004,
+      "sha256": "cfe9b5ba5cf8deec85c33feb1e25d0897e715fb8fc0c90689da3dc0f6ee3e2ad",
+      "object_key": "static-assets/brand/sha256-7b2226a39cfe27e5fc9005fa6e660906650798b573e21608393b47016add9e82/game/asobi/hyoryu_koudou_pc.webp"
     },
     {
       "relative_path": "game/asobi/kouzan_houseki_pc_loop.webp",
@@ -367,6 +402,48 @@
       "object_key": "static-assets/brand/sha256-bb28481821da9657882fdc141321d632de59467120cdf2e1a936cd660d94d766/game/buhin/gold_sq.webp"
     },
     {
+      "relative_path": "game/buhin/h_ball.webp",
+      "content_type": "image/webp",
+      "byte_size": 3676,
+      "sha256": "0a8db04571ac0658a04f7f1fef8bae16780aa0f7b06d6d9f63e3f87f962b93f2",
+      "object_key": "static-assets/brand/sha256-7b2226a39cfe27e5fc9005fa6e660906650798b573e21608393b47016add9e82/game/buhin/h_ball.webp"
+    },
+    {
+      "relative_path": "game/buhin/h_fuku.webp",
+      "content_type": "image/webp",
+      "byte_size": 56856,
+      "sha256": "7e3c9628474000bdc0b1b2a6baac687a39e85bbd21730a406b30d493b9f07c7e",
+      "object_key": "static-assets/brand/sha256-7b2226a39cfe27e5fc9005fa6e660906650798b573e21608393b47016add9e82/game/buhin/h_fuku.webp"
+    },
+    {
+      "relative_path": "game/buhin/h_orika.webp",
+      "content_type": "image/webp",
+      "byte_size": 58436,
+      "sha256": "dec189ef152b4cf41bf7f6f4392df9fb16de66955b680dfbbca77219bd7a0492",
+      "object_key": "static-assets/brand/sha256-7b2226a39cfe27e5fc9005fa6e660906650798b573e21608393b47016add9e82/game/buhin/h_orika.webp"
+    },
+    {
+      "relative_path": "game/buhin/h_ryu.webp",
+      "content_type": "image/webp",
+      "byte_size": 54458,
+      "sha256": "c98feabd8d6f7d57768d011c503ac1b34c9ca6bf78699ba008232d4e6cec9c8f",
+      "object_key": "static-assets/brand/sha256-7b2226a39cfe27e5fc9005fa6e660906650798b573e21608393b47016add9e82/game/buhin/h_ryu.webp"
+    },
+    {
+      "relative_path": "game/buhin/h_up.webp",
+      "content_type": "image/webp",
+      "byte_size": 89186,
+      "sha256": "4089e6d2a599514cfeed87958bc6e693dd658115b7c417fc078de483b313faaa",
+      "object_key": "static-assets/brand/sha256-7b2226a39cfe27e5fc9005fa6e660906650798b573e21608393b47016add9e82/game/buhin/h_up.webp"
+    },
+    {
+      "relative_path": "game/buhin/h_zou.webp",
+      "content_type": "image/webp",
+      "byte_size": 58944,
+      "sha256": "6e3667eeadb321be2cb983ec8452af2ec0d3069f483f8f16ca4f55ddbd0055f7",
+      "object_key": "static-assets/brand/sha256-7b2226a39cfe27e5fc9005fa6e660906650798b573e21608393b47016add9e82/game/buhin/h_zou.webp"
+    },
+    {
       "relative_path": "game/buhin/i_book.webp",
       "content_type": "image/webp",
       "byte_size": 11052,
@@ -414,6 +491,13 @@
       "byte_size": 15078,
       "sha256": "f42e996d64b64c8666116b67f425b9091f7134cdb47f0018cc7a777128341ac2",
       "object_key": "static-assets/brand/sha256-bb28481821da9657882fdc141321d632de59467120cdf2e1a936cd660d94d766/game/buhin/i_zou.webp"
+    },
+    {
+      "relative_path": "game/buhin/logo_hyoryu.webp",
+      "content_type": "image/webp",
+      "byte_size": 257274,
+      "sha256": "d00b545b1c6ebd0e2b3661a2905931a2507e58e1be330bd2f31d4f8df6b8530a",
+      "object_key": "static-assets/brand/sha256-7b2226a39cfe27e5fc9005fa6e660906650798b573e21608393b47016add9e82/game/buhin/logo_hyoryu.webp"
     },
     {
       "relative_path": "game/buhin/logo_kouzan.webp",
@@ -526,6 +610,48 @@
       "byte_size": 3012,
       "sha256": "ecd35ebf9d800257dddb32861192ed6e4e86a9fd6e7d64aa80f320cfc9711fbb",
       "object_key": "static-assets/brand/sha256-bb28481821da9657882fdc141321d632de59467120cdf2e1a936cd660d94d766/game/buhin/stone_sq.webp"
+    },
+    {
+      "relative_path": "game/hyoryu_ryu.webp",
+      "content_type": "image/webp",
+      "byte_size": 117248,
+      "sha256": "9d7a83adbb92eec9428231ed65908fd4826270f4ef81324d0a0c834aa9a7a343",
+      "object_key": "static-assets/brand/sha256-7b2226a39cfe27e5fc9005fa6e660906650798b573e21608393b47016add9e82/game/hyoryu_ryu.webp"
+    },
+    {
+      "relative_path": "game/hyoryu_s1.webp",
+      "content_type": "image/webp",
+      "byte_size": 67882,
+      "sha256": "f5c73f43d8eea82de8b84d1f59822231ed1aacfd3cc57f552e97a4716f248ffd",
+      "object_key": "static-assets/brand/sha256-7b2226a39cfe27e5fc9005fa6e660906650798b573e21608393b47016add9e82/game/hyoryu_s1.webp"
+    },
+    {
+      "relative_path": "game/hyoryu_s2.webp",
+      "content_type": "image/webp",
+      "byte_size": 59584,
+      "sha256": "6bbd8a76c601d42902057d6e50b6a4c13738e50b0af8be1e448b5b0da85d49ee",
+      "object_key": "static-assets/brand/sha256-7b2226a39cfe27e5fc9005fa6e660906650798b573e21608393b47016add9e82/game/hyoryu_s2.webp"
+    },
+    {
+      "relative_path": "game/hyoryu_s3.webp",
+      "content_type": "image/webp",
+      "byte_size": 102120,
+      "sha256": "9ae22787f4071abe6f1c1a901eda9df9794ed3196065149eab14c8e6c42135c3",
+      "object_key": "static-assets/brand/sha256-7b2226a39cfe27e5fc9005fa6e660906650798b573e21608393b47016add9e82/game/hyoryu_s3.webp"
+    },
+    {
+      "relative_path": "game/hyoryu_tasuke.webp",
+      "content_type": "image/webp",
+      "byte_size": 70650,
+      "sha256": "09f97c2fd0ef3eb3ffcfa590adc96c7e692e538a490c3a07553a09ad4ef71762",
+      "object_key": "static-assets/brand/sha256-7b2226a39cfe27e5fc9005fa6e660906650798b573e21608393b47016add9e82/game/hyoryu_tasuke.webp"
+    },
+    {
+      "relative_path": "game/hyoryu_tobira.webp",
+      "content_type": "image/webp",
+      "byte_size": 89014,
+      "sha256": "f8c1a53e6fe9d4fd8cab28796391165dab6a49b8fc3ba7bdb1774b1a3d0a31c8",
+      "object_key": "static-assets/brand/sha256-7b2226a39cfe27e5fc9005fa6e660906650798b573e21608393b47016add9e82/game/hyoryu_tobira.webp"
     },
     {
       "relative_path": "game/kouzan_s1.webp",

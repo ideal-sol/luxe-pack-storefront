@@ -3,11 +3,15 @@ import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join, extname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const BRAND_FILE_COUNT = 116;
+export const BRAND_FILE_COUNT = 134;
 export const POKEZOU_BRAND_VERSION = "sha256-9780b2265ceb442cfec5dae0713c50f30387bec3223b4046ed54f4fcea47bc45";
 export const SERIES_BRAND_VERSION = "sha256-a43faa769f2abfb4903f6f99182ecc2fe741376b28388582444aec02ff9646ae";
 // ゲームオリパのデザイン（2026-12-23。2026-12-24 に JPEG 23点を WebP へ変換）の絵。61点の内容をまとめて固定する。
-const isGameImage = (path) => path.startsWith("game/");
+const isGameImage = (path) => path.startsWith("game/") && !isHyoryuImage(path);
+export const GAME_BRAND_VERSION = "sha256-bb28481821da9657882fdc141321d632de59467120cdf2e1a936cd660d94d766";
+// 氷竜の塔（2026-12-26）の絵。前からある61点の置き場所は変えず、新しい分だけを新しい版に置く。
+const isHyoryuImage = (path) => /^game\/(?:(?:asobi\/|buhin\/logo_)?hyoryu|buhin\/h_)/.test(path);
+export const HYORYU_IMAGES_SHA256 = "2658f678a393746e676311e4ec6935d0db4a23c4a36bae5bf9c321606c785d31";
 export const GAME_IMAGES_SHA256 = "bced763abc5ff619686c489865d757b8e6e60a9ca1a3068535fb3d750c55b0e6";
 const NEW_SERIES_IMAGE_PATHS = new Map([
   ["effects/battle_hiza.webp", "2769f5d4aa40a5690906a8dd831307cb7b8a1049f46e1ca950e7b136aca01377"],
@@ -91,7 +95,9 @@ export function generateBrandManifest(root = "public/brand") {
     return { relative_path, content_type: contentType(relative_path, bytes), byte_size: bytes.length, sha256: digest(bytes) };
   });
   const gameImages = entries.filter(entry => isGameImage(entry.relative_path));
-  const seriesPrior = entries.filter(entry => !isGameImage(entry.relative_path));
+  const hyoryuImages = entries.filter(entry => isHyoryuImage(entry.relative_path));
+  const gamePrior = entries.filter(entry => !isHyoryuImage(entry.relative_path));
+  const seriesPrior = gamePrior.filter(entry => !isGameImage(entry.relative_path));
   const effectPrior = seriesPrior.filter(entry => !NEW_SERIES_IMAGE_PATHS.has(entry.relative_path));
   const cardPrior = effectPrior.filter(entry => !EFFECT_IMAGE_PATHS.has(entry.relative_path));
   const flowPrior = cardPrior.filter(entry => !CARD_BRAND_IMAGE_PATHS.has(entry.relative_path));
@@ -136,12 +142,19 @@ export function generateBrandManifest(root = "public/brand") {
   if (gameImages.length !== 61 || digest(JSON.stringify(gameImages)) !== GAME_IMAGES_SHA256) {
     throw new Error("Game design image changed; allocate a new immutable asset version");
   }
+  if (gamePrior.length !== 116 || `sha256-${digest(JSON.stringify(gamePrior))}` !== GAME_BRAND_VERSION) {
+    throw new Error("Existing game assets changed; allocate a new immutable asset version");
+  }
+  if (hyoryuImages.length !== 18 || digest(JSON.stringify(hyoryuImages)) !== HYORYU_IMAGES_SHA256) {
+    throw new Error("Hyoryu game image changed; allocate a new immutable asset version");
+  }
   return {
     schema_version: 1,
     version,
     files: entries.map((entry) => {
       const path = entry.relative_path;
-      const assetVersion = isGameImage(path) ? version
+      const assetVersion = isHyoryuImage(path) ? version
+        : isGameImage(path) ? GAME_BRAND_VERSION
         : NEW_SERIES_IMAGE_PATHS.has(path) ? SERIES_BRAND_VERSION
         : EFFECT_IMAGE_PATHS.has(path) ? POKEZOU_BRAND_VERSION
         : CARD_BRAND_IMAGE_PATHS.has(path) ? CARD_BRAND_VERSION

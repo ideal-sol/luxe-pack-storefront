@@ -10,13 +10,14 @@ import { PageContainer } from "@/components/layout/page-container";
 import { CatalogAsset } from "./catalog-asset";
 import { CatalogLoading, CatalogMessage } from "./catalog-message";
 import { useGameChoices, useGameDetail } from "./game-detail-state";
+import { HowToHyoryu } from "./game-how-to-hyoryu";
 import { HowToKouzan } from "./game-how-to-kouzan";
 import { HowToRush } from "./game-how-to-rush";
 import { GamePlayButton } from "./game-play";
 
 export type HowToSlots = Record<"links" | "other" | "pick" | "play", ReactNode>;
 
-/** 遊び方（デザイン 15・16）。専用のページがあるゲームはデザインどおりに、無いゲームは管理画面の「遊び方」の文章を出す。 */
+/** 遊び方（デザイン 15・16・20）。専用のページがあるゲームはデザインどおりに、無いゲームは管理画面の「遊び方」の文章を出す。 */
 export function GameHowTo({ id }: { readonly id: string }) {
   const { state, reload } = useGameDetail(id);
   const cards = useGameChoices();
@@ -40,11 +41,11 @@ export function GameHowTo({ id }: { readonly id: string }) {
       {choices.map((card) => <Link aria-current={card.id === id ? "page" : undefined} className={card.id === id ? "on" : undefined}
         href={gameHowToRoute(card.id)} key={card.id}>{card.title}</Link>)}
     </nav>,
-    other: others.slice(0, 1).map((card) => <Link className="gh-other" href={gameHowToRoute(card.id)} key={card.id}>
+    other: others.length > 0 && <div className="gh-others">{others.map((card) => <Link className="gh-other" href={gameHowToRoute(card.id)} key={card.id}>
       <CatalogAsset alt="" fallbackLabel="" game src={card.thumbnail?.path ?? null} />
-      <div className="tx"><div className="k">もうひとつのゲーム</div><div className="v">{card.title}</div></div>
+      <div className="tx"><div className="k">{others.length > 1 ? "ほかのゲーム" : "もうひとつのゲーム"}</div><div className="v">{card.title}</div></div>
       <span className="go">遊び方へ</span>
-    </Link>),
+    </Link>)}</div>,
   };
   return <div className="game-design game-how-to" style={kind ? gameDesignVariables(kind) : undefined}>
     <PageContainer className="route-page">
@@ -61,5 +62,6 @@ export function GameHowTo({ id }: { readonly id: string }) {
     </PageContainer>
     {kind === "kouzan" && <HowToKouzan {...slots} />}
     {kind === "rush" && <HowToRush {...slots} />}
+    {kind === "hyoryu" && <HowToHyoryu {...slots} />}
   </div>;
 }
