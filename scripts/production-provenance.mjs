@@ -27,7 +27,7 @@ function digest(file) {
 
 export function validateProvenance(root, authority = approvedSource) {
   requireValue(authority.activation_authorized === false, "Production activation must remain deferred");
-  requireValue(authority.source_pr === 358 && authority.source_sha === "38d795f969cca7e689821ea6872dd0fcfdc89dbd",
+  requireValue(authority.source_pr === 362 && authority.source_sha === "8e9ea10c7b1460ab61cd999cf1eebb3a4b88df3f",
     "Runtime Source mismatch");
   const packageJson = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
   const clientPin = packageJson.dependencies?.["@oripa/storefront-client"];
@@ -162,7 +162,7 @@ export async function authorize(root, sourceSha, workflowSha, get = apiGet) {
   requireValue(fullSha.test(sourceSha) && fullSha.test(workflowSha), "invalid exact SHA");
   const authority = JSON.parse(git(root, "show", `${workflowSha}:${authorityPath}`));
   requireValue(authority.repository === repository && authority.schema_version === "1.0"
-    && authority.source_pr === 358 && authority.source_sha === sourceSha && authority.activation_authorized === false
+    && authority.source_pr === 362 && authority.source_sha === sourceSha && authority.activation_authorized === false
     && authority.authority?.startsWith("Human-approved exact Runtime Source:"), "Human-approved source mismatch");
   requireValue(git(root, "rev-parse", "HEAD") === workflowSha, "workflow checkout mismatch");
   requireValue(git(root, "cat-file", "-t", sourceSha) === "commit", "source is not a commit");
